@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Correctie hoeveelheid.',
     'allow_alt_description'              => 'Aanpasbare omschrijving',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Hoeveelheid',
     'bulk_edit'                          => 'Bewerk Selectie',
     'buy_price_required'                 => 'Inkoopprijs is een verplicht veld.',

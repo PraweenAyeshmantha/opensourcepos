@@ -13,6 +13,7 @@ use App\Models\Item_taxes;
 use App\Models\Sale;
 use App\Models\Stock_location;
 use CodeIgniter\Config\Factories;
+use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Test\CIUnitTestCase;
 use Config\OSPOS;
 
@@ -42,6 +43,7 @@ class Sale_libPaymentTest extends CIUnitTestCase
             'currency_decimals'  => 2,
             'tax_decimals'       => 2,
             'quantity_decimals'  => 2,
+            'multi_pack_enabled' => false,
         ];
         Factories::injectMock('config', OSPOS::class, $ospos);
 
@@ -75,6 +77,38 @@ class Sale_libPaymentTest extends CIUnitTestCase
         parent::tearDown();
     }
 
+    public function testAddItem_RespectsSeparateSaleLinesSetting(): void
+    {
+        foreach ([false, true] as $separateLines) {
+            $item = $this->getMockBuilder(Item::class)->disableOriginalConstructor()->getMock();
+            $item->method('get_info_by_id_or_number')->willReturn((object) [
+                'item_id' => '1', 'item_type' => ITEM, 'stock_type' => HAS_STOCK,
+                'unit_price' => '10', 'cost_price' => '5', 'name' => 'Item',
+                'item_number' => '123', 'description' => '', 'allow_alt_description' => 0,
+                'is_serialized' => 0, 'allow_separate_sale_lines' => $separateLines,
+                'hsn_code' => '', 'tax_category_id' => null,
+            ]);
+            Factories::injectMock('models', Item::class, $item);
+            $result = $this->createMock(ResultInterface::class);
+            $result->method('getRowObject')->willReturn((object) ['attribute_values' => null, 'attribute_dtvalues' => null]);
+            $attribute = $this->getMockBuilder(Attribute::class)->disableOriginalConstructor()->getMock();
+            $attribute->method('get_link_values')->willReturn($result);
+            Factories::injectMock('models', Attribute::class, $attribute);
+            $quantity = $this->getMockBuilder(Item_quantity::class)->disableOriginalConstructor()->getMock();
+            $quantity->method('get_item_quantity')->willReturn((object) ['quantity' => '10']);
+            Factories::injectMock('models', Item_quantity::class, $quantity);
+            $this->saleLib = new Sale_lib();
+            $this->saleLib->set_cart([]);
+            $itemId = '1';
+            $discount = '0';
+            $this->assertTrue($this->saleLib->add_item($itemId, 1, '1', $discount));
+            $this->assertTrue($this->saleLib->add_item($itemId, 1, '1', $discount));
+            $cart = $this->saleLib->get_cart();
+            $this->assertCount($separateLines ? 2 : 1, $cart);
+            $this->assertEquals($separateLines ? '1' : '2', $cart[1]['quantity']);
+            $this->assertEquals('2', $this->saleLib->get_quantity_already_added(1, 1));
+        }
+    }
     public function testEditItem_UpdatesOnlySelectedSaleLineName(): void
     {
         $cart = [

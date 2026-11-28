@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Ilość do dodania lub odjęcia.',
     'allow_alt_description'              => '',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => '',
     'bulk_edit'                          => '',
     'buy_price_required'                 => '',

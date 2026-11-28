@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'İnventar + Topla və ya - Çıx.',
     'allow_alt_description'              => 'Alternativ təsvirə icazə verin',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Məbləğ Əlavəsi',
     'bulk_edit'                          => 'Kütləvi Redaktə',
     'buy_price_required'                 => 'Alış qiyməti tələb olunan sahədir.',

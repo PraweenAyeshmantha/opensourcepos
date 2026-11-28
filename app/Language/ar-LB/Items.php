@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'الكمية المطلوب خصمها أو اضافتها.',
     'allow_alt_description'              => 'السماح بوصف بديل',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'إدخال القيمة',
     'bulk_edit'                          => 'تحرير جماعى',
     'buy_price_required'                 => 'سعر الشراء مطلوب.',

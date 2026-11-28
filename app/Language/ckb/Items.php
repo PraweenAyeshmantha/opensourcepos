@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'زیادکردن یان کەمکردنی جەرد.',
     'allow_alt_description'              => 'ڕێگە بدە بە دەربارەی جێگرەوە',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'داخڵکردنی بڕی پارە',
     'bulk_edit'                          => 'دەستکاریکردنی بە کۆمەڵ',
     'buy_price_required'                 => 'نرخی کڕین خانەیەکی پێویستە.',

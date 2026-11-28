@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Tambah atau kurangi Inventori.',
     'allow_alt_description'              => 'Izinkan Deskripsi Alternatif',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Jumlah entri',
     'bulk_edit'                          => 'Ubah Massal',
     'buy_price_required'                 => 'Harga Beli wajib diisi.',

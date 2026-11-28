@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Inventário para adicionar/subtrair.',
     'allow_alt_description'              => 'Permitir atualizar descrição',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Entrada de montante',
     'bulk_edit'                          => 'Editar Múltiplos Itens',
     'buy_price_required'                 => 'Preço de compra é um campo obrigatório.',

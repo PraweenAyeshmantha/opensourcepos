@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Bestandsänderung',
     'allow_alt_description'              => 'Erlaube Alt. Bez.',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => '',
     'bulk_edit'                          => 'Sammeländerung',
     'buy_price_required'                 => 'Einkaufspreis ist erforderlich',

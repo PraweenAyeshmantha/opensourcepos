@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Добавить/убрать товар.',
     'allow_alt_description'              => 'Разрешить альтернативные описания',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Ввод количества',
     'bulk_edit'                          => 'Массовое редактирование',
     'buy_price_required'                 => 'Цена покупки - обязательное поле.',

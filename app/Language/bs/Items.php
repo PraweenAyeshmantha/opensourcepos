@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Zaliha za dodavanje ili oduzimanje.',
     'allow_alt_description'              => 'Dozvoli Alt opis',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Unos iznosa',
     'bulk_edit'                          => 'Skupno uređivanje',
     'buy_price_required'                 => 'Nabavna cijena je obavezno polje.',

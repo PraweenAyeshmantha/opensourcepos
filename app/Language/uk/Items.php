@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Додати/видалити товар.',
     'allow_alt_description'              => 'Дозволити альтернативний опис',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Введення кількості',
     'bulk_edit'                          => 'Масове редагування',
     'buy_price_required'                 => 'Ціна закупівлі - обов\'язкове поле.',

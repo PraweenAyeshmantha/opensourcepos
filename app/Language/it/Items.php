@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Inventario da aggiungere o sottrarre.',
     'allow_alt_description'              => 'Permetti Descrizione alternativa',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Importo Inserito',
     'bulk_edit'                          => 'Modifica collettiva',
     'buy_price_required'                 => 'Prezzo d\'acquisto è un campo obbligatorio.',

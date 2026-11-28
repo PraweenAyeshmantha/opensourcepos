@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'கையிருப்பு பொருட்களை கூட்டு அல்லது கழி',
     'allow_alt_description'              => 'மாற்று விளக்கத்தை அனுமதி',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'தொகை உள்ளிடு',
     'bulk_edit'                          => 'மொத்த திருத்தம்',
     'buy_price_required'                 => 'கொள்முதல் விலை அவசியம்.',

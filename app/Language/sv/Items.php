@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Lager att lägga till eller ta bort.',
     'allow_alt_description'              => 'Tillåt alternativ beskrivning',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Belopp',
     'bulk_edit'                          => 'Massändra',
     'buy_price_required'                 => 'Köppriset är ett obligatoriskt fält.',

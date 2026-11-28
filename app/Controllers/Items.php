@@ -799,6 +799,7 @@ class Items extends Secure_Controller
             'reorder_level'         => $reorderLevel,
             'receiving_quantity'    => $receivingQuantity,
             'allow_alt_description' => $this->request->getPost('allow_alt_description') != null,
+            'allow_separate_sale_lines' => $this->request->getPost('allow_separate_sale_lines') != null,
             'is_serialized'         => $this->request->getPost('is_serialized') != null,
             'qty_per_pack'          => $this->request->getPost('qty_per_pack') == null ? 1 : parse_quantity($qtyPerPack),
             'pack_name'             => $this->request->getPost('pack_name') == null ? $defaultPackName : $this->request->getPost('pack_name'),

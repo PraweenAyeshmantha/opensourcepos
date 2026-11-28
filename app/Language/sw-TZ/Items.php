@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Hisa ya kuongeza au kutoa.',
     'allow_alt_description'              => 'Ruhusu Maelezo Mbadala',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Uingizaji wa Kiasi',
     'bulk_edit'                          => 'Hariri kwa Wingi',
     'buy_price_required'                 => 'Bei ya Ununuzi ni kiashiria kinachohitajika.',

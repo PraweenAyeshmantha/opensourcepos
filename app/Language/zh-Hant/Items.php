@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => '增/減庫存.',
     'allow_alt_description'              => '允許ALT描述',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => '金額輸入',
     'bulk_edit'                          => '批次編輯',
     'buy_price_required'                 => '進貨價為必填欄位.',

@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'הוספה או החסרה של מלאי.',
     'allow_alt_description'              => 'אפשר תיאור חלופי',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'ערך כניסה',
     'bulk_edit'                          => 'עריכה גורפת',
     'buy_price_required'                 => 'מחיר הרכישה הינו שדה חובה.',

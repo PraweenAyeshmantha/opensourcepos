@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Inventaire à ajouter ou soustraire.',
     'allow_alt_description'              => 'Autoriser description alternative',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Entrée de quantité',
     'bulk_edit'                          => 'Éditions multiples',
     'buy_price_required'                 => 'Le prix d\'achat est requis.',

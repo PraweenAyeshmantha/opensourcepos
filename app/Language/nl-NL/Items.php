@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Voorraad om toe te voegen of af te trekken.',
     'allow_alt_description'              => 'Alternatieve beschrijving toestaan',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Aantal vermelding',
     'bulk_edit'                          => 'Bewerken in bulk',
     'buy_price_required'                 => 'Inkoopprijs is een vereist veld.',

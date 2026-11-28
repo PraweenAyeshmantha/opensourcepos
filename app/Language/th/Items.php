@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'เพิ่ม/ลบ จำนวนสินค้าคงคลัง',
     'allow_alt_description'              => 'แสดงข้อมูลเพิ่มเติม',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'จำนวนเงิน',
     'bulk_edit'                          => 'แก้ไขความจุ',
     'buy_price_required'                 => 'ราคาซื้อขายต้องกรอก',

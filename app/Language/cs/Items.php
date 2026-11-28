@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Změna množství.',
     'allow_alt_description'              => 'Povolit alternativní popis',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Množství',
     'bulk_edit'                          => 'Hromadná editace',
     'buy_price_required'                 => 'Je nutno zadat nákupní cenu.',

@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'ស្តុក​ សំរាប់បន្ថែម រឺក៏ដកទំនិញ។',
     'allow_alt_description'              => 'យល់ព្រម ចំពោះការពិព៌ណនា ផ្សេងទៀត',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'ចំនួន ត្រូវបញ្ជូល',
     'bulk_edit'                          => 'កែប្រែជាក្រុម',
     'buy_price_required'                 => 'តម្លៃទិញចូល ត្រូវតែបំពេញ។',

@@ -55,6 +55,7 @@ class Item extends Model
         'unit_price',
         'reorder_level',
         'allow_alt_description',
+        'allow_separate_sale_lines',
         'is_serialized',
         'deleted',
         'stock_type',

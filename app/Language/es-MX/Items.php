@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Inventario a agregar o disminuir.',
     'allow_alt_description'              => 'Permitir Descripción Alternativa',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Ingrese Cantidad',
     'bulk_edit'                          => 'Edición Masiva',
     'buy_price_required'                 => 'Precio de Compra es un campo requerido.',

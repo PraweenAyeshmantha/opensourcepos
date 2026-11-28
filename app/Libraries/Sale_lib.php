@@ -1137,7 +1137,7 @@ class Sale_lib
                 $maxkey = $item['line'];
             }
 
-            if ($saleItemName === null && $item['item_id'] == $item_id && $item['item_location'] == $item_location) {    // TODO: === ?
+            if (!$item_info->allow_separate_sale_lines && $saleItemName === null && $item['item_id'] == $item_id && $item['item_location'] == $item_location) {    // TODO: === ?
                 $itemalreadyinsale = true;
                 $updatekey = $item['line'];
                 if (!$item_info->is_serialized) {

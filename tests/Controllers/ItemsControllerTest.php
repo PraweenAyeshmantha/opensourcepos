@@ -121,6 +121,26 @@ class ItemsControllerTest extends CIUnitTestCase
         $this->assertFalse($result['success']);
     }
 
+    public function testPostSave_PersistsSeparateSaleLinesOnCreateAndUpdate(): void
+    {
+        $employeeId = $this->createItemsEmployee();
+        $this->loginAsItemsEmployee($employeeId);
+        $postData = $this->baseItemPostData();
+        $postData['tax_names'] = ['VAT'];
+        $postData['allow_separate_sale_lines'] = '1';
+        $response = $this->post('/items/save', $postData);
+        $response->assertStatus(200);
+        $this->assertTrue(json_decode($response->getJSON(), true)['success'], $response->getJSON());
+        $item = $this->db->table('items')->where('name', $postData['name'])->get()->getRow();
+        $this->assertEquals(1, $item->allow_separate_sale_lines);
+
+        unset($postData['allow_separate_sale_lines']);
+        $response = $this->post('/items/save/' . $item->item_id, $postData);
+        $response->assertStatus(200);
+        $this->assertTrue(json_decode($response->getJSON(), true)['success'], $response->getJSON());
+        $this->assertEquals(0, $this->item->get_info($item->item_id)->allow_separate_sale_lines);
+    }
+
     /**
      * Legitimate unicode tax names must not be rejected by the XSS guard.
      */

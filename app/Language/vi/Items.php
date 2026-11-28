@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Hàng tồn kho để thêm hay bớt.',
     'allow_alt_description'              => 'Cho phép Mô tả thay thế',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Đầu mục tổng số',
     'bulk_edit'                          => 'Sửa hàng loạt',
     'buy_price_required'                 => 'Trường Giá đặt mua là bắt buộc.',

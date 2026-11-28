@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'ເພີ່ມຫລືຫລຸດປະລິມານສິນຄ້າໃນສາງ',
     'allow_alt_description'              => 'ອະນຸຍາດໃຫ້ມີລາຍລະອຽດເສີມ',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => '',
     'bulk_edit'                          => 'ແກ້ໄຂເປັນກຸ່ມ',
     'buy_price_required'                 => 'ກະລຸນາກຳນົດລາຄາ.',

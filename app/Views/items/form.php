@@ -386,6 +386,17 @@
         </div>
 
         <div class="form-group form-group-sm">
+            <?= form_label(lang('Items.allow_separate_sale_lines'), 'allow_separate_sale_lines', ['class' => 'control-label col-xs-3']) ?>
+            <div class="col-xs-1">
+                <?= form_checkbox([
+                    'name'    => 'allow_separate_sale_lines',
+                    'id'      => 'allow_separate_sale_lines',
+                    'value'   => 1,
+                    'checked' => $item_info->allow_separate_sale_lines == 1
+                ]) ?>
+            </div>
+        </div>
+        <div class="form-group form-group-sm">
             <?= form_label(lang('Items.is_serialized'), 'is_serialized', ['class' => 'control-label col-xs-3']) ?>
             <div class="col-xs-1">
                 <?= form_checkbox([

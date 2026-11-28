@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Inventory to add or subtract.',
     'allow_alt_description'              => 'Allow Alternate Description',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => '',
     'bulk_edit'                          => 'Bulk Edit',
     'buy_price_required'                 => 'Purchase Price is a required field.',

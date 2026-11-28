@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => '',
     'allow_alt_description'              => '',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => '',
     'bulk_edit'                          => '',
     'buy_price_required'                 => '',

@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Dodavanje/skidanje s inventure',
     'allow_alt_description'              => 'Dozvoli Alt opis',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => '',
     'bulk_edit'                          => 'Zajedno uređenje',
     'buy_price_required'                 => 'Prodajna cijena je potrebna',

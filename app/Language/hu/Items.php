@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Mennyiség hozzáadása/elvétele',
     'allow_alt_description'              => 'Alternativ leirás eng.',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => '',
     'bulk_edit'                          => 'Tömeges módosítás',
     'buy_price_required'                 => 'Vételár kötelező mező',

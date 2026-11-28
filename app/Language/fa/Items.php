@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'موجودی برای اضافه یا تفریق.',
     'allow_alt_description'              => 'اجازه توضیحات جایگزین',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'مقدار ورود',
     'bulk_edit'                          => 'ویرایش فله',
     'buy_price_required'                 => 'قیمت خرید فیلد مورد نیاز است.',

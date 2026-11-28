@@ -3,6 +3,7 @@
 return [
     'add_minus'                          => 'Eklenen/Çıkarılan Adet.',
     'allow_alt_description'              => 'Dip Nota izin ver',
+    'allow_separate_sale_lines'          => '',
     'amount_entry'                       => 'Miktar Girişi',
     'bulk_edit'                          => 'Toplu Düzenleme',
     'buy_price_required'                 => 'Alış Fiyatı zorunlu alandır.',
