@@ -121,6 +121,17 @@ class ItemsControllerTest extends CIUnitTestCase
         $this->assertFalse($result['success']);
     }
 
+    public function testPostSave_AcceptsEmptyTaxFields(): void
+    {
+        $employeeId = $this->createItemsEmployee();
+        $this->loginAsItemsEmployee($employeeId);
+        $postData = $this->baseItemPostData();
+        $postData['tax_names'] = ['', ''];
+        $postData['tax_percents'] = ['', ''];
+        $response = $this->post('/items/save', $postData);
+        $response->assertStatus(200);
+        $this->assertTrue(json_decode($response->getJSON(), true)['success'], $response->getJSON());
+    }
     public function testPostSave_PersistsSeparateSaleLinesOnCreateAndUpdate(): void
     {
         $employeeId = $this->createItemsEmployee();
