@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Prämie',
     'reward_configuration'                      => 'Prämien Konfiguration',
     'right'                                     => 'Rechts',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Format Verkaufsrechnung',
     'sales_quote_format'                        => 'Angebotsformat',
     'mailpath_invalid'                          => 'Ungültiger Sendmail-Pfad. Nur Buchstaben, Zahlen, Bindestriche, Unterstriche, Schrägstriche, Rückwärtsschrägstriche, Doppelpunkte, Leerzeichen und Punkte sind erlaubt.',

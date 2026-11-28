@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Reward',
     'reward_configuration'                      => 'Reward Configuration',
     'right'                                     => 'Right',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Sales Invoice Format',
     'sales_quote_format'                        => 'Sales Quote Format',
     'mailpath_invalid'                          => 'Hindi wastong landas ng sendmail. Mga titik, numero, gitling, underscore, slash, backslash, kolon, espasyo, at tuldok lamang ang pinapayagan.',

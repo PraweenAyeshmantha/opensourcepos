@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'תגמול',
     'reward_configuration'                      => 'הגדרות תגמולים',
     'right'                                     => 'ימין',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'תבנית חשבונית מכירות',
     'sales_quote_format'                        => 'תבנית חשבונית הצעת מחיר',
     'mailpath_invalid'                          => 'נתיב sendmail לא תקין. מותרים רק אותיות, ספרות, מקפים, קווים תחתונים, לוכסנים, לוכסנים הפוכים, נקודתיים, רווחים ונקודות.',

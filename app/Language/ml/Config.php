@@ -286,6 +286,7 @@ return [
     'reward'                                    => '',
     'reward_configuration'                      => '',
     'right'                                     => '',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => '',
     'sales_quote_format'                        => '',
     'mailpath_invalid'                          => 'അസാധുവായ sendmail പാത്ത്. അക്ഷരങ്ങൾ, അക്കങ്ങൾ, ഡാഷുകൾ, അടിവരകൾ, സ്ലാഷുകൾ, ബാക്ക്സ്ലാഷുകൾ, കോളനുകൾ, സ്പേസുകൾ, ഡോട്ടുകൾ എന്നിവ മാത്രമേ അനുവദനീയമായുള്ളൂ.',

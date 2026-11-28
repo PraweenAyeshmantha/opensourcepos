@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Nagrada',
     'reward_configuration'                      => 'Konfigurisanje poklona',
     'right'                                     => 'Desno',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Format fakture',
     'sales_quote_format'                        => 'Format navedene prodaje',
     'mailpath_invalid'                          => 'Nevažeća sendmail putanja. Dozvoljena su samo slova, brojevi, crtice, donje crte, kose crte, obrnute kose crte, dvotačke, razmaci i tačke.',

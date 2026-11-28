@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'جایزه',
     'reward_configuration'                      => 'پیکربندی پاداش',
     'right'                                     => 'درست',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'قالب فاکتور فروش',
     'sales_quote_format'                        => 'قالب فروش قیمت',
     'mailpath_invalid'                          => 'مسیر sendmail نامعتبر است. فقط حروف، اعداد، خط‌تیره، زیرخط، اسلش، بک‌اسلش، دونقطه، فاصله و نقطه مجاز هستند.',

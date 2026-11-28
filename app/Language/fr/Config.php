@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Récompense',
     'reward_configuration'                      => 'Configuration de récompense',
     'right'                                     => 'Droite',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Format de la facture de vente',
     'sales_quote_format'                        => 'Format de devis de vente',
     'mailpath_invalid'                          => 'Chemin sendmail invalide. Seuls les lettres, chiffres, tirets, traits de soulignement, barres obliques, antislashs, deux-points, espaces et points sont autorisés.',

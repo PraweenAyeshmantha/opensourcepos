@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Điểm thưởng',
     'reward_configuration'                      => 'Cấu hình Điểm thưởng',
     'right'                                     => 'Phải',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Định dạng Hóa đơn bán hàng',
     'sales_quote_format'                        => 'Định dạng Báo giá bán hàng',
     'mailpath_invalid'                          => 'Đường dẫn sendmail không hợp lệ. Chỉ cho phép chữ cái, số, dấu gạch ngang, dấu gạch dưới, dấu gạch chéo, dấu gạch chéo ngược, dấu hai chấm, dấu cách và dấu chấm.',

@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Zawadi',
     'reward_configuration'                      => 'Mpangilio wa Zawadi',
     'right'                                     => 'Kulia',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Muundo wa Ankara ya Mauzo',
     'sales_quote_format'                        => 'Muundo wa Nukuu ya Mauzo',
     'mailpath_invalid'                          => 'Njia ya sendmail si sahihi. Herufi, nambari, mistari mifupi, mistari chini, mikwaju, mikwaju ya kinyume, koloni, nafasi na vitone pekee ndivyo vinaruhusiwa.',

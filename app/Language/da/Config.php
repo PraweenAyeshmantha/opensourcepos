@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Reward',
     'reward_configuration'                      => 'Reward Configuration',
     'right'                                     => 'Right',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Sales Invoice Format',
     'sales_quote_format'                        => 'Sales Quote Format',
     'mailpath_invalid'                          => 'Ugyldig sendmail-sti. Kun bogstaver, tal, bindestreger, understregninger, skråstreger, omvendte skråstreger, kolon, mellemrum og punktummer er tilladt.',

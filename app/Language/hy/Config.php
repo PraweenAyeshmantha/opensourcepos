@@ -286,6 +286,7 @@ return [
     'reward'                                    => '',
     'reward_configuration'                      => '',
     'right'                                     => '',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => '',
     'sales_quote_format'                        => '',
     'mailpath_invalid'                          => 'Sendmail-ի ուղին անվավեր է։ Թույլատրվում են միայն տառեր, թվեր, գծիկներ, ընդգծումներ, թեք գծեր, հակառակ թեք գծեր, երկկետեր, բացատներ և կետեր։',

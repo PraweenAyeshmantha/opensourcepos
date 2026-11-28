@@ -286,6 +286,7 @@ return [
     'reward'                                    => '',
     'reward_configuration'                      => '',
     'right'                                     => 'Right',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Sales Invoice Format',
     'sales_quote_format'                        => '',
     'mailpath_invalid'                          => '无效的 sendmail 路径。仅允许字母、数字、连字符、下划线、正斜杠、反斜杠、冒号、空格和点号。',

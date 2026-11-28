@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Spaarpunten',
     'reward_configuration'                      => 'Spaarpunten configuratie',
     'right'                                     => 'Rechts',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Formattering Aankoop #',
     'sales_quote_format'                        => 'Offerte formaat',
     'mailpath_invalid'                          => 'Ongeldig sendmail-pad. Enkel letters, cijfers, streepjes, onderstrepingstekens, schuine strepen, omgekeerde schuine strepen, dubbele punten, spaties en punten zijn toegelaten.',

@@ -74,6 +74,21 @@ if (isset($success)) {
 helper('url');
 ?>
 
+<?php if ($controller_name === 'sales' && !empty($config['sale_item_editor'])): ?>
+<div id="sale-item-editor" class="modal fade" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sale-item-editor-title">
+    <div class="modal-dialog" role="document"><div class="modal-content">
+        <div class="modal-header"><h4 class="modal-title" id="sale-item-editor-title"><?= lang('Config.sale_item_editor') ?></h4></div>
+        <div class="modal-body">
+            <div class="form-group"><label for="editor-name"><?= lang('Sales.item_name') ?></label><input id="editor-name" class="form-control" maxlength="255" required></div>
+            <div class="form-group"><label for="editor-price"><?= lang('Sales.price') ?></label><input id="editor-price" class="form-control" required <?= ($items_module_allowed && $change_price) ? '' : 'readonly' ?>></div>
+            <div class="form-group"><label for="editor-quantity"><?= lang('Sales.quantity') ?></label><input id="editor-quantity" class="form-control" required></div>
+            <div class="form-group"><label for="editor-discount"><?= lang('Sales.discount') ?></label><input id="editor-discount" class="form-control" required></div>
+            <div class="form-group"><label for="editor-discount-type"><?= lang('Sales.discount') ?></label><select id="editor-discount-type" class="form-control"><option value="0">%</option><option value="1"><?= esc($config['currency_symbol']) ?></option></select></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal"><?= lang('Sales.cancel_sale') ?></button><button type="button" class="btn btn-primary" id="editor-confirm"><?= lang('Common.submit') ?></button></div>
+    </div></div>
+</div>
+<?php endif; ?>
 <div id="register_wrapper">
 
     <!-- Top register controls -->
@@ -703,6 +718,53 @@ helper('url');
             });
         });
 
+        <?php if ($controller_name === 'sales' && !empty($config['sale_item_editor'])): ?>
+        let editorItem = '';
+        let editorPending = false;
+        const editor = $('#sale-item-editor');
+        const addForm = $('#add_item_form');
+        addForm.on('submit', function(event) {
+            event.preventDefault();
+            if (editorPending) return;
+            editorItem = $('#item').val();
+            if (!editorItem) return;
+            editorPending = true;
+            $.ajax({url: <?= json_encode(site_url('sales/itemEditor')) ?>, method: 'POST', data: addForm.serialize(), dataType: 'json'})
+                .done(function(data) {
+                    if (data.legacy) {
+                        $('#item').val(editorItem);
+                        addForm[0].submit();
+                        return;
+                    }
+                    $('#editor-name').val(data.name);
+                    $('#editor-price').val(data.price);
+                    $('#editor-quantity').val(data.quantity).prop('readonly', data.serialized);
+                    $('#editor-discount').val(data.discount);
+                    $('#editor-discount-type').val(String(data.discountType));
+                    editor.modal({backdrop: 'static', keyboard: true});
+                })
+                .fail(function() { $('#item').val(editorItem).focus(); })
+                .always(function() { editorPending = false; });
+        });
+        editor.on('shown.bs.modal', function() { $('#editor-name').focus().select(); });
+        editor.on('hidden.bs.modal', function() { $('#item').val('').focus(); });
+        editor.on('keydown', function(event) {
+            if (event.key === 'Enter') { event.preventDefault(); $('#editor-confirm').click(); }
+            if (event.key === 'Tab') {
+                const controls = editor.find('input:not([readonly]), select, button:visible');
+                const first = controls.first()[0], last = controls.last()[0];
+                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+            }
+        });
+        $('#editor-confirm').on('click', function() {
+            if (!$('#editor-name').val().trim() || !$('#editor-price').val().trim() || !$('#editor-quantity').val().trim() || !$('#editor-discount').val().trim()) return;
+            $('#item').val(editorItem);
+            const values = {editor_confirmed: '1', editor_name: $('#editor-name').val(), editor_price: $('#editor-price').val(), editor_quantity: $('#editor-quantity').val(), editor_discount: $('#editor-discount').val(), editor_discount_type: $('#editor-discount-type').val()};
+            Object.entries(values).forEach(function([name, value]) { $('<input>', {type: 'hidden', name: name, value: value}).appendTo(addForm); });
+            addForm[0].submit();
+        });
+        <?php endif; ?>
         $('#item').focus();
 
         $('#item').blur(function() {

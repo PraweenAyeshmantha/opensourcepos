@@ -394,6 +394,7 @@ class Config extends Secure_Controller
         }
 
         $batchSaveData = [
+            'sale_item_editor'                  => $this->request->getPost('sale_item_editor') != null,
             'theme'                             => $this->request->getPost('theme'),
             'login_form'                        => $this->request->getPost('login_form'),
             'default_sales_discount_type'       => $this->request->getPost('default_sales_discount_type') != null,

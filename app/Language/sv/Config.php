@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Bonus',
     'reward_configuration'                      => 'Bonuskonfiguration',
     'right'                                     => 'Höger',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Försäljningsfakturaformat',
     'sales_quote_format'                        => 'Försäljningsquotaformat',
     'mailpath_invalid'                          => 'Ogiltig sendmail-sökväg. Endast bokstäver, siffror, bindestreck, understreck, snedstreck, omvända snedstreck, kolon, mellanslag och punkter tillåts.',

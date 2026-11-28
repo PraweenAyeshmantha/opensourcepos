@@ -17,6 +17,13 @@
             <ul id="general_error_message_box" class="error_message_box"></ul>
 
             <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.sale_item_editor'), 'sale_item_editor', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9">
+                    <?= form_checkbox(['name' => 'sale_item_editor', 'id' => 'sale_item_editor', 'value' => '1', 'checked' => !empty($config['sale_item_editor'])]) ?>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.theme'), 'theme', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
                 <div class="col-xs-5 col-sm-4 col-md-3 col-lg-2">
                     <?= form_dropdown(

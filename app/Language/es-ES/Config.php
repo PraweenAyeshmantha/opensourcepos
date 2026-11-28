@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Recompensas',
     'reward_configuration'                      => 'Configuración de recompensas',
     'right'                                     => 'Derecha',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Formato de Facturas de Venta',
     'sales_quote_format'                        => 'Formato de presupuesto de las ventas',
     'mailpath_invalid'                          => 'Ruta de sendmail no válida. Solo se permiten letras, números, guiones, guiones bajos, barras, barras invertidas, dos puntos, espacios y puntos.',

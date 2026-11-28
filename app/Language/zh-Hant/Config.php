@@ -286,6 +286,7 @@ return [
     'reward'                                    => '獎勵',
     'reward_configuration'                      => '獎勵配置',
     'right'                                     => 'Right',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => '銷售發票格式',
     'sales_quote_format'                        => '銷售報價格式',
     'mailpath_invalid'                          => '無效的 sendmail 路徑。僅允許字母、數字、連字號、底線、正斜線、反斜線、冒號、空格和句點。',

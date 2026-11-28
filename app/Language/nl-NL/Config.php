@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Beloning',
     'reward_configuration'                      => 'Beloning configuratie',
     'right'                                     => 'Rechts',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Indeling verkoopfactuur',
     'sales_quote_format'                        => 'Indeling verkoopofferte',
     'mailpath_invalid'                          => 'Ongeldig sendmail-pad. Alleen letters, cijfers, streepjes, onderstrepingstekens, schuine strepen, omgekeerde schuine strepen, dubbele punten, spaties en punten zijn toegestaan.',

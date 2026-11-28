@@ -1007,6 +1007,120 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertEqualsWithDelta(19.35, (float) $payments->payment_amount, 0.0001);
     }
 
+    public function testPostItemEditor_PreviewsWithoutChangingCart(): void
+    {
+        $employeeId = $this->createCashierEmployee();
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $this->loginAs($employeeId);
+        $this->seedCartLine(1, '5.00', $itemId);
+        $before = $this->session['sales_cart'];
+        $response = $this->post('/sales/itemEditor', ['item' => (string) $itemId]);
+        $response->assertStatus(200);
+        $this->assertSame('Test Item', json_decode($response->getJSON(), true)['name']);
+        $this->assertSame($before, Services::session()->get('sales_cart'));
+    }
+
+    public function testPostAdd_AcceptsEditedNameQuantityAndDiscount(): void
+    {
+        $config = config(OSPOS::class);
+        $previous = $config->settings['sale_item_editor'] ?? null;
+        $config->settings['sale_item_editor'] = '1';
+        try {
+            $employeeId = $this->createCashierEmployee();
+            $itemId = $this->createTestItem(HAS_NO_STOCK);
+            $this->loginAs($employeeId);
+            $response = $this->post('/sales/add', ['item' => (string) $itemId, 'editor_confirmed' => '1', 'editor_name' => 'Sale name', 'editor_price' => '5.00', 'editor_quantity' => '2', 'editor_discount' => '10', 'editor_discount_type' => '0']);
+            $response->assertStatus(200);
+            $cart = array_values(Services::session()->get('sales_cart'));
+            $this->assertCount(1, $cart);
+            $this->assertSame('Sale name', $cart[0]['name']);
+            $this->assertEquals(2, $cart[0]['quantity']);
+            $this->assertEquals(10, $cart[0]['discount']);
+            $this->assertSame('Test Item', Database::connect()->table('items')->where('item_id', $itemId)->get()->getRow()->name);
+        } finally {
+            if ($previous === null) unset($config->settings['sale_item_editor']); else $config->settings['sale_item_editor'] = $previous;
+        }
+    }
+
+    public function testPostAdd_RejectsUnauthorizedEditorPriceWithoutChangingCart(): void
+    {
+        $config = config(OSPOS::class);
+        $previous = $config->settings['sale_item_editor'] ?? null;
+        $config->settings['sale_item_editor'] = '1';
+        try {
+            $employeeId = $this->createCashierEmployee();
+            $itemId = $this->createTestItem(HAS_NO_STOCK);
+            $this->loginAs($employeeId);
+            $this->seedCartLine(1, '5.00', $itemId);
+            $before = $this->session['sales_cart'];
+            $response = $this->post('/sales/add', ['item' => (string) $itemId, 'editor_confirmed' => '1', 'editor_name' => 'Test Item', 'editor_price' => '1.00', 'editor_quantity' => '1', 'editor_discount' => '0', 'editor_discount_type' => '0']);
+            $response->assertStatus(200);
+            $this->assertSame($before, Services::session()->get('sales_cart'));
+        } finally {
+            if ($previous === null) unset($config->settings['sale_item_editor']); else $config->settings['sale_item_editor'] = $previous;
+        }
+    }
+
+    public function testPostAdd_RejectsExcessiveEditorDiscount(): void
+    {
+        $config = config(OSPOS::class);
+        $previous = $config->settings['sale_item_editor'] ?? null;
+        $config->settings['sale_item_editor'] = '1';
+        try {
+            $employeeId = $this->createCashierEmployee();
+            $itemId = $this->createTestItem(HAS_NO_STOCK);
+            $this->loginAs($employeeId);
+            $response = $this->post('/sales/add', ['item' => (string) $itemId, 'editor_confirmed' => '1', 'editor_name' => 'Test Item', 'editor_price' => '5.00', 'editor_quantity' => '1', 'editor_discount' => '101', 'editor_discount_type' => '0']);
+            $response->assertStatus(200);
+            $this->assertEmpty(Services::session()->get('sales_cart'));
+        } finally {
+            if ($previous === null) unset($config->settings['sale_item_editor']); else $config->settings['sale_item_editor'] = $previous;
+        }
+    }
+
+    public function testPostAdd_IgnoresEditorFieldsWhenDisabled(): void
+    {
+        $config = config(OSPOS::class);
+        $previous = $config->settings['sale_item_editor'] ?? null;
+        $config->settings['sale_item_editor'] = '0';
+        try {
+            $employeeId = $this->createCashierEmployee();
+            $itemId = $this->createTestItem(HAS_NO_STOCK);
+            $this->loginAs($employeeId);
+            $response = $this->post('/sales/add', ['item' => (string) $itemId, 'editor_confirmed' => '1', 'editor_name' => 'Ignored', 'editor_price' => '1', 'editor_quantity' => '3', 'editor_discount' => '90', 'editor_discount_type' => '0']);
+            $response->assertStatus(200);
+            $cart = array_values(Services::session()->get('sales_cart'));
+            $this->assertSame('Test Item', $cart[0]['name']);
+            $this->assertEquals(1, $cart[0]['quantity']);
+            $this->assertEquals(5, $cart[0]['price']);
+        } finally {
+            if ($previous === null) unset($config->settings['sale_item_editor']); else $config->settings['sale_item_editor'] = $previous;
+        }
+    }
+
+    public function testPostAdd_ClearsBillDiscountWhenAddingEditedLine(): void
+    {
+        $config = config(OSPOS::class);
+        $previous = $config->settings['sale_item_editor'] ?? null;
+        $config->settings['sale_item_editor'] = '1';
+        try {
+            $employeeId = $this->createCashierEmployee();
+            $itemId = $this->createTestItem(HAS_NO_STOCK);
+            $this->loginAs($employeeId);
+            $this->seedCartLine(1, '5.00', $itemId);
+            $this->session['sales_cart'][1]['bill_discount'] = '0.50';
+            $this->withSession(array_merge($this->session, ['sales_bill_discount' => ['type' => 'fixed', 'value' => '0.50']]));
+            $response = $this->post('/sales/add', ['item' => (string) $itemId, 'editor_confirmed' => '1', 'editor_name' => 'Different name', 'editor_price' => '5.00', 'editor_quantity' => '1', 'editor_discount' => '0', 'editor_discount_type' => '0']);
+            $response->assertStatus(200);
+            $cart = array_values(Services::session()->get('sales_cart'));
+            $this->assertCount(2, $cart);
+            $this->assertEquals(0, $cart[0]['bill_discount']);
+            $this->assertEmpty(Services::session()->get('sales_bill_discount'));
+        } finally {
+            if ($previous === null) unset($config->settings['sale_item_editor']); else $config->settings['sale_item_editor'] = $previous;
+        }
+    }
+
     public function testPostAdd_RestoresDiscountAndNameForReturn(): void
     {
         $employeeId = $this->createCashierEmployee();

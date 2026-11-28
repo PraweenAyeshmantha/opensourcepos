@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Ödül',
     'reward_configuration'                      => 'Ödül Ayarları',
     'right'                                     => 'Sağ',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Satış Fatura Biçimi',
     'sales_quote_format'                        => 'Satış Teklif Biçimi',
     'mailpath_invalid'                          => 'Geçersiz sendmail yolu. Yalnızca harflere, rakamlara, tirelere, alt çizgilere, eğik çizgilere, ters eğik çizgilere, iki noktalara, boşluklara ve noktalara izin verilir.',

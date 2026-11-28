@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Mükafat',
     'reward_configuration'                      => 'Mükafat Konfiqurasiyası',
     'right'                                     => 'Sağ',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Satış Fatura Formatı',
     'sales_quote_format'                        => 'Satış Sitat Formati',
     'mailpath_invalid'                          => 'Yanlış sendmail yolu. Yalnız hərflərə, rəqəmlərə, tirelərə, alt xətlərə, əyri xətlərə, tərs əyri xətlərə, iki nöqtəyə, boşluqlara və nöqtələrə icazə verilir.',

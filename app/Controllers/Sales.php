@@ -577,6 +577,40 @@ class Sales extends Secure_Controller
         return $this->reload();
     }
 
+    public function postItemEditor(): ResponseInterface
+    {
+        $itemId   = (string) $this->request->getPost('item');
+        $quantity = null;
+        $price    = null;
+        $this->token_lib->parse_barcode($quantity, $price, $itemId);
+        if ($this->item_kit->is_valid_item_kit($itemId) || ($this->sale_lib->get_mode() === 'return' && $this->sale->isValidReceipt($itemId))) {
+            return $this->response->setJSON(['legacy' => true]);
+        }
+        $item = $this->item->get_info_by_id_or_number($itemId, false);
+        if (empty($item)) {
+            return $this->response->setJSON(['legacy' => true]);
+        }
+        $discount     = $this->config['default_sales_discount'];
+        $discountType = $this->config['default_sales_discount_type'];
+        $customerId   = $this->sale_lib->get_customer();
+        if ($customerId !== NEW_ENTRY) {
+            $customer = $this->customer->get_info($customerId);
+            if ($customer->discount != '') {
+                $discount     = $customer->discount;
+                $discountType = $customer->discount_type;
+            }
+        }
+
+        return $this->response->setJSON([
+            'name'         => $item->name . (!empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $item->pack_name : ''),
+            'price'        => to_currency_no_money($price ?? $item->unit_price),
+            'quantity'     => to_quantity_decimals($this->sale_lib->get_mode() === 'return' ? -$quantity : $quantity),
+            'discount'     => $discountType ? to_currency_no_money($discount) : to_decimals($discount),
+            'discountType' => (int) $discountType,
+            'serialized'   => (bool) $item->is_serialized,
+        ]);
+    }
+
     public function postAdd(): ResponseInterface|string
     {
         $data = [];
@@ -601,6 +635,53 @@ class Sales extends Secure_Controller
         $mode = $this->sale_lib->get_mode();
         $quantity = ($mode == 'return') ? -$quantity : $quantity;
         $item_location = $this->sale_lib->get_sale_location();
+
+        $editorName = null;
+        if (! empty($this->config['sale_item_editor']) && $this->request->getPost('editor_confirmed') === '1') {
+            $rules = [
+                'editor_name'          => 'trim|required|max_length[255]',
+                'editor_price'         => 'trim|required|decimal_locale|nonNegativeDecimal',
+                'editor_quantity'      => 'trim|required|decimal_locale',
+                'editor_discount'      => 'trim|required|decimal_locale|nonNegativeDecimal',
+                'editor_discount_type' => 'required|in_list[0,1]',
+            ];
+            $itemInfo = $this->item->get_info_by_id_or_number($item_id_or_number_or_item_kit_or_receipt, false);
+            if (! $this->validate($rules) || empty($itemInfo)) {
+                return $this->reload(['error' => lang('Sales.error_editing_item')]);
+            }
+            $newPrice        = parse_decimals($this->request->getPost('editor_price'));
+            $newPrice        = number_format((float) $newPrice, totals_decimals(), '.', '');
+            $newQuantity     = parse_decimals($this->request->getPost('editor_quantity'));
+            $newDiscount     = parse_decimals($this->request->getPost('editor_discount'));
+            $newDiscountType = (int) $this->request->getPost('editor_discount_type');
+            $originalPrice   = $price ?? $itemInfo->unit_price;
+            $employeeId      = $this->employee->get_logged_in_employee_info()->person_id;
+            if ((! $this->employee->has_grant('sales_change_price', $employeeId) || ! $this->employee->has_grant('items', $employeeId)) && bccomp((string) $newPrice, (string) $originalPrice, totals_decimals()) !== 0) {
+                return $this->reload(['error' => lang('Sales.not_authorized')]);
+            }
+            if (($mode !== 'return' && $newQuantity < 0) || ($itemInfo->is_serialized && bccomp((string) $newQuantity, (string) $quantity, 3) !== 0)
+                                                         || ($newDiscountType === PERCENT && $newDiscount > 100)
+                                                         || ($newDiscountType === FIXED && bccomp((string) $newDiscount, bcmul((string) abs($newQuantity), (string) $newPrice, totals_decimals()), totals_decimals()) > 0)) {
+                return $this->reload(['error' => lang('Sales.error_editing_item')]);
+            }
+            $newName = trim((string) $this->request->getPost('editor_name'));
+            $originalName = $itemInfo->name . (!empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $itemInfo->pack_name : '');
+            if ($newName !== $originalName || bccomp((string) $newPrice, (string) $originalPrice, totals_decimals()) !== 0 || bccomp((string) $newDiscount, (string) $discount, totals_decimals()) !== 0 || $newDiscountType !== (int) $discount_type) {
+                $editorName = $newName;
+            }
+
+            foreach ($this->sale_lib->get_cart() as $existingLine) {
+                if ((int) $existingLine['item_id'] === (int) $itemInfo->item_id && (int) $existingLine['item_location'] === (int) $item_location
+                    && ($existingLine['name'] !== $newName || bccomp((string) $existingLine['price'], (string) $newPrice, totals_decimals()) !== 0
+                                                           || bccomp((string) $existingLine['discount'], (string) $newDiscount, totals_decimals()) !== 0 || (int) $existingLine['discount_type'] !== $newDiscountType)) {
+                    $editorName = $newName;
+                }
+            }
+            $quantity      = (string) $newQuantity;
+            $price         = (string) $newPrice;
+            $discount      = (string) $newDiscount;
+            $discount_type = $newDiscountType;
+        }
 
         if ($mode == 'return' && $this->sale->isValidReceipt($item_id_or_number_or_item_kit_or_receipt)) {
             $this->sale_lib->return_entire_sale($item_id_or_number_or_item_kit_or_receipt);
@@ -641,7 +722,7 @@ class Sales extends Secure_Controller
                 $data['warning'] = $stock_warning;
             }
         } else {
-            if ($item_id_or_number_or_item_kit_or_receipt == '' || !$this->sale_lib->add_item($item_id_or_number_or_item_kit_or_receipt, $item_location, $quantity, $discount, $discount_type, PRICE_MODE_STANDARD, null, null, $price)) {
+            if ($item_id_or_number_or_item_kit_or_receipt == '' || !$this->sale_lib->add_item($item_id_or_number_or_item_kit_or_receipt, $item_location, $quantity, $discount, $discount_type, PRICE_MODE_STANDARD, null, null, $price, saleItemName: $editorName, preserveBillDiscount: false)) {
                 $data['error'] = lang('Sales.unable_to_add_item');
             } else {
                 $data['warning'] = $this->sale_lib->out_of_stock($item_id_or_number_or_item_kit_or_receipt, $item_location);

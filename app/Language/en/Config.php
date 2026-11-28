@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Reward',
     'reward_configuration'                      => 'Reward Configuration',
     'right'                                     => 'Right',
+    'sale_item_editor'                          => 'Sale item editor popup',
     'sales_invoice_format'                      => 'Sales Invoice Format',
     'sales_quote_format'                        => 'Sales Quote Format',
     'mailpath_invalid'                          => 'Invalid sendmail path. Only letters, numbers, dashes, underscores, slashes, backslashes, colons, spaces and dots are allowed.',

@@ -286,6 +286,7 @@ return [
     'reward'                                    => 'Raccolta Punti',
     'reward_configuration'                      => 'Configurazione Raccolta Punti',
     'right'                                     => 'Destra',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Formato Fattura di Vendita',
     'sales_quote_format'                        => 'Formato Preventivo',
     'mailpath_invalid'                          => 'Percorso sendmail non valido. Sono ammessi solo lettere, numeri, trattini, trattini bassi, barre, barre rovesciate, due punti, spazi e punti.',

@@ -286,6 +286,7 @@ return [
     'reward'                                    => '',
     'reward_configuration'                      => '',
     'right'                                     => 'Jobb',
+    'sale_item_editor'                          => '',
     'sales_invoice_format'                      => 'Eladási számla formátum',
     'sales_quote_format'                        => '',
     'mailpath_invalid'                          => 'Érvénytelen sendmail elérési út. Csak betűk, számok, kötőjelek, aláhúzások, perjelek, fordított perjelek, kettőspontok, szóközök és pontok engedélyezettek.',
