@@ -9,7 +9,7 @@ class AddAllowSeparateSaleLines extends Migration
     public function up(): void
     {
         $this->forge->addColumn('items', [
-            'allow_separate_sale_lines' => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0],
+            'allow_separate_sale_lines' => ['type' => 'TINYINT', 'constraint' => 1, 'null' => false, 'default' => 0],
         ]);
     }
 
