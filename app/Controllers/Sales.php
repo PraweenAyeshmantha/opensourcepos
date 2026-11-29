@@ -16,6 +16,7 @@ use App\Models\Giftcard;
 use App\Models\Inventory;
 use App\Models\Item;
 use App\Models\Item_kit;
+use App\Models\Item_quantity;
 use App\Models\Sale;
 use App\Models\Stock_location;
 use App\Models\Tokens\Token_invoice_count;
@@ -577,16 +578,57 @@ class Sales extends Secure_Controller
         return $this->reload();
     }
 
+    public function getItemMatches(): ResponseInterface
+    {
+        $term = trim((string) $this->request->getGet('term'));
+        if ($term === '' || ($this->sale_lib->get_mode() === 'return' && $this->sale->isValidReceipt($term))) {
+            return $this->response->setJSON([]);
+        }
+        $db = db_connect();
+        $base = static function () use ($db) {
+            return $db->table('items')->select('item_id, name, pack_name, item_number, unit_price')
+                ->where('deleted', 0)->whereIn('item_type', [ITEM, ITEM_AMOUNT_ENTRY]);
+        };
+        $rows = $base()->where('item_number', $term)->orderBy('name')->get()->getResult();
+        if (count($rows) === 0) {
+            $rows = $base()->groupStart()->like('name', $term)->orLike('item_number', $term)->groupEnd()->orderBy('name')->get()->getResult();
+        }
+        $location = $this->sale_lib->get_sale_location();
+        $quantities = model(Item_quantity::class);
+        $matches = [];
+        foreach ($rows as $row) {
+            $matches[] = [
+                'id' => (int) $row->item_id,
+                'name' => $row->name . (!empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $row->pack_name : ''),
+                'barcode' => $row->item_number ?? '',
+                'price' => to_currency_no_money($row->unit_price),
+                'stock' => to_quantity_decimals($quantities->get_item_quantity((int) $row->item_id, $location)->quantity),
+            ];
+        }
+        return $this->response->setJSON($matches);
+    }
+
+    private function selectedItem(): ?stdClass
+    {
+        $id = (string) $this->request->getPost('selected_item_id');
+        if ($id === '' || !ctype_digit($id) || (int) $id < 1) {
+            return null;
+        }
+        $item = $this->item->get_info((int) $id);
+        return (int) $item->item_id === (int) $id && !$item->deleted && in_array((int) $item->item_type, [ITEM, ITEM_AMOUNT_ENTRY], true) ? $item : null;
+    }
+
     public function postItemEditor(): ResponseInterface
     {
         $itemId   = (string) $this->request->getPost('item');
         $quantity = null;
         $price    = null;
         $this->token_lib->parse_barcode($quantity, $price, $itemId);
-        if ($this->item_kit->is_valid_item_kit($itemId) || ($this->sale_lib->get_mode() === 'return' && $this->sale->isValidReceipt($itemId))) {
+        $selectedItem = $this->selectedItem();
+        if ($selectedItem === null && ($this->item_kit->is_valid_item_kit($itemId) || ($this->sale_lib->get_mode() === 'return' && $this->sale->isValidReceipt($itemId)))) {
             return $this->response->setJSON(['legacy' => true]);
         }
-        $item = $this->item->get_info_by_id_or_number($itemId, false);
+        $item = $selectedItem ?? $this->item->get_info_by_id_or_number($itemId, false);
         if (empty($item)) {
             return $this->response->setJSON(['legacy' => true]);
         }
@@ -630,6 +672,10 @@ class Sales extends Secure_Controller
             }
         }
 
+        $selectedItem = $this->selectedItem();
+        if ($this->request->getPost('selected_item_id') !== null && $selectedItem === null) {
+            return $this->reload(['error' => lang('Sales.unable_to_add_item')]);
+        }
         $item_id_or_number_or_item_kit_or_receipt = $this->request->getPost('item', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         $this->token_lib->parse_barcode($quantity, $price, $item_id_or_number_or_item_kit_or_receipt);
         $mode = $this->sale_lib->get_mode();
@@ -645,7 +691,7 @@ class Sales extends Secure_Controller
                 'editor_discount'      => 'trim|required|decimal_locale|nonNegativeDecimal',
                 'editor_discount_type' => 'required|in_list[0,1]',
             ];
-            $itemInfo = $this->item->get_info_by_id_or_number($item_id_or_number_or_item_kit_or_receipt, false);
+            $itemInfo = $selectedItem ?? $this->item->get_info_by_id_or_number($item_id_or_number_or_item_kit_or_receipt, false);
             if (! $this->validate($rules) || empty($itemInfo)) {
                 return $this->reload(['error' => lang('Sales.error_editing_item')]);
             }
@@ -683,9 +729,9 @@ class Sales extends Secure_Controller
             $discount_type = $newDiscountType;
         }
 
-        if ($mode == 'return' && $this->sale->isValidReceipt($item_id_or_number_or_item_kit_or_receipt)) {
+        if ($selectedItem === null && $mode == 'return' && $this->sale->isValidReceipt($item_id_or_number_or_item_kit_or_receipt)) {
             $this->sale_lib->return_entire_sale($item_id_or_number_or_item_kit_or_receipt);
-        } elseif ($this->item_kit->is_valid_item_kit($item_id_or_number_or_item_kit_or_receipt)) {
+        } elseif ($selectedItem === null && $this->item_kit->is_valid_item_kit($item_id_or_number_or_item_kit_or_receipt)) {
             // Add kit item to order if one is assigned
             $pieces = explode(' ', $item_id_or_number_or_item_kit_or_receipt);
 
@@ -722,7 +768,7 @@ class Sales extends Secure_Controller
                 $data['warning'] = $stock_warning;
             }
         } else {
-            if ($item_id_or_number_or_item_kit_or_receipt == '' || !$this->sale_lib->add_item($item_id_or_number_or_item_kit_or_receipt, $item_location, $quantity, $discount, $discount_type, PRICE_MODE_STANDARD, null, null, $price, saleItemName: $editorName, preserveBillDiscount: false)) {
+            if ($item_id_or_number_or_item_kit_or_receipt == '' || !$this->sale_lib->add_item($item_id_or_number_or_item_kit_or_receipt, $item_location, $quantity, $discount, $discount_type, PRICE_MODE_STANDARD, null, null, $price, saleItemName: $editorName, preserveBillDiscount: false, selectedItemId: $selectedItem === null ? null : (int) $selectedItem->item_id)) {
                 $data['error'] = lang('Sales.unable_to_add_item');
             } else {
                 $data['warning'] = $this->sale_lib->out_of_stock($item_id_or_number_or_item_kit_or_receipt, $item_location);

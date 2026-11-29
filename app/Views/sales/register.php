@@ -74,6 +74,15 @@ if (isset($success)) {
 helper('url');
 ?>
 
+<?php if ($controller_name === 'sales'): ?>
+<div id="item-selection" class="modal fade" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="item-selection-title">
+    <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
+        <div class="modal-header"><h4 id="item-selection-title" class="modal-title"><?= lang('Sales.item_name') ?></h4></div>
+        <div class="modal-body"><div style="max-height: 50vh; overflow: auto"><table class="table table-hover"><thead><tr><th><?= lang('Sales.item_name') ?></th><th><?= lang('Items.item_number') ?></th><th><?= lang('Sales.price') ?></th><th><?= lang('Sales.stock') ?></th></tr></thead><tbody id="item-selection-rows"></tbody></table></div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal"><?= lang('Sales.cancel_sale') ?></button><button type="button" class="btn btn-primary" id="item-selection-confirm"><?= lang('Common.submit') ?></button></div>
+    </div></div>
+</div>
+<?php endif; ?>
 <?php if ($controller_name === 'sales' && !empty($config['sale_item_editor'])): ?>
 <div id="sale-item-editor" class="modal fade" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sale-item-editor-title">
     <div class="modal-dialog" role="document"><div class="modal-content">
@@ -718,13 +727,102 @@ helper('url');
             });
         });
 
+        <?php if ($controller_name === 'sales'): ?>
+        const addForm = $('#add_item_form');
+        const selection = $('#item-selection');
+        let selectionPending = false;
+        let selectionRows = [];
+        let selectionIndex = 0;
+        let selectionConfirmed = false;
+        let selectionTerm = '';
+        let selectedSuggestion = null;
+        let itemSearchText = '';
+        function selectedId(id) {
+            addForm.find('[name="selected_item_id"]').remove();
+            if (id) $('<input>', {type: 'hidden', name: 'selected_item_id', value: id}).appendTo(addForm);
+        }
+        function continueAdd() {
+            <?php if (!empty($config['sale_item_editor'])): ?>
+            addForm.trigger('open-item-editor');
+            <?php else: ?>
+            addForm[0].submit();
+            <?php endif; ?>
+        }
+        function highlightSelection() {
+            const rows = $('#item-selection-rows tr');
+            rows.removeClass('active').attr('aria-selected', 'false');
+            const row = rows.eq(selectionIndex).addClass('active').attr('aria-selected', 'true');
+            if (row[0]) row[0].scrollIntoView({block: 'nearest'});
+        }
+        function confirmSelection() {
+            if (!selectionRows.length || selectionConfirmed) return;
+            selectionConfirmed = true;
+            selectedId(selectionRows[selectionIndex].id);
+            selection.modal('hide');
+        }
+        addForm.on('submit', function(event) {
+            event.preventDefault();
+            if (selectionPending || selection.hasClass('in')) return;
+            const term = $('#item').val().trim();
+            selectionTerm = term;
+            if (!term) return;
+            selectedId(null);
+            if (selectedSuggestion !== null && String(selectedSuggestion).startsWith('KIT ')) {
+                $('#item').val(selectedSuggestion);
+                selectedSuggestion = null;
+                continueAdd();
+                return;
+            }
+            selectionPending = true;
+            $('#item').prop('readonly', true);
+            $.getJSON(<?= json_encode(site_url('sales/itemMatches')) ?>, {term: term})
+                .done(function(matches) {
+                    if (matches.length <= 1) {
+                        if (matches.length === 1) selectedId(matches[0].id);
+                        else if (selectedSuggestion !== null) $('#item').val(selectedSuggestion);
+                        selectedSuggestion = null;
+                        continueAdd();
+                        return;
+                    }
+                    selectionRows = matches;
+                    selectionIndex = 0;
+                    selectionConfirmed = false;
+                    const body = $('#item-selection-rows').empty();
+                    matches.forEach(function(item, index) {
+                        const row = $('<tr>', {role: 'option', 'aria-selected': 'false'}).appendTo(body);
+                        [item.name, item.barcode, item.price, item.stock].forEach(function(value) { $('<td>').text(value).appendTo(row); });
+                        row.on('click', function() { selectionIndex = index; highlightSelection(); });
+                        row.on('dblclick', confirmSelection);
+                    });
+                    $('#item').autocomplete('close');
+                    selection.modal({backdrop: 'static', keyboard: true});
+                })
+                .fail(function() { $.notify({message: <?= json_encode(lang('Sales.unable_to_add_item')) ?>}, {type: 'danger'}); $('#item').val(term).focus(); })
+                .always(function() { selectionPending = false; $('#item').prop('readonly', false); });
+        });
+        selection.on('shown.bs.modal', function() { highlightSelection(); selection.trigger('focus'); });
+        selection.on('hidden.bs.modal', function() {
+            if (selectionConfirmed) { $('#item').val(selectionTerm); continueAdd(); }
+            else { selectedId(null); $('#item').val('').focus(); }
+        });
+        selection.on('keydown', function(event) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault(); event.stopPropagation();
+                selectionIndex = (selectionIndex + (event.key === 'ArrowDown' ? 1 : -1) + selectionRows.length) % selectionRows.length;
+                highlightSelection();
+            } else if (event.key === 'Enter') {
+                event.preventDefault(); event.stopPropagation(); confirmSelection();
+            } else if (event.key === 'Escape') {
+                event.preventDefault(); event.stopPropagation(); selection.modal('hide');
+            }
+        });
+        $('#item-selection-confirm').on('click', confirmSelection);
+        <?php endif; ?>
         <?php if ($controller_name === 'sales' && !empty($config['sale_item_editor'])): ?>
         let editorItem = '';
         let editorPending = false;
         const editor = $('#sale-item-editor');
-        const addForm = $('#add_item_form');
-        addForm.on('submit', function(event) {
-            event.preventDefault();
+        addForm.on('open-item-editor', function() {
             if (editorPending) return;
             editorItem = $('#item').val();
             if (!editorItem) return;
@@ -777,12 +875,20 @@ helper('url');
             autoFocus: false,
             delay: 500,
             select: function(a, ui) {
+                <?php if ($controller_name === 'sales'): ?>
+                selectedSuggestion = ui.item.value;
+                if (itemSearchText) $(this).val(itemSearchText);
+                <?php else: ?>
                 $(this).val(ui.item.value);
+                <?php endif; ?>
                 $('#add_item_form').submit();
                 return false;
             }
         });
 
+        <?php if ($controller_name === 'sales'): ?>
+        $('#item').on('input', function() { selectedSuggestion = null; itemSearchText = $(this).val(); });
+        <?php endif; ?>
         $('#item').keypress(function(e) {
             if (e.which == 13) {
                 $('#add_item_form').submit();

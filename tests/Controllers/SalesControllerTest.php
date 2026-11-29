@@ -1570,4 +1570,68 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertEqualsWithDelta(10, (float) $input->getAttribute('value'), 0.0001);
     }
 
+    public function testGetItemMatches_ReturnsDuplicateBarcodesWithLocationStock(): void
+    {
+        $first = $this->createTestItem();
+        $second = $this->createTestItem();
+        $barcode = 'MATCH-' . uniqid();
+        $db = Database::connect();
+        $db->table('items')->whereIn('item_id', [$first, $second])->update(['item_number' => $barcode]);
+        $db->table('item_quantities')->where('item_id', $first)->where('location_id', 1)->delete();
+        $db->table('item_quantities')->insert(['item_id' => $first, 'location_id' => 1, 'quantity' => 17]);
+        $this->loginAs($this->createCashierEmployee());
+        $this->withSession(array_merge($this->session, ['sales_location' => 1]));
+        $response = $this->get('/sales/itemMatches?term=' . $barcode);
+        $response->assertStatus(200);
+        $matches = json_decode($response->getJSON(), true);
+        $this->assertCount(2, $matches);
+        $byId = array_column($matches, null, 'id');
+        $this->assertSame($barcode, $byId[$first]['barcode']);
+        $this->assertEquals(17, (float) $byId[$first]['stock']);
+        $this->assertArrayHasKey('price', $byId[$second]);
+    }
+
+    public function testPostAdd_UsesSelectedIdWhenBarcodeMatchesAnotherId(): void
+    {
+        $barcodeOwner = $this->createTestItem(HAS_NO_STOCK);
+        $selected = $this->createTestItem(HAS_NO_STOCK);
+        Database::connect()->table('items')->where('item_id', $barcodeOwner)->update(['item_number' => (string) $selected, 'name' => 'Barcode owner']);
+        Database::connect()->table('items')->where('item_id', $selected)->update(['name' => 'Selected item']);
+        $this->loginAs($this->createCashierEmployee());
+        $preview = $this->post('/sales/itemEditor', ['item' => (string) $selected, 'selected_item_id' => (string) $selected]);
+        $preview->assertStatus(200);
+        $this->assertSame('Selected item', json_decode($preview->getJSON(), true)['name']);
+        $response = $this->post('/sales/add', ['item' => (string) $selected, 'selected_item_id' => (string) $selected]);
+        $response->assertStatus(200);
+        $cart = array_values(Services::session()->get('sales_cart'));
+        $this->assertCount(1, $cart);
+        $this->assertSame($selected, (int) $cart[0]['item_id']);
+    }
+
+    public function testPostAdd_AcceptsEditorValuesForSelectedId(): void
+    {
+        $config = config(OSPOS::class);
+        $previous = $config->settings['sale_item_editor'] ?? null;
+        $config->settings['sale_item_editor'] = '1';
+        try {
+            $first = $this->createTestItem(HAS_NO_STOCK);
+            $selected = $this->createTestItem(HAS_NO_STOCK);
+            Database::connect()->table('items')->where('item_id', $first)->update(['item_number' => (string) $selected]);
+            $this->loginAs($this->createCashierEmployee());
+            $response = $this->post('/sales/add', [
+                'item' => (string) $selected, 'selected_item_id' => (string) $selected,
+                'editor_confirmed' => '1', 'editor_name' => 'Edited selection', 'editor_price' => '5.00',
+                'editor_quantity' => '2', 'editor_discount' => '0', 'editor_discount_type' => '0',
+            ]);
+            $response->assertStatus(200);
+            $cart = array_values(Services::session()->get('sales_cart'));
+            $this->assertCount(1, $cart);
+            $this->assertSame($selected, (int) $cart[0]['item_id']);
+            $this->assertSame('Edited selection', $cart[0]['name']);
+            $this->assertEquals(2, $cart[0]['quantity']);
+        } finally {
+            if ($previous === null) unset($config->settings['sale_item_editor']); else $config->settings['sale_item_editor'] = $previous;
+        }
+    }
+
 }

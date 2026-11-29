@@ -81,13 +81,15 @@ class Sale_libPaymentTest extends CIUnitTestCase
     {
         foreach ([false, true] as $separateLines) {
             $item = $this->getMockBuilder(Item::class)->disableOriginalConstructor()->getMock();
-            $item->method('get_info_by_id_or_number')->willReturn((object) [
+            $itemInfo = (object) [
                 'item_id' => '1', 'item_type' => ITEM, 'stock_type' => HAS_STOCK,
                 'unit_price' => '10', 'cost_price' => '5', 'name' => 'Item',
                 'item_number' => '123', 'description' => '', 'allow_alt_description' => 0,
                 'is_serialized' => 0, 'allow_separate_sale_lines' => $separateLines,
-                'hsn_code' => '', 'tax_category_id' => null,
-            ]);
+                'hsn_code' => '', 'tax_category_id' => null, 'deleted' => 0,
+            ];
+            $item->method('get_info_by_id_or_number')->willReturn($itemInfo);
+            $item->method('get_info')->willReturn($itemInfo);
             Factories::injectMock('models', Item::class, $item);
             $result = $this->createMock(ResultInterface::class);
             $result->method('getRowObject')->willReturn((object) ['attribute_values' => null, 'attribute_dtvalues' => null]);
@@ -102,7 +104,7 @@ class Sale_libPaymentTest extends CIUnitTestCase
             $itemId = '1';
             $discount = '0';
             $this->assertTrue($this->saleLib->add_item($itemId, 1, '1', $discount));
-            $this->assertTrue($this->saleLib->add_item($itemId, 1, '1', $discount));
+            $this->assertTrue($this->saleLib->add_item($itemId, 1, '1', $discount, selectedItemId: 1));
             $cart = $this->saleLib->get_cart();
             $this->assertCount($separateLines ? 2 : 1, $cart);
             $this->assertEquals($separateLines ? '1' : '2', $cart[1]['quantity']);
