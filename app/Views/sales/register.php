@@ -687,7 +687,7 @@ helper('url');
 
     $(document).ready(function() {
         $('#sales-register .selectpicker').selectpicker();
-        $('#sales-register [data-toggle="toggle"]').bootstrapToggle();
+        $('#sales-register input[type="checkbox"][data-toggle="toggle"]').bootstrapToggle();
         const redirect = function() {
             window.location.href = "<?= site_url('sales'); ?>";
         };
