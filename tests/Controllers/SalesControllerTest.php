@@ -1634,6 +1634,72 @@ class SalesControllerTest extends CIUnitTestCase
         }
     }
 
+    public function testPostAdd_ReturnsRegisterFragmentForAjax(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $this->loginAs($this->createCashierEmployee());
+
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/sales/add', [
+            'item' => (string) $itemId,
+            'selected_item_id' => (string) $itemId,
+            'register_fragment' => '1',
+        ]);
+
+        $response->assertStatus(200);
+        $html = json_decode($response->getJSON(), true)['register'];
+        $this->assertStringContainsString('id="sales-register"', $html);
+        $this->assertStringContainsString('Test Item', $html);
+        $this->assertStringNotContainsString('<!doctype html>', $html);
+        $this->assertStringNotContainsString('id="footer"', $html);
+        $cart = array_values(Services::session()->get('sales_cart'));
+        $this->assertCount(1, $cart);
+        $this->assertSame($itemId, (int) $cart[0]['item_id']);
+    }
+
+    public function testPostAdd_PreservesFullPageForNonAjax(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+
+        $response = $this->post('/sales/add', ['item' => '', 'register_fragment' => '1']);
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString('<!doctype html>', $response->response()->getBody());
+        $response->assertSee(lang('Sales.unable_to_add_item'));
+    }
+
+    public function testPostAdd_ReturnsValidationErrorInAjaxFragment(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/sales/add', [
+            'item' => '', 'register_fragment' => '1',
+        ]);
+
+        $response->assertStatus(200);
+        $html = json_decode($response->getJSON(), true)['register'];
+        $this->assertStringContainsString('alert-danger', $html);
+        $this->assertStringContainsString(esc(lang('Sales.unable_to_add_item')), $html);
+        $this->assertEmpty(Services::session()->get('sales_cart'));
+    }
+
+    public function testGetIndex_ReturnsRecoveryFragmentWithoutAddingItem(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $this->loginAs($this->createCashierEmployee());
+        $this->seedCartLine(1, '5.00', $itemId);
+
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/sales?register_fragment=1');
+
+        $response->assertStatus(200);
+        $html = json_decode($response->getJSON(), true)['register'];
+        $this->assertStringContainsString('id="sales-register"', $html);
+        $this->assertStringNotContainsString('<!doctype html>', $html);
+        $cart = array_values(Services::session()->get('sales_cart'));
+        $this->assertCount(1, $cart);
+        $this->assertSame($itemId, (int) $cart[0]['item_id']);
+        $this->assertEquals(1, $cart[0]['quantity']);
+    }
+
     public function testGetItemMatches_UsesPartialTypedTextAndExactSelectedItem(): void
     {
         $first = $this->createTestItem();

@@ -43,7 +43,11 @@ use App\Models\Employee;
 
 ?>
 
+<?php if (empty($registerFragment)): ?>
 <?= view('partial/header') ?>
+<?php endif; ?>
+
+<div id="sales-register">
 
 <style>
     #register tr.register-item-row > td { vertical-align: top; }
@@ -664,6 +668,7 @@ helper('url');
 </div>
 
 <script type="text/javascript">
+(() => {
     const keyboardShortcuts = <?= json_encode($keyboardShortcuts ?? []) ?>;
     const paymentsCoverTotal = <?= json_encode((bool) $payments_cover_total) ?>;
     const referenceCodePaymentTypes = <?= json_encode($reference_code_payment_types) ?>;
@@ -681,6 +686,8 @@ helper('url');
     };
 
     $(document).ready(function() {
+        $('#sales-register .selectpicker').selectpicker();
+        $('#sales-register [data-toggle="toggle"]').bootstrapToggle();
         const redirect = function() {
             window.location.href = "<?= site_url('sales'); ?>";
         };
@@ -729,6 +736,38 @@ helper('url');
 
         <?php if ($controller_name === 'sales'): ?>
         const addForm = $('#add_item_form');
+        let addPending = false;
+
+        function replaceRegister(data) {
+            if (!data || typeof data.register !== 'string' || !data.register.includes('id="sales-register"')) {
+                throw new Error('Invalid register response');
+            }
+            const replace = function() {
+                clearTimeout(billDiscountTimer);
+                $('#item').autocomplete('destroy');
+                $('#sales-register').replaceWith(data.register);
+            };
+            const modal = $('#sales-register .modal.in');
+            if (modal.length) modal.one('hidden.bs.modal', replace).modal('hide');
+            else replace();
+        }
+
+        function submitItem() {
+            if (addPending) return;
+            addPending = true;
+            const payload = addForm.serialize() + '&register_fragment=1';
+            $('#item').prop('readonly', true);
+            $('#editor-confirm').prop('disabled', true);
+            $.ajax({url: addForm.attr('action'), method: 'POST', data: payload, dataType: 'json'})
+                .then(replaceRegister)
+                .catch(function() {
+                    // Reconcile an uncertain POST with a read; never replay a possibly accepted scan.
+                    $.ajax({url: <?= json_encode(site_url('sales')) ?>, data: {register_fragment: '1'}, dataType: 'json'})
+                        .then(replaceRegister)
+                        .catch(function() { window.location.assign(<?= json_encode(site_url('sales')) ?>); });
+                });
+        }
+
         const selection = $('#item-selection');
         let selectionPending = false;
         let selectionRows = [];
@@ -745,7 +784,7 @@ helper('url');
             <?php if (!empty($config['sale_item_editor'])): ?>
             addForm.trigger('open-item-editor');
             <?php else: ?>
-            addForm[0].submit();
+            submitItem();
             <?php endif; ?>
         }
         function highlightSelection() {
@@ -762,7 +801,7 @@ helper('url');
         }
         addForm.on('submit', function(event) {
             event.preventDefault();
-            if (selectionPending || selection.hasClass('in')) return;
+            if (addPending || selectionPending || selection.hasClass('in') || $('#sale-item-editor').hasClass('in')) return;
             const term = $('#item').val().trim();
             selectionTerm = term;
             if (!term) return;
@@ -804,7 +843,7 @@ helper('url');
                     selection.modal({backdrop: 'static', keyboard: true});
                 })
                 .fail(function() { $.notify({message: <?= json_encode(lang('Sales.unable_to_add_item')) ?>}, {type: 'danger'}); $('#item').val(term).focus(); })
-                .always(function() { selectionPending = false; $('#item').prop('readonly', false); });
+                .always(function() { selectionPending = false; $('#item').prop('readonly', addPending); });
         });
         selection.on('shown.bs.modal', function() { highlightSelection(); selection.trigger('focus'); });
         selection.on('hidden.bs.modal', function() {
@@ -837,7 +876,7 @@ helper('url');
                 .done(function(data) {
                     if (data.legacy) {
                         $('#item').val(editorItem);
-                        addForm[0].submit();
+                        submitItem();
                         return;
                     }
                     $('#editor-name').val(data.name);
@@ -862,11 +901,12 @@ helper('url');
             }
         });
         $('#editor-confirm').on('click', function() {
+            if (addPending) return;
             if (!$('#editor-name').val().trim() || !$('#editor-price').val().trim() || !$('#editor-quantity').val().trim() || !$('#editor-discount').val().trim()) return;
             $('#item').val(editorItem);
             const values = {editor_confirmed: '1', editor_name: $('#editor-name').val(), editor_price: $('#editor-price').val(), editor_quantity: $('#editor-quantity').val(), editor_discount: $('#editor-discount').val(), editor_discount_type: $('#editor-discount-type').val()};
             Object.entries(values).forEach(function([name, value]) { $('<input>', {type: 'hidden', name: name, value: value}).appendTo(addForm); });
-            addForm[0].submit();
+            submitItem();
         });
         <?php endif; ?>
         $('#item').focus();
@@ -1168,6 +1208,11 @@ helper('url');
                 break;
         }
     }
+})();
 </script>
 
+</div>
+
+<?php if (empty($registerFragment)): ?>
 <?= view('partial/footer') ?>
+<?php endif; ?>

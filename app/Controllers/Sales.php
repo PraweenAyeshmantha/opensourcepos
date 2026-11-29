@@ -1598,6 +1598,17 @@ class Sales extends Secure_Controller
             $data['customer_required'] = lang('Sales.customer_optional');
         }
 
+        $registerFragment = $this->request->isAJAX()
+            && ($this->request->getPost('register_fragment') === '1' || $this->request->getGet('register_fragment') === '1');
+        $data['registerFragment'] = $registerFragment;
+        if ($registerFragment) {
+            $fragmentResponse = clone $this->response;
+            $fragmentResponse->setBody(view('sales/register', $data));
+            service('honeypot')->attachHoneypot($fragmentResponse);
+
+            return $this->response->setJSON(json_encode(['register' => $fragmentResponse->getBody()], JSON_HEX_TAG | JSON_THROW_ON_ERROR));
+        }
+
         return view("sales/register", $data);
     }
 
