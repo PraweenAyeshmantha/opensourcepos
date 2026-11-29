@@ -1656,6 +1656,33 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertSame($itemId, (int) $cart[0]['item_id']);
     }
 
+    public function testPostAdd_AssociatesCartControlsWithEachForm(): void
+    {
+        $firstItemId = $this->createTestItem(HAS_NO_STOCK);
+        $secondItemId = $this->createTestItem(HAS_NO_STOCK);
+        $this->loginAs($this->createCashierEmployee());
+        $this->seedCartLine(1, '5.00', $firstItemId);
+
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/sales/add', [
+            'item' => (string) $secondItemId,
+            'selected_item_id' => (string) $secondItemId,
+            'register_fragment' => '1',
+        ]);
+
+        $response->assertStatus(200);
+        $html = json_decode($response->getJSON(), true)['register'];
+        $document = new DOMDocument();
+        @$document->loadHTML($html);
+        $xpath = new DOMXPath($document);
+        foreach ([1, 2] as $line) {
+            $formId = 'cart_' . $line;
+            $this->assertSame(1, $xpath->query('//form[@id="' . $formId . '" and not(ancestor::table)]')->length);
+            foreach (['item_id', 'location', 'name', 'price', 'quantity', 'discount', 'discount_toggle', 'description', 'serialnumber'] as $name) {
+                $this->assertGreaterThanOrEqual(1, $xpath->query('//input[@form="' . $formId . '" and @name="' . $name . '"]')->length, $name);
+            }
+        }
+    }
+
     public function testPostAdd_PreservesFullPageForNonAjax(): void
     {
         $this->loginAs($this->createCashierEmployee());

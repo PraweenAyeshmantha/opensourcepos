@@ -178,6 +178,11 @@ helper('url');
 
     <!-- Sale Items List -->
 
+    <?php foreach ($cart as $line => $item): ?>
+        <?= form_open("$controller_name/editItem/$line", ['class' => 'form-horizontal', 'id' => "cart_$line"]) ?>
+        <?= form_close() ?>
+    <?php endforeach; ?>
+
     <table class="sales_table_100" id="register">
         <thead>
             <tr>
@@ -202,31 +207,31 @@ helper('url');
             <?php
             } else {
                 foreach (array_reverse($cart, true) as $line => $item) {
+                    $formId = "cart_$line";
             ?>
-                    <?= form_open("$controller_name/editItem/$line", ['class' => 'form-horizontal', 'id' => "cart_$line"]) ?>
                         <tr class="register-item-row">
                             <td class="register-row-text">
                                 <?php
                                 echo anchor("$controller_name/deleteItem/$line", '<span class="glyphicon glyphicon-trash"></span>');
-                                echo form_hidden('location', (string)$item['item_location']);
-                                echo form_input(['type' => 'hidden', 'name' => 'item_id', 'value' => $item['item_id']]);
+                                echo form_input(['type' => 'hidden', 'name' => 'location', 'value' => (string) $item['item_location'], 'form' => $formId]);
+                                echo form_input(['form' => $formId, 'type' => 'hidden', 'name' => 'item_id', 'value' => $item['item_id']]);
                                 if ($item['item_type'] == ITEM_TEMP || !$config['receipt_show_description']) {
-                                    echo form_hidden('description', (string) $item['description']);
+                                    echo form_input(['type' => 'hidden', 'name' => 'description', 'value' => (string) $item['description'], 'form' => $formId]);
                                 }
                                 if ($item['item_type'] == ITEM_TEMP || !$item['is_serialized']) {
-                                    echo form_hidden('serialnumber', '');
+                                    echo form_input(['type' => 'hidden', 'name' => 'serialnumber', 'value' => '', 'form' => $formId]);
                                 }
                                 ?>
                             </td>
                             <?php if ($item['item_type'] == ITEM_TEMP) { ?>
-                                <td><?= form_input(['name' => 'item_number', 'id' => 'item_number', 'class' => 'form-control input-sm', 'value' => $item['item_number'], 'tabindex' => ++$tabindex]) ?></td>
+                                <td><?= form_input(['form' => $formId, 'name' => 'item_number', 'id' => 'item_number', 'class' => 'form-control input-sm', 'value' => $item['item_number'], 'tabindex' => ++$tabindex]) ?></td>
                                 <td style="text-align: center;">
-                                    <?= form_input(['name' => 'name', 'id' => 'name', 'class' => 'form-control input-sm', 'value' => $item['name'], 'tabindex' => ++$tabindex]) ?>
+                                    <?= form_input(['form' => $formId, 'name' => 'name', 'id' => 'name', 'class' => 'form-control input-sm', 'value' => $item['name'], 'tabindex' => ++$tabindex]) ?>
                                 </td>
                             <?php } else { ?>
                                 <td class="register-row-text"><?= esc($item['item_number']) ?></td>
                                 <td style="text-align: center;">
-                                    <?= form_input(['name' => 'name', 'class' => 'form-control input-sm', 'value' => $item['name'], 'maxlength' => 255, 'tabindex' => ++$tabindex]) ?>
+                                    <?= form_input(['form' => $formId, 'name' => 'name', 'class' => 'form-control input-sm', 'value' => $item['name'], 'maxlength' => 255, 'tabindex' => ++$tabindex]) ?>
                                     <?= esc(implode(' ', [$item['attribute_values'], $item['attribute_dtvalues']])) ?>
                                 </td>
                             <?php } ?>
@@ -234,10 +239,10 @@ helper('url');
                             <td<?= ($items_module_allowed && $change_price) ? '' : ' class="register-row-text"' ?>>
                                 <?php
                                 if ($items_module_allowed && $change_price) {
-                                    echo form_input(['name' => 'price', 'class' => 'form-control input-sm', 'value' => to_currency_no_money($item['price']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
+                                    echo form_input(['form' => $formId, 'name' => 'price', 'class' => 'form-control input-sm', 'value' => to_currency_no_money($item['price']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
                                 } else {
                                     echo to_currency($item['price']);
-                                    echo form_hidden('price', to_currency_no_money($item['price']));
+                                    echo form_input(['type' => 'hidden', 'name' => 'price', 'value' => to_currency_no_money($item['price']), 'form' => $formId]);
                                 }
                                 ?>
                             </td>
@@ -246,18 +251,18 @@ helper('url');
                                 <?php
                                 if ($item['is_serialized']) {
                                     echo to_quantity_decimals($item['quantity']);
-                                    echo form_hidden('quantity', $item['quantity']);
+                                    echo form_input(['type' => 'hidden', 'name' => 'quantity', 'value' => $item['quantity'], 'form' => $formId]);
                                 } else {
-                                    echo form_input(['name' => 'quantity', 'class' => 'form-control input-sm', 'value' => to_quantity_decimals($item['quantity']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
+                                    echo form_input(['form' => $formId, 'name' => 'quantity', 'class' => 'form-control input-sm', 'value' => to_quantity_decimals($item['quantity']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
                                 }
                                 ?>
                             </td>
 
                             <td>
                                 <div class="input-group">
-                                    <?= form_input(['name' => 'discount', 'class' => 'form-control input-sm', 'value' => $item['discount_type'] ? to_currency_no_money($item['discount']) : to_decimals($item['discount']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']) ?>
+                                    <?= form_input(['form' => $formId, 'name' => 'discount', 'class' => 'form-control input-sm', 'value' => $item['discount_type'] ? to_currency_no_money($item['discount']) : to_decimals($item['discount']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']) ?>
                                     <span class="input-group-btn">
-                                        <?= form_checkbox(['id' => 'discount_toggle', 'name' => 'discount_toggle', 'value' => 1, 'data-toggle' => "toggle", 'data-size' => 'small', 'data-onstyle' => 'success', 'data-on' => '<b>' . $config['currency_symbol'] . '</b>', 'data-off' => '<b>%</b>', 'data-line' => $line, 'checked' => $item['discount_type'] == 1]) ?>
+                                        <?= form_checkbox(['form' => $formId, 'id' => 'discount_toggle', 'name' => 'discount_toggle', 'value' => 1, 'data-toggle' => "toggle", 'data-size' => 'small', 'data-onstyle' => 'success', 'data-on' => '<b>' . $config['currency_symbol'] . '</b>', 'data-off' => '<b>%</b>', 'data-line' => $line, 'checked' => $item['discount_type'] == 1]) ?>
                                     </span>
                                 </div>
                             </td>
@@ -265,7 +270,7 @@ helper('url');
                             <td<?= $item['item_type'] == ITEM_AMOUNT_ENTRY ? '' : ' class="register-row-text"' ?>>
                                 <?php
                                 if ($item['item_type'] == ITEM_AMOUNT_ENTRY) {    // TODO: === ?
-                                    echo form_input(['name' => 'discounted_total', 'class' => 'form-control input-sm', 'value' => to_currency_no_money($item['discounted_total']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
+                                    echo form_input(['form' => $formId, 'name' => 'discounted_total', 'class' => 'form-control input-sm', 'value' => to_currency_no_money($item['discounted_total']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
                                 } else {
                                     echo to_currency($item['discounted_total']);
                                 }
@@ -285,14 +290,14 @@ helper('url');
                                 <td colspan="2" class="register-item-description" style="text-align: left;">
                                     <?php if ($config['receipt_show_description']): ?>
                                         <?php if ($item['item_type'] == ITEM_TEMP): ?>
-                                            <?= form_hidden('item_id', (string) $item['item_id']) ?>
-                                            <?= form_input(['name' => 'item_description', 'id' => 'item_description', 'class' => 'form-control input-sm', 'value' => $item['description'], 'tabindex' => ++$tabindex]) ?>
+                                            <?= form_input(['type' => 'hidden', 'name' => 'item_id', 'value' => (string) $item['item_id'], 'form' => $formId]) ?>
+                                            <?= form_input(['form' => $formId, 'name' => 'item_description', 'id' => 'item_description', 'class' => 'form-control input-sm', 'value' => $item['description'], 'tabindex' => ++$tabindex]) ?>
                                         <?php elseif ($item['allow_alt_description']): ?>
                                             <?= lang(ucfirst($controller_name) . '.description_abbrv') ?>
-                                            <?= form_input(['name' => 'description', 'class' => 'form-control input-sm', 'value' => $item['description'], 'onClick' => 'this.select();']) ?>
+                                            <?= form_input(['form' => $formId, 'name' => 'description', 'class' => 'form-control input-sm', 'value' => $item['description'], 'onClick' => 'this.select();']) ?>
                                         <?php else: ?>
                                             <?= $item['description'] !== '' ? esc($item['description']) : lang(ucfirst($controller_name) . '.no_description') ?>
-                                            <?= form_hidden('description', (string) $item['description']) ?>
+                                            <?= form_input(['type' => 'hidden', 'name' => 'description', 'value' => (string) $item['description'], 'form' => $formId]) ?>
                                         <?php endif; ?>
                                     <?php endif; ?>
                                 </td>
@@ -304,13 +309,12 @@ helper('url');
                                 <td colspan="3" style="text-align: left;">
                                     <?php if ($item['is_serialized']): ?>
                                         <?= lang(ucfirst($controller_name) . '.serial') ?>
-                                        <?= form_input(['name' => 'serialnumber', 'class' => 'form-control input-sm', 'value' => $item['serialnumber'], 'onClick' => 'this.select();']) ?>
+                                        <?= form_input(['form' => $formId, 'name' => 'serialnumber', 'class' => 'form-control input-sm', 'value' => $item['serialnumber'], 'onClick' => 'this.select();']) ?>
                                     <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endif; ?>
                         <tr class="register-item-spacer" aria-hidden="true"><td colspan="8"></td></tr>
-                    <?= form_close() ?>
             <?php
                 }
             }
@@ -1049,7 +1053,7 @@ helper('url');
 
         $('#cart_contents input').keypress(function(event) {
             if (event.which == 13) {
-                $(this).parents('tr').prevAll('form:first').submit();
+                $(this.form).submit();
             }
         });
 
@@ -1092,7 +1096,7 @@ helper('url');
         }
 
         $('[name="name"],[name="price"],[name="quantity"],[name="discount"],[name="description"],[name="serialnumber"],[name="discounted_total"]').change(function() {
-            $(this).parents('tr').prevAll('form:first').submit()
+            $(this.form).submit()
         });
 
         let billDiscountTimer;
