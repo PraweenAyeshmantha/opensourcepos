@@ -1634,7 +1634,7 @@ class SalesControllerTest extends CIUnitTestCase
         }
     }
 
-    public function testGetItemMatches_ReturnsOnlyExactMatchesForTypedTextAndSelection(): void
+    public function testGetItemMatches_UsesPartialTypedTextAndExactSelectedItem(): void
     {
         $first = $this->createTestItem();
         $sameName = $this->createTestItem();
@@ -1650,7 +1650,11 @@ class SalesControllerTest extends CIUnitTestCase
         $this->loginAs($this->createCashierEmployee());
         $partial = $this->get('/sales/itemMatches?term=Atlas');
         $partial->assertStatus(200);
-        $this->assertSame([], json_decode($partial->getJSON(), true));
+        $this->assertEqualsCanonicalizing([$first, $sameName, $other], array_column(json_decode($partial->getJSON(), true), 'id'));
+        $noMatch = $this->get('/sales/itemMatches?term=UnmatchedSearchTerm');
+        $this->assertSame([], json_decode($noMatch->getJSON(), true));
+        $partialBarcode = $this->get('/sales/itemMatches?term=' . rawurlencode(substr($barcode, 0, -3)));
+        $this->assertEqualsCanonicalizing([$first, $sameBarcode], array_column(json_decode($partialBarcode->getJSON(), true), 'id'));
         $byName = $this->get('/sales/itemMatches?term=' . rawurlencode($name));
         $this->assertEqualsCanonicalizing([$first, $sameName], array_column(json_decode($byName->getJSON(), true), 'id'));
         $byBarcode = $this->get('/sales/itemMatches?term=' . rawurlencode($barcode));

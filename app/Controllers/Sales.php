@@ -605,9 +605,13 @@ class Sales extends Secure_Controller
             }
             $query->groupEnd();
         } else {
-            $query->groupStart()->where('name', $term)->orWhere('item_number', $term)->groupEnd();
+            $query->where('item_number', $term);
         }
         $rows = $query->orderBy('name')->orderBy('item_id')->get()->getResult();
+        if ($selectedId === '' && count($rows) === 0) {
+            $rows = $base()->groupStart()->like('name', $term)->orLike('item_number', $term)->groupEnd()
+                ->orderBy('name')->orderBy('item_id')->get()->getResult();
+        }
         $location = $this->sale_lib->get_sale_location();
         $quantities = model(Item_quantity::class);
         $matches = [];
