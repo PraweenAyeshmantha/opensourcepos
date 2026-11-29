@@ -1634,4 +1634,31 @@ class SalesControllerTest extends CIUnitTestCase
         }
     }
 
+    public function testGetItemMatches_ReturnsOnlyExactMatchesForTypedTextAndSelection(): void
+    {
+        $first = $this->createTestItem();
+        $sameName = $this->createTestItem();
+        $sameBarcode = $this->createTestItem();
+        $other = $this->createTestItem();
+        $db = Database::connect();
+        $name = 'Atlas A4 ' . uniqid();
+        $barcode = 'BAR-' . uniqid();
+        $db->table('items')->where('item_id', $first)->update(['name' => $name, 'item_number' => $barcode]);
+        $db->table('items')->where('item_id', $sameName)->update(['name' => $name]);
+        $db->table('items')->where('item_id', $sameBarcode)->update(['name' => 'Other barcode match', 'item_number' => $barcode]);
+        $db->table('items')->where('item_id', $other)->update(['name' => 'Atlas unrelated']);
+        $this->loginAs($this->createCashierEmployee());
+        $partial = $this->get('/sales/itemMatches?term=Atlas');
+        $partial->assertStatus(200);
+        $this->assertSame([], json_decode($partial->getJSON(), true));
+        $byName = $this->get('/sales/itemMatches?term=' . rawurlencode($name));
+        $this->assertEqualsCanonicalizing([$first, $sameName], array_column(json_decode($byName->getJSON(), true), 'id'));
+        $byBarcode = $this->get('/sales/itemMatches?term=' . rawurlencode($barcode));
+        $this->assertEqualsCanonicalizing([$first, $sameBarcode], array_column(json_decode($byBarcode->getJSON(), true), 'id'));
+        $selected = $this->get('/sales/itemMatches?term=Atlas&item_id=' . $first);
+        $this->assertEqualsCanonicalizing([$first, $sameName, $sameBarcode], array_column(json_decode($selected->getJSON(), true), 'id'));
+        $unique = $this->get('/sales/itemMatches?term=Atlas&item_id=' . $other);
+        $this->assertSame([$other], array_column(json_decode($unique->getJSON(), true), 'id'));
+    }
+
 }

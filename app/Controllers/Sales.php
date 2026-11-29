@@ -589,10 +589,25 @@ class Sales extends Secure_Controller
             return $db->table('items')->select('item_id, name, pack_name, item_number, unit_price')
                 ->where('deleted', 0)->whereIn('item_type', [ITEM, ITEM_AMOUNT_ENTRY]);
         };
-        $rows = $base()->where('item_number', $term)->orderBy('name')->get()->getResult();
-        if (count($rows) === 0) {
-            $rows = $base()->groupStart()->like('name', $term)->orLike('item_number', $term)->groupEnd()->orderBy('name')->get()->getResult();
+        $selectedId = (string) $this->request->getGet('item_id');
+        $query = $base();
+        if ($selectedId !== '') {
+            if (!ctype_digit($selectedId) || (int) $selectedId < 1) {
+                return $this->response->setJSON([]);
+            }
+            $selected = $base()->where('item_id', (int) $selectedId)->get()->getRow();
+            if ($selected === null) {
+                return $this->response->setJSON([]);
+            }
+            $query->groupStart()->where('name', $selected->name);
+            if ($selected->item_number !== null && $selected->item_number !== '') {
+                $query->orWhere('item_number', $selected->item_number);
+            }
+            $query->groupEnd();
+        } else {
+            $query->groupStart()->where('name', $term)->orWhere('item_number', $term)->groupEnd();
         }
+        $rows = $query->orderBy('name')->orderBy('item_id')->get()->getResult();
         $location = $this->sale_lib->get_sale_location();
         $quantities = model(Item_quantity::class);
         $matches = [];

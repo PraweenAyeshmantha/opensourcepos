@@ -775,10 +775,16 @@ helper('url');
             }
             selectionPending = true;
             $('#item').prop('readonly', true);
-            $.getJSON(<?= json_encode(site_url('sales/itemMatches')) ?>, {term: term})
+            $.getJSON(<?= json_encode(site_url('sales/itemMatches')) ?>, {term: term, item_id: selectedSuggestion === null ? '' : selectedSuggestion})
                 .done(function(matches) {
+                    if (matches.length === 0 && selectedSuggestion !== null && /^\d+$/.test(String(selectedSuggestion))) {
+                        selectedSuggestion = null;
+                        $.notify({message: <?= json_encode(lang('Sales.unable_to_add_item')) ?>}, {type: 'danger'});
+                        $('#item').val(term).focus();
+                        return;
+                    }
                     if (matches.length <= 1) {
-                        if (matches.length === 1) selectedId(matches[0].id);
+                        if (matches.length === 1) selectedId(selectedSuggestion === null ? matches[0].id : selectedSuggestion);
                         else if (selectedSuggestion !== null) $('#item').val(selectedSuggestion);
                         selectedSuggestion = null;
                         continueAdd();
