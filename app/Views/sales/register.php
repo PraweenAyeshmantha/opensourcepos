@@ -756,14 +756,24 @@ helper('url');
             else replace();
         }
 
-        function submitItem() {
+        function submitItem(matchAndAdd = false) {
             if (addPending) return;
             addPending = true;
-            const payload = addForm.serialize() + '&register_fragment=1';
+            const payload = addForm.serialize() + '&register_fragment=1' + (matchAndAdd
+                ? '&match_and_add=1&suggested_item_id=' + encodeURIComponent(selectedSuggestion ?? '') : '');
             $('#item').prop('readonly', true);
             $('#editor-confirm').prop('disabled', true);
             $.ajax({url: addForm.attr('action'), method: 'POST', data: payload, dataType: 'json'})
-                .then(replaceRegister)
+                .then(function(data) {
+                    if (Array.isArray(data.matches)) {
+                        addPending = false;
+                        $('#item').prop('readonly', false);
+                        $('#editor-confirm').prop('disabled', false);
+                        showSelection(data.matches);
+                    } else {
+                        replaceRegister(data);
+                    }
+                })
                 .catch(function() {
                     // Reconcile an uncertain POST with a read; never replay a possibly accepted scan.
                     $.ajax({url: <?= json_encode(site_url('sales')) ?>, data: {register_fragment: '1'}, dataType: 'json'})
@@ -803,6 +813,20 @@ helper('url');
             selectedId(selectionRows[selectionIndex].id);
             selection.modal('hide');
         }
+        function showSelection(matches) {
+            selectionRows = matches;
+            selectionIndex = 0;
+            selectionConfirmed = false;
+            const body = $('#item-selection-rows').empty();
+            matches.forEach(function(item, index) {
+                const row = $('<tr>', {role: 'option', 'aria-selected': 'false'}).appendTo(body);
+                [item.name, item.barcode, item.price, item.stock].forEach(function(value) { $('<td>').text(value).appendTo(row); });
+                row.on('click', function() { selectionIndex = index; highlightSelection(); });
+                row.on('dblclick', confirmSelection);
+            });
+            $('#item').autocomplete('close');
+            selection.modal({backdrop: 'static', keyboard: true});
+        }
         addForm.on('submit', function(event) {
             event.preventDefault();
             if (addPending || selectionPending || selection.hasClass('in') || $('#sale-item-editor').hasClass('in')) return;
@@ -816,6 +840,12 @@ helper('url');
                 continueAdd();
                 return;
             }
+            <?php if (empty($config['sale_item_editor'])): ?>
+            if (selectedSuggestion === null || /^\d+$/.test(String(selectedSuggestion))) {
+                submitItem(true);
+                return;
+            }
+            <?php endif; ?>
             selectionPending = true;
             $('#item').prop('readonly', true);
             $.getJSON(<?= json_encode(site_url('sales/itemMatches')) ?>, {term: term, item_id: selectedSuggestion === null ? '' : selectedSuggestion})
@@ -833,18 +863,7 @@ helper('url');
                         continueAdd();
                         return;
                     }
-                    selectionRows = matches;
-                    selectionIndex = 0;
-                    selectionConfirmed = false;
-                    const body = $('#item-selection-rows').empty();
-                    matches.forEach(function(item, index) {
-                        const row = $('<tr>', {role: 'option', 'aria-selected': 'false'}).appendTo(body);
-                        [item.name, item.barcode, item.price, item.stock].forEach(function(value) { $('<td>').text(value).appendTo(row); });
-                        row.on('click', function() { selectionIndex = index; highlightSelection(); });
-                        row.on('dblclick', confirmSelection);
-                    });
-                    $('#item').autocomplete('close');
-                    selection.modal({backdrop: 'static', keyboard: true});
+                    showSelection(matches);
                 })
                 .fail(function() { $.notify({message: <?= json_encode(lang('Sales.unable_to_add_item')) ?>}, {type: 'danger'}); $('#item').val(term).focus(); })
                 .always(function() { selectionPending = false; $('#item').prop('readonly', addPending); });
@@ -923,7 +942,7 @@ helper('url');
             source: "<?= esc("$controller_name/itemSearch") ?>",
             minChars: 0,
             autoFocus: false,
-            delay: 500,
+            delay: 100,
             select: function(a, ui) {
                 <?php if ($controller_name === 'sales'): ?>
                 selectedSuggestion = ui.item.value;

@@ -16,7 +16,6 @@ use App\Models\Giftcard;
 use App\Models\Inventory;
 use App\Models\Item;
 use App\Models\Item_kit;
-use App\Models\Item_quantity;
 use App\Models\Sale;
 use App\Models\Stock_location;
 use App\Models\Tokens\Token_invoice_count;
@@ -580,24 +579,30 @@ class Sales extends Secure_Controller
 
     public function getItemMatches(): ResponseInterface
     {
-        $term = trim((string) $this->request->getGet('term'));
+        return $this->response->setJSON($this->findItemMatches(
+            trim((string) $this->request->getGet('term')),
+            (string) $this->request->getGet('item_id')
+        ));
+    }
+
+    private function findItemMatches(string $term, string $selectedId): array
+    {
         if ($term === '' || ($this->sale_lib->get_mode() === 'return' && $this->sale->isValidReceipt($term))) {
-            return $this->response->setJSON([]);
+            return [];
         }
         $db = db_connect();
         $base = static function () use ($db) {
             return $db->table('items')->select('item_id, name, pack_name, item_number, unit_price')
                 ->where('deleted', 0)->whereIn('item_type', [ITEM, ITEM_AMOUNT_ENTRY]);
         };
-        $selectedId = (string) $this->request->getGet('item_id');
         $query = $base();
         if ($selectedId !== '') {
             if (!ctype_digit($selectedId) || (int) $selectedId < 1) {
-                return $this->response->setJSON([]);
+                return [];
             }
             $selected = $base()->where('item_id', (int) $selectedId)->get()->getRow();
             if ($selected === null) {
-                return $this->response->setJSON([]);
+                return [];
             }
             $query->groupStart()->where('name', $selected->name);
             if ($selected->item_number !== null && $selected->item_number !== '') {
@@ -613,7 +618,14 @@ class Sales extends Secure_Controller
                 ->orderBy('name')->orderBy('item_id')->get()->getResult();
         }
         $location = $this->sale_lib->get_sale_location();
-        $quantities = model(Item_quantity::class);
+        $stocks = [];
+        if ($rows !== []) {
+            $stockRows = $db->table('item_quantities')->select('item_id, quantity')
+                ->where('location_id', $location)->whereIn('item_id', array_column($rows, 'item_id'))->get()->getResult();
+            foreach ($stockRows as $stockRow) {
+                $stocks[(int) $stockRow->item_id] = $stockRow->quantity;
+            }
+        }
         $matches = [];
         foreach ($rows as $row) {
             $matches[] = [
@@ -621,15 +633,15 @@ class Sales extends Secure_Controller
                 'name' => $row->name . (!empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $row->pack_name : ''),
                 'barcode' => $row->item_number ?? '',
                 'price' => to_currency_no_money($row->unit_price),
-                'stock' => to_quantity_decimals($quantities->get_item_quantity((int) $row->item_id, $location)->quantity),
+                'stock' => to_quantity_decimals($stocks[(int) $row->item_id] ?? 0),
             ];
         }
-        return $this->response->setJSON($matches);
+        return $matches;
     }
 
-    private function selectedItem(): ?stdClass
+    private function selectedItem(?string $id = null): ?stdClass
     {
-        $id = (string) $this->request->getPost('selected_item_id');
+        $id ??= (string) $this->request->getPost('selected_item_id');
         if ($id === '' || !ctype_digit($id) || (int) $id < 1) {
             return null;
         }
@@ -674,6 +686,19 @@ class Sales extends Secure_Controller
 
     public function postAdd(): ResponseInterface|string
     {
+        $matchedId = null;
+        if ($this->request->isAJAX() && $this->request->getPost('match_and_add') === '1') {
+            $term = trim((string) $this->request->getPost('item'));
+            $suggestion = (string) $this->request->getPost('suggested_item_id');
+            $matches = $this->findItemMatches($term, $suggestion);
+            if (count($matches) > 1) {
+                return $this->response->setJSON(['matches' => $matches]);
+            }
+            if ($suggestion !== '' && $matches === []) {
+                return $this->reload(['error' => lang('Sales.unable_to_add_item')]);
+            }
+            $matchedId = $matches === [] ? null : (string) ($suggestion !== '' ? $suggestion : $matches[0]['id']);
+        }
         $data = [];
 
         $discount = $this->config['default_sales_discount'];
@@ -691,7 +716,7 @@ class Sales extends Secure_Controller
             }
         }
 
-        $selectedItem = $this->selectedItem();
+        $selectedItem = $this->selectedItem($matchedId);
         if ($this->request->getPost('selected_item_id') !== null && $selectedItem === null) {
             return $this->reload(['error' => lang('Sales.unable_to_add_item')]);
         }

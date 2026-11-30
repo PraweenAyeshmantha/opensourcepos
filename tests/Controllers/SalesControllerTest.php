@@ -1727,6 +1727,41 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertEquals(1, $cart[0]['quantity']);
     }
 
+    public function testPostAdd_AddsUniqueMatchInOneRequest(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $barcode = 'FAST-' . uniqid();
+        Database::connect()->table('items')->where('item_id', $itemId)->update(['item_number' => $barcode]);
+        $this->loginAs($this->createCashierEmployee());
+
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/sales/add', [
+            'item' => $barcode, 'match_and_add' => '1', 'register_fragment' => '1',
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertArrayHasKey('register', json_decode($response->getJSON(), true));
+        $cart = array_values(Services::session()->get('sales_cart'));
+        $this->assertCount(1, $cart);
+        $this->assertSame($itemId, (int) $cart[0]['item_id']);
+    }
+
+    public function testPostAdd_RequiresSelectionForDuplicateMatches(): void
+    {
+        $first = $this->createTestItem(HAS_NO_STOCK);
+        $second = $this->createTestItem(HAS_NO_STOCK);
+        $barcode = 'FAST-' . uniqid();
+        Database::connect()->table('items')->whereIn('item_id', [$first, $second])->update(['item_number' => $barcode]);
+        $this->loginAs($this->createCashierEmployee());
+
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/sales/add', [
+            'item' => $barcode, 'match_and_add' => '1', 'register_fragment' => '1',
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertEqualsCanonicalizing([$first, $second], array_column(json_decode($response->getJSON(), true)['matches'], 'id'));
+        $this->assertEmpty(Services::session()->get('sales_cart'));
+    }
+
     public function testGetItemMatches_UsesPartialTypedTextAndExactSelectedItem(): void
     {
         $first = $this->createTestItem();
