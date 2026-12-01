@@ -911,6 +911,43 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertSame('Test Item', $item->name);
     }
 
+    public function testGetIndex_OrdersItemDetailFieldsWithinEachLine(): void
+    {
+        $config = config(OSPOS::class);
+        $previous = $config->settings['receipt_show_description'];
+        $config->settings['receipt_show_description'] = '1';
+        try {
+            $this->loginAs($this->createCashierWithChangePriceGrant());
+            $itemId = $this->createTestItem(HAS_NO_STOCK);
+            $this->seedCartLine(1, '5.00', $itemId);
+            $cart = $this->session['sales_cart'];
+            $cart[1]['allow_alt_description'] = true;
+            $cart[1]['is_serialized'] = true;
+            $cart[2] = $cart[1];
+            $cart[2]['line'] = 2;
+            $this->withSession(array_merge($this->session, ['sales_cart' => $cart]));
+
+            $response = $this->get('/sales');
+            $response->assertStatus(200);
+            $document = new DOMDocument();
+            @$document->loadHTML($response->getBody());
+            $xpath = new DOMXPath($document);
+            $discount = $xpath->query('//input[@form="cart_2" and @name="discount"]')->item(0);
+            $description = $xpath->query('//input[@form="cart_2" and @name="description"]')->item(0);
+            $serial = $xpath->query('//input[@form="cart_2" and @name="serialnumber"]')->item(0);
+            $nextName = $xpath->query('//input[@form="cart_1" and @name="name"]')->item(0);
+            $this->assertNotNull($discount);
+            $this->assertNotNull($description);
+            $this->assertNotNull($serial);
+            $this->assertNotNull($nextName);
+            $this->assertLessThan((int) $description->getAttribute('tabindex'), (int) $discount->getAttribute('tabindex'));
+            $this->assertLessThan((int) $serial->getAttribute('tabindex'), (int) $description->getAttribute('tabindex'));
+            $this->assertLessThan((int) $nextName->getAttribute('tabindex'), (int) $serial->getAttribute('tabindex'));
+        } finally {
+            $config->settings['receipt_show_description'] = $previous;
+        }
+    }
+
     public function testPostEditItem_ReturnsAjaxFragmentForValidEdit(): void
     {
         $this->loginAs($this->createCashierWithChangePriceGrant());

@@ -295,7 +295,7 @@ helper('url');
                                             <?= form_input(['form' => $formId, 'name' => 'item_description', 'id' => 'item_description', 'class' => 'form-control input-sm', 'value' => $item['description'], 'tabindex' => ++$tabindex]) ?>
                                         <?php elseif ($item['allow_alt_description']): ?>
                                             <?= lang(ucfirst($controller_name) . '.description_abbrv') ?>
-                                            <?= form_input(['form' => $formId, 'name' => 'description', 'class' => 'form-control input-sm', 'value' => $item['description'], 'onClick' => 'this.select();']) ?>
+                                            <?= form_input(['form' => $formId, 'name' => 'description', 'class' => 'form-control input-sm', 'value' => $item['description'], 'onClick' => 'this.select();'] + ($controller_name === 'sales' ? ['tabindex' => ++$tabindex] : [])) ?>
                                         <?php else: ?>
                                             <?= $item['description'] !== '' ? esc($item['description']) : lang(ucfirst($controller_name) . '.no_description') ?>
                                             <?= form_input(['type' => 'hidden', 'name' => 'description', 'value' => (string) $item['description'], 'form' => $formId]) ?>
@@ -310,7 +310,7 @@ helper('url');
                                 <td colspan="3" style="text-align: left;">
                                     <?php if ($item['is_serialized']): ?>
                                         <?= lang(ucfirst($controller_name) . '.serial') ?>
-                                        <?= form_input(['form' => $formId, 'name' => 'serialnumber', 'class' => 'form-control input-sm', 'value' => $item['serialnumber'], 'onClick' => 'this.select();']) ?>
+                                        <?= form_input(['form' => $formId, 'name' => 'serialnumber', 'class' => 'form-control input-sm', 'value' => $item['serialnumber'], 'onClick' => 'this.select();'] + ($controller_name === 'sales' ? ['tabindex' => ++$tabindex] : [])) ?>
                                     <?php endif; ?>
                                 </td>
                             </tr>
@@ -791,6 +791,17 @@ helper('url');
         });
         $('#sales-register').on('focusout', 'input, textarea, select', function() {
             setTimeout(applyPendingRegister, 0);
+        });
+        $('#sales-register').on('keydown', '#register input[form^="cart_"], #register select[form^="cart_"], #register textarea[form^="cart_"]', function(event) {
+            if (event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || !this.form) return;
+            const fields = Array.from(this.form.elements).filter(function(field) {
+                return field.matches('input:not([type="hidden"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]), select, textarea')
+                    && !field.disabled && !field.readOnly && field.tabIndex >= 0 && field.getClientRects().length > 0;
+            });
+            if (fields[fields.length - 1] === this) {
+                event.preventDefault();
+                $('#item').trigger('focus');
+            }
         });
 
         function replaceRegister(data) {
