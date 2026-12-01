@@ -911,6 +911,47 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertSame('Test Item', $item->name);
     }
 
+    public function testPostEditItem_ReturnsAjaxFragmentForValidEdit(): void
+    {
+        $this->loginAs($this->createCashierWithChangePriceGrant());
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $this->seedCartLine(1, '5.00', $itemId);
+
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/sales/editItem/1', [
+            'name' => 'Custom name', 'description' => 'Test Item', 'serialnumber' => '',
+            'price' => '8.00', 'quantity' => '1', 'discount' => '1', 'discount_type' => '1',
+            'location' => '1', 'register_fragment' => '1',
+        ]);
+
+        $response->assertStatus(200);
+        $data = json_decode($response->getJSON(), true);
+        $this->assertNull($data['error']);
+        $this->assertStringContainsString('id="sales-register"', $data['register']);
+        $line = Services::session()->get('sales_cart')[1];
+        $this->assertSame('Custom name', $line['name']);
+        $this->assertEqualsWithDelta(8, (float) $line['price'], 0.001);
+        $this->assertSame(1, (int) $line['discount_type']);
+    }
+
+    public function testPostEditItem_ReturnsAjaxValidationErrorWithoutChangingCart(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $this->seedCartLine(1, '5.00', $itemId);
+
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/sales/editItem/1', [
+            'name' => '', 'description' => 'Test Item', 'serialnumber' => '',
+            'price' => '5.00', 'quantity' => '1', 'discount' => '0', 'discount_type' => '0',
+            'location' => '1', 'register_fragment' => '1',
+        ]);
+
+        $response->assertStatus(200);
+        $data = json_decode($response->getJSON(), true);
+        $this->assertNotEmpty($data['error']);
+        $this->assertStringContainsString('alert-danger', $data['register']);
+        $this->assertSame('Test Item', Services::session()->get('sales_cart')[1]['name']);
+    }
+
     public function testPostComplete_HandlesIncludedTaxAfterBillDiscount(): void
     {
         $config = config(OSPOS::class);

@@ -279,7 +279,7 @@ helper('url');
                             </td>
 
                             <td class="register-row-text">
-                                <a href="javascript:document.getElementById('<?= "cart_$line" ?>').submit();" title="<?= lang(ucfirst($controller_name) . '.update') ?>">
+                                <a href="#" class="update-cart-item" data-line="<?= esc($line) ?>" title="<?= lang(ucfirst($controller_name) . '.update') ?>">
                                     <span class="glyphicon glyphicon-refresh"></span>
                                 </a>
                             </td>
@@ -742,6 +742,56 @@ helper('url');
         <?php if ($controller_name === 'sales'): ?>
         const addForm = $('#add_item_form');
         let addPending = false;
+        let editPending = 0;
+        const failedEdits = new Set();
+        let waitingAction = false;
+        let pendingRegister = null;
+        let editQueue = Promise.resolve();
+
+        function applyPendingRegister() {
+            if (!pendingRegister || editPending || addPending || waitingAction || failedEdits.size) return;
+            const active = document.activeElement;
+            if (active && active.closest('#sales-register') && active.matches('input:not([type="hidden"]), textarea, select')) {
+                if (active.id !== 'item' || active.value.trim() !== '') return;
+            }
+            const data = pendingRegister;
+            pendingRegister = null;
+            replaceRegister(data);
+        }
+
+        function saveCartForm(form) {
+            const checkbox = $('#register [name="discount_toggle"][form="' + form.id + '"]');
+            const payload = $(form).serializeArray().filter(function(field) { return field.name !== 'discount_type'; });
+            payload.push({name: 'discount_type', value: checkbox.prop('checked') ? '1' : '0'});
+            payload.push({name: 'register_fragment', value: '1'});
+            editPending++;
+            editQueue = editQueue.then(function() {
+                return $.ajax({url: form.action, method: 'POST', data: payload, dataType: 'json', timeout: 20000});
+            }).then(function(data) {
+                if (!data || typeof data.register !== 'string') throw new Error('Invalid register response');
+                pendingRegister = data;
+                if (data.error) {
+                    failedEdits.add(form.id);
+                    $.notify({message: $('<span>').text(data.error).html()}, {type: 'danger'});
+                } else {
+                    failedEdits.delete(form.id);
+                }
+            }).catch(function() {
+                failedEdits.add(form.id);
+                $.notify({message: <?= json_encode(lang('Sales.error_editing_item')) ?>}, {type: 'danger'});
+            }).then(function() {
+                editPending--;
+                applyPendingRegister();
+            });
+        }
+
+        $('#sales-register').on('submit', 'form[id^="cart_"]', function(event) {
+            event.preventDefault();
+            saveCartForm(this);
+        });
+        $('#sales-register').on('focusout', 'input, textarea, select', function() {
+            setTimeout(applyPendingRegister, 0);
+        });
 
         function replaceRegister(data) {
             if (!data || typeof data.register !== 'string' || !data.register.includes('id="sales-register"')) {
@@ -764,10 +814,12 @@ helper('url');
                 ? '&match_and_add=1&suggested_item_id=' + encodeURIComponent(selectedSuggestion ?? '') : '');
             $('#item').prop('readonly', true);
             $('#editor-confirm').prop('disabled', true);
-            $.ajax({url: addForm.attr('action'), method: 'POST', data: payload, dataType: 'json'})
+            $('#register').prop('inert', true);
+            $.ajax({url: addForm.attr('action'), method: 'POST', data: payload, dataType: 'json', timeout: 20000})
                 .then(function(data) {
                     if (Array.isArray(data.matches)) {
                         addPending = false;
+                        $('#register').prop('inert', false);
                         $('#item').prop('readonly', false);
                         $('#editor-confirm').prop('disabled', false);
                         showSelection(data.matches);
@@ -777,7 +829,7 @@ helper('url');
                 })
                 .catch(function() {
                     // Reconcile an uncertain POST with a read; never replay a possibly accepted scan.
-                    $.ajax({url: <?= json_encode(site_url('sales')) ?>, data: {register_fragment: '1'}, dataType: 'json'})
+                    $.ajax({url: <?= json_encode(site_url('sales')) ?>, data: {register_fragment: '1'}, dataType: 'json', timeout: 20000})
                         .then(replaceRegister)
                         .catch(function() { window.location.assign(<?= json_encode(site_url('sales')) ?>); });
                 });
@@ -830,6 +882,16 @@ helper('url');
         }
         addForm.on('submit', function(event) {
             event.preventDefault();
+            if (editPending) {
+                if (waitingAction) return;
+                waitingAction = true;
+                editQueue.then(function() {
+                    waitingAction = false;
+                    if (!failedEdits.size) addForm.trigger('submit');
+                });
+                return;
+            }
+            if (failedEdits.size) return;
             if (addPending || selectionPending || selection.hasClass('in') || $('#sale-item-editor').hasClass('in')) return;
             const term = $('#item').val().trim();
             selectionTerm = term;
@@ -868,6 +930,28 @@ helper('url');
                 })
                 .fail(function() { $.notify({message: <?= json_encode(lang('Sales.unable_to_add_item')) ?>}, {type: 'danger'}); $('#item').val(term).focus(); })
                 .always(function() { selectionPending = false; $('#item').prop('readonly', addPending); });
+        });
+        $('#sales-register').on('submit', 'form', function(event) {
+            if (this === addForm[0] || this.id.startsWith('cart_') || (!editPending && !failedEdits.size)) return;
+            event.preventDefault();
+            if (waitingAction) return;
+            waitingAction = true;
+            const form = this;
+            editQueue.then(function() {
+                waitingAction = false;
+                if (!failedEdits.size && form.isConnected) form.submit();
+            });
+        });
+        $('#sales-register').on('click', '#register a:not(.update-cart-item)', function(event) {
+            if (!editPending && !failedEdits.size) return;
+            event.preventDefault();
+            if (waitingAction) return;
+            waitingAction = true;
+            const target = this.href;
+            editQueue.then(function() {
+                waitingAction = false;
+                if (!failedEdits.size) window.location.assign(target);
+            });
         });
         selection.on('shown.bs.modal', function() { highlightSelection(); selection.trigger('focus'); });
         selection.on('hidden.bs.modal', function() {
@@ -1121,6 +1205,11 @@ helper('url');
 
         $('[name="name"],[name="price"],[name="quantity"],[name="discount"],[name="description"],[name="serialnumber"],[name="discounted_total"]').change(function() {
             $(this.form).submit()
+        });
+
+        $('.update-cart-item').on('click', function(event) {
+            event.preventDefault();
+            $('#cart_' + $(this).data('line')).trigger('submit');
         });
 
         let billDiscountTimer;

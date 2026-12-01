@@ -213,26 +213,26 @@ class Sales extends Secure_Controller
             // If a valid receipt or invoice was found the search term will be replaced with a receipt number (POS #)
             $suggestions[] = $receipt;
         }
+        $this->session->close();
         $suggestions = array_merge($suggestions, $this->item->get_search_suggestions($search, ['search_custom' => false, 'is_deleted' => false], true, PHP_INT_MAX, true));
         $suggestions = array_merge($suggestions, $this->item_kit->get_search_suggestions($search, PHP_INT_MAX, true));
 
         if ($search !== '') {
-            usort($suggestions, static function ($left, $right) use ($search): int {
-                $rank = static function ($suggestion) use ($search): array {
-                    $label = is_array($suggestion) ? $suggestion['label'] : $suggestion;
-                    $fields = is_array($suggestion) ? ($suggestion['matches'] ?? [$suggestion['match']]) : [$suggestion];
-                    $best = [3, PHP_INT_MAX];
-                    foreach ($fields as $field) {
-                        $position = mb_stripos($field, $search);
-                        $candidate = [mb_strtolower($field) === mb_strtolower($search) ? 0 : ($position === 0 ? 1 : ($position === false ? 3 : 2)), $position === false ? PHP_INT_MAX : $position];
-                        $best = min($best, $candidate);
-                    }
+            $lowerSearch = mb_strtolower($search);
+            $ranked = array_map(static function ($suggestion) use ($search, $lowerSearch): array {
+                $label = is_array($suggestion) ? $suggestion['label'] : $suggestion;
+                $fields = is_array($suggestion) ? ($suggestion['matches'] ?? [$suggestion['match']]) : [$suggestion];
+                $best = [3, PHP_INT_MAX];
+                foreach ($fields as $field) {
+                    $position = mb_stripos($field, $search);
+                    $candidate = [mb_strtolower($field) === $lowerSearch ? 0 : ($position === 0 ? 1 : ($position === false ? 3 : 2)), $position === false ? PHP_INT_MAX : $position];
+                    $best = min($best, $candidate);
+                }
 
-                    return [...$best, mb_strtolower($label)];
-                };
-
-                return $rank($left) <=> $rank($right);
-            });
+                return ['suggestion' => $suggestion, 'rank' => [...$best, mb_strtolower($label)]];
+            }, $suggestions);
+            usort($ranked, static fn (array $left, array $right): int => $left['rank'] <=> $right['rank']);
+            $suggestions = array_column($ranked, 'suggestion');
         }
         $uniqueSuggestions = [];
         foreach ($suggestions as $suggestion) {
@@ -1659,7 +1659,7 @@ class Sales extends Secure_Controller
             $fragmentResponse->setBody(view('sales/register', $data));
             service('honeypot')->attachHoneypot($fragmentResponse);
 
-            return $this->response->setJSON(json_encode(['register' => $fragmentResponse->getBody()], JSON_HEX_TAG | JSON_THROW_ON_ERROR));
+            return $this->response->setJSON(json_encode(['register' => $fragmentResponse->getBody(), 'error' => $data['error'] ?? null], JSON_HEX_TAG | JSON_THROW_ON_ERROR));
         }
 
         return view("sales/register", $data);
