@@ -49,16 +49,17 @@
 
     <table id="receipt_items">
         <tr>
-            <th style="width:50%;"><?= lang('Sales.description_abbrv') ?></th>
+            <th style="width:50%;"><?= lang('Sales.item_name') ?></th>
             <th style="width:25%;"><?= lang('Sales.quantity') ?></th>
             <th colspan="4" style="width:25%;" class="total-value"><?= lang('Sales.total') ?></th>
         </tr>
         <?php foreach ($cart as $line => $item) { ?>
-            <tr>
-                <td><?= esc(ucfirst($item['name'] . ' ' . $item['attribute_values'])) ?></td>
-                <td><?= to_quantity_decimals($item['quantity']) ?></td>
-                <td class="total-value"><?= to_currency($item[($config['receipt_show_total_discount'] ? 'total' : 'discounted_total')]) ?></td>
+            <tr class="receipt-item">
+                <td style="padding-top: 4px; padding-bottom: 0;"><?= esc(ucfirst($item['name'] . ' ' . $item['attribute_values'])) ?></td>
+                <td style="padding-top: 4px; padding-bottom: 0;"><?= to_quantity_decimals($item['quantity']) ?></td>
+                <td class="total-value" style="padding-top: 4px; padding-bottom: 0;"><?= to_currency($item[($config['receipt_show_total_discount'] ? 'total' : 'discounted_total')]) ?></td>
             </tr>
+            <?php if (($config['receipt_show_description'] && (string) $item['description'] !== '') || ($config['receipt_show_serialnumber'] && (string) $item['serialnumber'] !== '')) { ?>
             <tr>
                 <?php if ($config['receipt_show_description']) { ?>
                     <td colspan="2"><?= esc($item['description']) ?></td>
@@ -67,14 +68,15 @@
                     <td><?= esc($item['serialnumber']) ?></td>
                 <?php } ?>
             </tr>
+            <?php } ?>
             <?php if ($item['discount'] > 0) {  ?>
                 <tr>
                     <?php if ($item['discount_type'] == FIXED) { ?>
-                        <td colspan="2" class="discount"><?= to_currency($item['discount']) . " " . lang('Sales.discount') ?></td>
+                        <td colspan="2" class="discount" style="padding-top: 0;"><?= to_currency($item['discount']) . " " . lang('Sales.discount') ?></td>
                     <?php } elseif ($item['discount_type'] == PERCENT) { ?>
-                        <td colspan="2" class="discount"><?= to_decimals($item['discount']) . " " . lang('Sales.discount_included') ?></td>
+                        <td colspan="2" class="discount" style="padding-top: 0;"><?= to_decimals($item['discount']) . " " . lang('Sales.discount_included') ?></td>
                     <?php } ?>
-                    <td class="total-value"><?= to_currency($item['discounted_total']) ?></td>
+                    <td class="total-value" style="padding-top: 0;"><?= to_currency($item['discounted_total']) ?></td>
                 </tr>
         <?php
             }
@@ -87,8 +89,8 @@
         ?>
         <?php if ($showReceiptDiscount || $config['receipt_show_taxes']): ?>
             <tr>
-                <td colspan="2" class="total-value"><?= lang('Sales.sub_total') ?>:</td>
-                <td class="total-value"><?= to_currency(bcadd((string) $subtotal, $receiptDiscount)) ?></td>
+                <td colspan="2" class="total-value" style="padding-top: 4px;"><?= lang('Sales.sub_total') ?>:</td>
+                <td class="total-value" style="padding-top: 4px;"><?= to_currency(bcadd((string) $subtotal, $receiptDiscount)) ?></td>
             </tr>
         <?php endif; ?>
         <?php if ($showReceiptDiscount): ?>
@@ -129,7 +131,7 @@
         ?>
             <tr>
                 <td colspan="2" style="text-align: right;"><?= $splitpayment[0] ?> </td>
-                <td class="total-value"><?= to_currency($payment['payment_amount'] * -1) ?></td>
+                <td class="total-value" style="white-space: nowrap;"><?= to_currency($payment['payment_amount'] * -1) ?></td>
             </tr>
         <?php } ?>
 

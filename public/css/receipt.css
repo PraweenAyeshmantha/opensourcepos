@@ -40,6 +40,10 @@
 
 }
 
+#receipt_items tr.receipt-item td {
+    padding-top: 10px;
+}
+
 #receipt_items tr {
     margin-bottom: 5px;
 }
