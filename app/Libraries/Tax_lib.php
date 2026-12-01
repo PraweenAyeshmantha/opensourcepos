@@ -85,15 +85,19 @@ class Tax_lib
      */
     public function get_taxes(array &$cart, int $sale_id = -1): array    // TODO: Replace -1 with constant.
     {
-        $register_mode = $this->sale_lib->get_mode();
-        $tax_decimals = tax_decimals();
-        $customer_id = $this->sale_lib->get_customer();
-        $customer_info = $this->customer->get_info($customer_id);
+        $registerMode = $this->sale_lib->get_mode();
+        $taxDecimals = tax_decimals();
+        $customerId = $this->sale_lib->get_customer();
+        $customerInfo = $this->customer->get_info($customerId);
         $taxes = [];
-        $item_taxes = [];
+        $itemTaxes = [];
 
         // Charge sales tax if customer is not selected (walk-in) or customer is flagged as taxable
-        if ($customer_id == -1 || $customer_info->taxable) {    // TODO: Replace -1 with constant.
+        if ($customerId == -1 || $customerInfo->taxable) {    // TODO: Replace -1 with constant.
+            $taxesByItemId = [];
+            if (!$this->config['use_destination_based_tax'] && $sale_id == -1 && $cart !== []) {
+                $taxesByItemId = $this->item_taxes->getInfoMultiple(array_unique(array_column($cart, 'item_id')));
+            }
             foreach ($cart as $line => $item) {
                 $taxed = false;
 
@@ -101,49 +105,49 @@ class Tax_lib
                     // Start of current Base System tax calculations
 
                     if ($sale_id == -1) {    // TODO: Replace -1 with constant. Also, replace with ternary notation.
-                        $tax_info = $this->item_taxes->get_info($item['item_id']);
+                        $taxInfo = $taxesByItemId[$item['item_id']] ?? [];
                     } else {
-                        $tax_info = $this->sale->get_sales_item_taxes($sale_id, $item['item_id']);
+                        $taxInfo = $this->sale->get_sales_item_taxes($sale_id, $item['item_id']);
                     }
 
-                    $tax_group_sequence = 0;
-                    $cascade_level = 0;    // TODO: This variable is set but never used.
-                    $cascade_basis_level = 0;    // TODO: This variable is set but never used.
+                    $taxGroupSequence = 0;
+                    $cascadeLevel = 0;    // TODO: This variable is set but never used.
+                    $cascadeBasisLevel = 0;    // TODO: This variable is set but never used.
 
-                    foreach ($tax_info as $tax) {
+                    foreach ($taxInfo as $tax) {
                         // This computes tax for each line item and adds it to the tax type total
-                        $tax_basis = bcsub($this->sale_lib->get_item_total($item['quantity'], $item['price'], $item['discount'], $item['discount_type'], true), (string) ($item['bill_discount'] ?? '0'));
-                        $tax_amount = '0.0';
+                        $taxBasis = bcsub($this->sale_lib->get_item_total($item['quantity'], $item['price'], $item['discount'], $item['discount_type'], true), (string) ($item['bill_discount'] ?? '0'));
+                        $taxAmount = '0.0';
 
                         if ($this->config['tax_included']) {
-                            $tax_type = Tax_lib::TAX_TYPE_INCLUDED;
-                            $tax_amount = $this->get_included_tax($item['quantity'], $item['price'], $item['discount'], $item['discount_type'], $tax['percent'], $tax_decimals, Rounding_mode::HALF_UP, (string) ($item['bill_discount'] ?? '0'));
+                            $taxType = Tax_lib::TAX_TYPE_INCLUDED;
+                            $taxAmount = $this->get_included_tax($item['quantity'], $item['price'], $item['discount'], $item['discount_type'], $tax['percent'], $taxDecimals, Rounding_mode::HALF_UP, (string) ($item['bill_discount'] ?? '0'));
                         } else {
-                            $tax_type = Tax_lib::TAX_TYPE_EXCLUDED;
-                            $tax_amount = $this->get_tax_for_amount($tax_basis, $tax['percent'], Rounding_mode::HALF_UP, $tax_decimals);
+                            $taxType = Tax_lib::TAX_TYPE_EXCLUDED;
+                            $taxAmount = $this->get_tax_for_amount($taxBasis, $tax['percent'], Rounding_mode::HALF_UP, $taxDecimals);
                         }
 
-                        if ($tax_amount <> 0) {
-                            $tax_group_sequence++;
-                            $this->update_taxes($taxes, $tax_type, $tax['name'], $tax['percent'], $tax_basis, $tax_amount, $tax_group_sequence, Rounding_mode::HALF_UP, -1, $tax['name']);    // TODO: Replace -1 with constant.
-                            $tax_group_sequence += 1;    // TODO: $tax_group_sequence++;
+                        if ($taxAmount <> 0) {
+                            $taxGroupSequence++;
+                            $this->update_taxes($taxes, $taxType, $tax['name'], $tax['percent'], $taxBasis, $taxAmount, $taxGroupSequence, Rounding_mode::HALF_UP, -1, $tax['name']);    // TODO: Replace -1 with constant.
+                            $taxGroupSequence += 1;    // TODO: $taxGroupSequence++;
                             $taxed = true;
                         }
 
-                        $items_taxes_detail = [];
-                        $items_taxes_detail['item_id'] = $item['item_id'];
-                        $items_taxes_detail['line'] = $item['line'];
-                        $items_taxes_detail['name'] = $tax['name'];
-                        $items_taxes_detail['percent'] = $tax['percent'];
-                        $items_taxes_detail['tax_type'] = $tax_type;
-                        $items_taxes_detail['rounding_code'] = Rounding_mode::HALF_UP;
-                        $items_taxes_detail['cascade_sequence'] = 0;
-                        $items_taxes_detail['item_tax_amount'] = $tax_amount;
-                        $items_taxes_detail['sales_tax_code_id'] = null;
-                        $items_taxes_detail['jurisdiction_id'] = null;
-                        $items_taxes_detail['tax_category_id'] = null;
+                        $itemsTaxesDetail = [];
+                        $itemsTaxesDetail['item_id'] = $item['item_id'];
+                        $itemsTaxesDetail['line'] = $item['line'];
+                        $itemsTaxesDetail['name'] = $tax['name'];
+                        $itemsTaxesDetail['percent'] = $tax['percent'];
+                        $itemsTaxesDetail['tax_type'] = $taxType;
+                        $itemsTaxesDetail['rounding_code'] = Rounding_mode::HALF_UP;
+                        $itemsTaxesDetail['cascade_sequence'] = 0;
+                        $itemsTaxesDetail['item_tax_amount'] = $taxAmount;
+                        $itemsTaxesDetail['sales_tax_code_id'] = null;
+                        $itemsTaxesDetail['jurisdiction_id'] = null;
+                        $itemsTaxesDetail['tax_category_id'] = null;
 
-                        $item_taxes[] = $items_taxes_detail;
+                        $itemTaxes[] = $itemsTaxesDetail;
                     }
                 } else {
                     // Start of destination based tax calculations
@@ -151,7 +155,7 @@ class Tax_lib
                         $item['tax_category_id'] = $this->config['default_tax_category'];
                     }
 
-                    $taxed = $this->apply_destination_tax($item, $customer_info->city, $customer_info->state, $customer_info->sales_tax_code_id, $register_mode, 0, $taxes, $item_taxes, $item['line']);
+                    $taxed = $this->apply_destination_tax($item, $customerInfo->city, $customerInfo->state, $customerInfo->sales_tax_code_id, $registerMode, 0, $taxes, $itemTaxes, $item['line']);
                 }
 
                 if ($taxed) {    // TODO: Convert to ternary notation
@@ -163,11 +167,11 @@ class Tax_lib
             $this->round_taxes($taxes);
         }
 
-        $tax_details = [];
-        $tax_details[0] = $taxes;
-        $tax_details[1] = $item_taxes;
+        $taxDetails = [];
+        $taxDetails[0] = $taxes;
+        $taxDetails[1] = $itemTaxes;
 
-        return $tax_details;
+        return $taxDetails;
     }
 
     /**
