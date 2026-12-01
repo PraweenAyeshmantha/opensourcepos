@@ -164,7 +164,7 @@ helper('url');
                     <label for="item" class="control-label"><?= lang(ucfirst($controller_name) . '.find_or_scan_item_or_receipt') ?></label>
                 </li>
                 <li class="pull-left">
-                    <?= form_input(['name' => 'item', 'id' => 'item', 'class' => 'form-control input-sm', 'size' => '50', 'tabindex' => ++$tabindex]) ?>
+                    <?= form_input(['name' => 'item', 'id' => 'item', 'class' => 'form-control input-sm', 'size' => '50', 'placeholder' => lang(ucfirst($controller_name) . '.start_typing_item_name'), 'tabindex' => ++$tabindex]) ?>
                     <span class="ui-helper-hidden-accessible" role="status"></span>
                 </li>
                 <li class="pull-right">
@@ -1030,10 +1030,6 @@ helper('url');
         <?php endif; ?>
         $('#item').focus();
 
-        $('#item').blur(function() {
-            $(this).val("<?= lang(ucfirst($controller_name) . '.start_typing_item_name') ?>");
-        });
-
         $('#item').autocomplete({
             source: "<?= esc("$controller_name/itemSearch") ?>",
             minChars: 0,
@@ -1065,13 +1061,14 @@ helper('url');
             }
         });
 
-        const clear_fields = function() {
-            if ($(this).val().match("<?= lang(ucfirst($controller_name) . '.start_typing_item_name') . '|' . lang(ucfirst($controller_name) . '.start_typing_customer_name') ?>")) {
+        const clearFields = function() {
+            if ($(this).val() === <?= json_encode(lang(ucfirst($controller_name) . '.start_typing_customer_name')) ?>) {
                 $(this).val('');
             }
         };
 
-        $('#item, #customer').click(clear_fields).dblclick(function(event) {
+        $('#customer').click(clearFields);
+        $('#item, #customer').dblclick(function(event) {
             $(this).autocomplete('search');
         });
 

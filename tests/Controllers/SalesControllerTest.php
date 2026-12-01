@@ -948,6 +948,21 @@ class SalesControllerTest extends CIUnitTestCase
         }
     }
 
+    public function testGetIndex_UsesPlaceholderForItemSearchHint(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+
+        $response = $this->get('/sales');
+        $response->assertStatus(200);
+        $document = new DOMDocument();
+        @$document->loadHTML($response->getBody());
+        $input = (new DOMXPath($document))->query('//input[@id="item"]')->item(0);
+
+        $this->assertNotNull($input);
+        $this->assertSame(lang('Sales.start_typing_item_name'), $input->getAttribute('placeholder'));
+        $this->assertSame('', $input->getAttribute('value'));
+    }
+
     public function testPostEditItem_ReturnsAjaxFragmentForValidEdit(): void
     {
         $this->loginAs($this->createCashierWithChangePriceGrant());
