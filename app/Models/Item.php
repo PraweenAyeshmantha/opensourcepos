@@ -1008,7 +1008,7 @@ class Item extends Model
      * @param int $limit
      * @return array
      */
-    public function get_search_suggestions(string $search, array $filters = ['is_deleted' => false, 'search_custom' => false], bool $unique = false, int $limit = 25): array
+    public function get_search_suggestions(string $search, array $filters = ['is_deleted' => false, 'search_custom' => false], bool $unique = false, int $limit = 25, bool $includeMatch = false): array
     {
         $suggestions = [];
         $non_kit = [ITEM, ITEM_AMOUNT_ENTRY];
@@ -1021,7 +1021,11 @@ class Item extends Model
         $builder->orderBy('name', 'asc');
 
         foreach ($builder->get()->getResult() as $row) {
-            $suggestions[] = ['value' => $row->item_id, 'label' => $this->get_search_suggestion_label($row)];
+            $suggestion = ['value' => $row->item_id, 'label' => $this->get_search_suggestion_label($row)];
+            if ($includeMatch) {
+                $suggestion['match'] = $row->name;
+            }
+            $suggestions[] = $suggestion;
         }
 
         $builder = $this->db->table('items');
@@ -1032,7 +1036,11 @@ class Item extends Model
         $builder->orderBy('item_number', 'asc');
 
         foreach ($builder->get()->getResult() as $row) {
-            $suggestions[] = ['value' => $row->item_id, 'label' => $this->get_search_suggestion_label($row)];
+            $suggestion = ['value' => $row->item_id, 'label' => $this->get_search_suggestion_label($row)];
+            if ($includeMatch) {
+                $suggestion['match'] = $row->item_number;
+            }
+            $suggestions[] = $suggestion;
         }
 
         if (!$unique) {

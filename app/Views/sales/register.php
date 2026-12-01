@@ -50,6 +50,7 @@ use App\Models\Employee;
 <div id="sales-register">
 
 <style>
+    .sales-item-suggestions { max-height: min(50vh, 320px); overflow-y: auto; overflow-x: hidden; }
     #register tr.register-item-row > td { vertical-align: top; }
     #register tr.register-item-row > td.register-row-text { padding-top: 9px; }
     #register tr.register-item-spacer > td { padding: 0; height: 12px; }
@@ -958,6 +959,10 @@ helper('url');
         <?php if ($controller_name === 'sales'): ?>
         $('#item').on('input', function() { selectedSuggestion = null; itemSearchText = $(this).val(); });
         <?php endif; ?>
+        <?php if ($controller_name === 'sales'): ?>
+        $('#item').autocomplete('widget').addClass('sales-item-suggestions');
+        <?php endif; ?>
+
         $('#item').keypress(function(e) {
             if (e.which == 13) {
                 $('#add_item_form').submit();

@@ -207,16 +207,44 @@ class Sales extends Secure_Controller
     public function getItemSearch(): ResponseInterface
     {
         $suggestions = [];
-        $receipt = $search = $this->request->getGet('term') != ''
-            ? $this->request->getGet('term')
-            : null;
+        $receipt = $search = (string) $this->request->getGet('term');
 
         if ($this->sale_lib->get_mode() == 'return' && $this->sale->isValidReceipt($receipt)) {
             // If a valid receipt or invoice was found the search term will be replaced with a receipt number (POS #)
             $suggestions[] = $receipt;
         }
-        $suggestions = array_merge($suggestions, $this->item->get_search_suggestions($search, ['search_custom' => false, 'is_deleted' => false], true));
-        $suggestions = array_merge($suggestions, $this->item_kit->get_search_suggestions($search));
+        $suggestions = array_merge($suggestions, $this->item->get_search_suggestions($search, ['search_custom' => false, 'is_deleted' => false], true, PHP_INT_MAX, true));
+        $suggestions = array_merge($suggestions, $this->item_kit->get_search_suggestions($search, PHP_INT_MAX, true));
+
+        if ($search !== '') {
+            usort($suggestions, static function ($left, $right) use ($search): int {
+                $rank = static function ($suggestion) use ($search): array {
+                    $label = is_array($suggestion) ? $suggestion['label'] : $suggestion;
+                    $fields = is_array($suggestion) ? ($suggestion['matches'] ?? [$suggestion['match']]) : [$suggestion];
+                    $best = [3, PHP_INT_MAX];
+                    foreach ($fields as $field) {
+                        $position = mb_stripos($field, $search);
+                        $candidate = [mb_strtolower($field) === mb_strtolower($search) ? 0 : ($position === 0 ? 1 : ($position === false ? 3 : 2)), $position === false ? PHP_INT_MAX : $position];
+                        $best = min($best, $candidate);
+                    }
+
+                    return [...$best, mb_strtolower($label)];
+                };
+
+                return $rank($left) <=> $rank($right);
+            });
+        }
+        $uniqueSuggestions = [];
+        foreach ($suggestions as $suggestion) {
+            $key = is_array($suggestion) ? (string) $suggestion['value'] : $suggestion;
+            if (!isset($uniqueSuggestions[$key])) {
+                if (is_array($suggestion)) {
+                    unset($suggestion['match'], $suggestion['matches']);
+                }
+                $uniqueSuggestions[$key] = $suggestion;
+            }
+        }
+        $suggestions = array_slice(array_values($uniqueSuggestions), 0, 25);
 
         return $this->response->setJSON($suggestions);
     }

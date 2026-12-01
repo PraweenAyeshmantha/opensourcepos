@@ -202,7 +202,7 @@ class Item_kit extends Model
      * @param int $limit
      * @return array
      */
-    public function get_search_suggestions(string $search, int $limit = 25): array
+    public function get_search_suggestions(string $search, int $limit = 25, bool $includeMatch = false): array
     {
         $suggestions = [];
 
@@ -214,7 +214,11 @@ class Item_kit extends Model
             $builder->orderBy('item_kit_id', 'asc');
 
             foreach ($builder->get()->getResult() as $row) {
-                $suggestions[] = ['value' => 'KIT ' . $row->item_kit_id, 'label' => 'KIT ' . $row->item_kit_id];
+                $suggestion = ['value' => 'KIT ' . $row->item_kit_id, 'label' => 'KIT ' . $row->item_kit_id];
+                if ($includeMatch) {
+                    $suggestion['matches'] = [$suggestion['label']];
+                }
+                $suggestions[] = $suggestion;
             }
         } else {
             $builder->like('name', $search);
@@ -222,7 +226,11 @@ class Item_kit extends Model
             $builder->orderBy('name', 'asc');
 
             foreach ($builder->get()->getResult() as $row) {
-                $suggestions[] = ['value' => 'KIT ' . $row->item_kit_id, 'label' => $row->name];
+                $suggestion = ['value' => 'KIT ' . $row->item_kit_id, 'label' => $row->name];
+                if ($includeMatch) {
+                    $suggestion['matches'] = [$row->name, $row->item_kit_number ?? ''];
+                }
+                $suggestions[] = $suggestion;
             }
         }
 

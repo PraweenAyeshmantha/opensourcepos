@@ -1570,6 +1570,38 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertEqualsWithDelta(10, (float) $input->getAttribute('value'), 0.0001);
     }
 
+    public function testGetItemSearch_RanksMatchesBeforeApplyingLimit(): void
+    {
+        $config = config(OSPOS::class);
+        $previous = [$config->settings['suggestions_first_column'], $config->settings['suggestions_second_column'], $config->settings['suggestions_third_column']];
+        $config->settings['suggestions_first_column'] = 'name';
+        $config->settings['suggestions_second_column'] = '';
+        $config->settings['suggestions_third_column'] = '';
+        try {
+            $term = 'rank' . uniqid();
+            $db = Database::connect();
+            for ($index = 0; $index < 26; ++$index) {
+                $id = $this->createTestItem();
+                $db->table('items')->where('item_id', $id)->update(['name' => 'A ' . $term . ' ' . $index]);
+            }
+            $prefixId = $this->createTestItem();
+            $barcodeId = $this->createTestItem();
+            $db->table('items')->where('item_id', $prefixId)->update(['name' => $term . ' prefix']);
+            $db->table('items')->where('item_id', $barcodeId)->update(['name' => 'Hidden barcode match', 'item_number' => $term]);
+            $this->loginAs($this->createCashierEmployee());
+
+            $response = $this->get('/sales/itemSearch?term=' . $term);
+            $response->assertStatus(200);
+            $suggestions = json_decode($response->getJSON(), true);
+
+            $this->assertCount(25, $suggestions);
+            $this->assertSame($barcodeId, (int) $suggestions[0]['value']);
+            $this->assertSame($prefixId, (int) $suggestions[1]['value']);
+        } finally {
+            [$config->settings['suggestions_first_column'], $config->settings['suggestions_second_column'], $config->settings['suggestions_third_column']] = $previous;
+        }
+    }
+
     public function testGetItemMatches_ReturnsDuplicateBarcodesWithLocationStock(): void
     {
         $first = $this->createTestItem();
