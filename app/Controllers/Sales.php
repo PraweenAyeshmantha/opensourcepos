@@ -2197,10 +2197,10 @@ class Sales extends Secure_Controller
      * @param array $shopping_cart
      * @return int|string|null
      */
-    public function search_cart_for_item_id(int $search_item_id, array $shopping_cart): int|string|null
+    public function search_cart_for_item_id(int $searchItemId, array $shoppingCart): int|string|null
     {
-        foreach ($shopping_cart as $key => $val) {
-            if ($val['item_id'] === $search_item_id) {
+        foreach ($shoppingCart as $key => $item) {
+            if ((string) $item['item_id'] === (string) $searchItemId) {
                 return $key;
             }
         }

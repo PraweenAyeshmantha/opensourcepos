@@ -421,6 +421,25 @@ class ItemsControllerTest extends CIUnitTestCase
         unlink($tempFile);
     }
 
+    public function testGetCsvFile_RejectsMalformedRowsAndPreservesLineNumbers(): void
+    {
+        $tempFile = tempnam(sys_get_temp_dir(), 'csv_test_');
+        file_put_contents($tempFile, "Id,Name\n1,First\n\n2\n3,Third\n");
+
+        try {
+            $failedLines = [];
+            $headers = [];
+            $rows = get_csv_file($tempFile, $failedLines, $headers);
+
+            $this->assertSame(['Id', 'Name'], $headers);
+            $this->assertSame([4], $failedLines);
+            $this->assertSame([0, 3], array_keys($rows));
+            $this->assertSame('Third', $rows[3]['Name']);
+        } finally {
+            unlink($tempFile);
+        }
+    }
+
     public function testGetCsvFileWithBom(): void
     {
         $bom = pack('CCC', 0xef, 0xbb, 0xbf);

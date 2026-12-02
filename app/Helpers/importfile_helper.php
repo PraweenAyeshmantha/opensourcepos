@@ -46,37 +46,41 @@ function generate_attribute_headers(array $attribute_names): string
     return $attribute_headers;
 }
 
-/**
- * Processes a CSV file and returns it.
- * @param string $file_name
- * @return array A multidimensional array of rows found within the file and their associative key/value pairs.
- */
-function get_csv_file(string $file_name): array
+function get_csv_file(string $fileName, array &$failedLines = [], array &$headers = []): array
 {
-    $csv_rows = false;
+    $csvRows = [];
 
-    if (($csv_file = fopen($file_name, 'r')) !== false) {
+    if (($csvFile = fopen($fileName, 'r')) !== false) {
         helper('security');
 
-        $csv_rows = [];
-
         // Skip Byte-Order Mark
-        if (bom_exists($csv_file)) {
-            fseek($csv_file, 3);
+        if (bom_exists($csvFile)) {
+            fseek($csvFile, 3);
         }
 
-        $headers = fgetcsv($csv_file);
+        $parsedHeaders = fgetcsv($csvFile);
+        if (!is_array($parsedHeaders) || $parsedHeaders === [null]) {
+            fclose($csvFile);
+            return $csvRows;
+        }
+        $headers = $parsedHeaders;
+        $rowIndex = 0;
 
-        while (($row = fgetcsv($csv_file)) !== false) {
+        while (($row = fgetcsv($csvFile)) !== false) {
             if ($row !== [null]) {
-                $csv_rows[] = array_combine($headers, $row);
+                if (count($headers) === count($row)) {
+                    $csvRows[$rowIndex] = array_combine($headers, $row);
+                } else {
+                    $failedLines[] = $rowIndex + 2;
+                }
             }
+            ++$rowIndex;
         }
 
-        fclose($csv_file);
+        fclose($csvFile);
     }
 
-    return $csv_rows;
+    return $csvRows;
 }
 
 /**

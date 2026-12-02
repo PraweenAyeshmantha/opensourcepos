@@ -2,6 +2,7 @@
 
 namespace Tests\Controllers;
 
+use App\Controllers\Sales;
 use CodeIgniter\Database\Config;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
@@ -12,6 +13,7 @@ use Config\Database;
 use Config\OSPOS;
 use DOMDocument;
 use DOMXPath;
+use ReflectionClass;
 use Tests\Support\ItemFixtureTrait;
 use Tests\Support\EmployeeFixtureTrait;
 use Tests\Support\SaleFixtureTrait;
@@ -43,6 +45,16 @@ class SalesControllerTest extends CIUnitTestCase
     protected $namespace   = null;
 
     private static bool $doneBootstrap = false;
+
+    public function testSearchCartForItemId_AcceptsIntegerAndStringIds(): void
+    {
+        $controller = (new ReflectionClass(Sales::class))->newInstanceWithoutConstructor();
+        $cart = [2 => ['item_id' => '42'], 5 => ['item_id' => 43]];
+
+        $this->assertSame(2, $controller->search_cart_for_item_id(42, $cart));
+        $this->assertSame(5, $controller->search_cart_for_item_id(43, $cart));
+        $this->assertNull($controller->search_cart_for_item_id(44, $cart));
+    }
 
     protected function setUp(): void
     {
