@@ -793,7 +793,13 @@ helper('url');
             setTimeout(applyPendingRegister, 0);
         });
         $('#sales-register').on('keydown', '#register input[form^="cart_"], #register select[form^="cart_"], #register textarea[form^="cart_"]', function(event) {
-            if (event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || !this.form) return;
+            if (event.originalEvent?.isComposing || event.ctrlKey || event.altKey || event.metaKey || !this.form) return;
+            if (event.key === 'Enter' && !event.shiftKey && this.matches('input:not([type="hidden"]):not([type="checkbox"]):not([type="button"]):not([type="submit"])')) {
+                event.preventDefault();
+                $('#item').trigger('focus');
+                return;
+            }
+            if (event.key !== 'Tab' || event.shiftKey) return;
             const fields = Array.from(this.form.elements).filter(function(field) {
                 return field.matches('input:not([type="hidden"]):not([type="checkbox"]):not([type="button"]):not([type="submit"]), select, textarea')
                     && !field.disabled && !field.readOnly && field.tabIndex >= 0 && field.getClientRects().length > 0;
@@ -1167,11 +1173,13 @@ helper('url');
 
         $('#payment_types').change(check_payment_type).ready(check_payment_type);
 
+        <?php if ($controller_name !== 'sales'): ?>
         $('#cart_contents input').keypress(function(event) {
             if (event.which == 13) {
                 $(this.form).submit();
             }
         });
+        <?php endif; ?>
 
         $('#amount_tendered').keypress(function(event) {
             if (event.which == 13) {
