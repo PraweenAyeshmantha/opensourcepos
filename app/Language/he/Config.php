@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'מספר כרטיס מתנה',
     'giftcard_random'                           => 'צור אקראי',
     'giftcard_series'                           => 'צור בסדרה',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => '',
     'image_max_height_tooltip'                  => '',
     'image_max_size_tooltip'                    => '',

@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Hediye Kartı Numarası',
     'giftcard_random'                           => 'Rastgele Oluştur',
     'giftcard_series'                           => 'Seri Oluştur',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'İzin verilen dosya türleri',
     'image_max_height_tooltip'                  => 'Görüntü yüklemelerinde piksel (px) türünde izin verilen azami yükseklik.',
     'image_max_size_tooltip'                    => 'Görüntü yüklemelerinde kilobayt (kb) türünde izin verilen azami dosya boyutu.',

@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Hədiyyə Kartı Nömrəsi',
     'giftcard_random'                           => 'Təsadüfən Yarat',
     'giftcard_series'                           => 'Bölümlərə görə Yarat',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'İcazəli fayl növləri',
     'image_max_height_tooltip'                  => 'Şəkillərinin maksimum hündürlüyü pikselə(px).',
     'image_max_size_tooltip'                    => 'Şəkil yükləmələrinin maksimum fayl ölçüsü kilobaytla(kb).',

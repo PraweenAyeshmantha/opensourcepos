@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'رقم كارت الهدية',
     'giftcard_random'                           => 'توليد عشوائي',
     'giftcard_series'                           => 'توليد في السلسلة',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'أنواع الملفات المسموح بها',
     'image_max_height_tooltip'                  => 'أقصى ارتفاع مسموح به لتحميلات الصور بالبكسل (بكسل).',
     'image_max_size_tooltip'                    => 'أقصى حجم مسموح به للملف لتحميل الصور (بالكيلو بايت).',

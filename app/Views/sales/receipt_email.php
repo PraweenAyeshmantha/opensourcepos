@@ -127,29 +127,34 @@
         </tr>
 
         <?php
-        $only_sale_check = false;
-        $show_giftcard_remainder = false;
-        foreach ($payments as $payment_id => $payment) {
-            $only_sale_check |= $payment['payment_type'] == lang('Sales.check');
-            $splitpayment = explode(':', $payment['payment_type']);
-            $show_giftcard_remainder |= $splitpayment[0] == lang('Sales.giftcard');
+        $onlySaleCheck = false;
+        $showGiftcardRemainder = false;
+        foreach ($payments as $payment) {
+            $onlySaleCheck |= $payment['payment_type'] == lang('Sales.check');
+            $splitPayment = explode(':', $payment['payment_type']);
+            $showGiftcardRemainder |= $splitPayment[0] == lang('Sales.giftcard');
+            if (($config['hide_cash_change'] ?? false) && $splitPayment[0] == lang('Sales.cash')) {
+                continue;
+            }
         ?>
             <tr>
-                <td colspan="3" style="text-align: right;"><?= esc($splitpayment[0]) ?> </td>
+                <td colspan="3" style="text-align: right;"><?= esc($splitPayment[0]) ?> </td>
                 <td style="text-align: right; white-space: nowrap;"><?= to_currency($payment['payment_amount'] * -1) ?></td>
             </tr>
         <?php } ?>
 
-        <?php if (isset($cur_giftcard_value) && $show_giftcard_remainder) { ?>
+        <?php if (isset($cur_giftcard_value) && $showGiftcardRemainder) { ?>
             <tr>
                 <td colspan="3" style="text-align: right;"><?= lang('Sales.giftcard_balance') ?></td>
                 <td style="text-align: right;"><?= to_currency($cur_giftcard_value) ?></td>
             </tr>
         <?php } ?>
+        <?php if (!($config['hide_cash_change'] ?? false) || $amount_change < 0 || $onlySaleCheck) { ?>
         <tr>
-            <td colspan="3" style="text-align: right;"> <?= lang($amount_change >= 0 ? ($only_sale_check ? 'Sales.check_balance' : 'Sales.change_due') : 'Sales.amount_due') ?> </td>
+            <td colspan="3" style="text-align: right;"> <?= lang($amount_change >= 0 ? ($onlySaleCheck ? 'Sales.check_balance' : 'Sales.change_due') : 'Sales.amount_due') ?> </td>
             <td style="text-align: right;"><?= to_currency($amount_change) ?></td>
         </tr>
+        <?php } ?>
 
         <tr>
             <td colspan="4">&nbsp;</td>

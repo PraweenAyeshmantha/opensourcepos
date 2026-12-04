@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Номер Подарункової Карти',
     'giftcard_random'                           => 'Генерувати випадкові',
     'giftcard_series'                           => 'Генерувати в серії',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'Дозволені типи файлів',
     'image_max_height_tooltip'                  => 'Максимально дозволена висота завантажуваних зображень у пікселях (px).',
     'image_max_size_tooltip'                    => 'Максимально дозволений розмір файлу для завантаження зображень у кілобайтах.',

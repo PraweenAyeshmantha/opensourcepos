@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'ژمارەی کارتی دیاری',
     'giftcard_random'                           => 'دروستکردنی هەڕەمەکی',
     'giftcard_series'                           => 'دروستکردن بە زنجیرە',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'جۆری فایلە ڕێگەپێدراوەکان',
     'image_max_height_tooltip'                  => 'زۆرترین بەرزیی رێگەپێدراو بۆ بارکردنی وێنە بە پیکسڵ (پیکس).',
     'image_max_size_tooltip'                    => 'زۆرترین قەبارەی رێگەپێدراوی فایلی بارکردنی وێنە بە کیلۆبایت (کب).',

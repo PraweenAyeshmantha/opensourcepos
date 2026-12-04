@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => '禮物卡號碼',
     'giftcard_random'                           => '亂數產生',
     'giftcard_series'                           => '序列產生',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => '允許圖檔類型',
     'image_max_height_tooltip'                  => '上傳圖檔最大高度(px).',
     'image_max_size_tooltip'                    => '上傳圖檔大小上限(kb).',

@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Número de tarjeta de regalo',
     'giftcard_random'                           => 'Generar aleatoriamente',
     'giftcard_series'                           => 'Generar en serie',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'Tipos de archivos permitidos',
     'image_max_height_tooltip'                  => 'Altura máxima permitida de las cargas de imágenes en píxeles (px).',
     'image_max_size_tooltip'                    => 'Tamaño máximo de archivo permitido de cargas de imágenes en kilobytes (kb).',

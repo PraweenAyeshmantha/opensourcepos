@@ -123,6 +123,18 @@
             </div>
 
             <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.hide_cash_change'), 'hide_cash_change', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9">
+                    <?= form_checkbox([
+                        'name'    => 'hide_cash_change',
+                        'value'   => 'hide_cash_change',
+                        'id'      => 'hide_cash_change',
+                        'checked' => $config['hide_cash_change'] ?? false
+                    ]) ?>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.receipt_show_company_name'), 'receipt_show_company_name', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
                 <div class="col-xs-9">
                     <?= form_checkbox([

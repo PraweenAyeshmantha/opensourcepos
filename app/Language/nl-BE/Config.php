@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Cadeaubon Nummer',
     'giftcard_random'                           => 'Genereer Willekeurig',
     'giftcard_series'                           => 'Genereer in volgorde',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'Toegelaten bestandstypes',
     'image_max_height_tooltip'                  => 'Maximum toegelaten hoogte voor afbeeldingen in pixels (px).',
     'image_max_size_tooltip'                    => 'Maximum toegelaten bestandsgrootte voor afbeeldingen in kilobytes (kb).',

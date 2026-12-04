@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'شماره کارت هدیه',
     'giftcard_random'                           => 'تولید تصادفی',
     'giftcard_series'                           => 'تولید در سریال',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'انواع پرونده مجاز',
     'image_max_height_tooltip'                  => 'حداکثر ارتفاع مجاز بارگذاری تصویر در پیکسل ها (px).',
     'image_max_size_tooltip'                    => 'حداکثر اندازه مجاز بارگذاری تصویر در کیلوبایت (کیلوبایت).',

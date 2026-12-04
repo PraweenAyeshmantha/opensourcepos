@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Số Thẻ quà tặng',
     'giftcard_random'                           => 'Tạo ngẫu nhiên',
     'giftcard_series'                           => 'Tạo dạng nối tiếp nhau',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'Các kiểu tập tin được phép',
     'image_max_height_tooltip'                  => 'Chiều cao ảnh tải lên tối đa được phép tính bằng điểm ảnh (px).',
     'image_max_size_tooltip'                    => 'Kích cỡ tập tin ảnh tải lên tối đa được phép tính bằng kilobytes (kb).',

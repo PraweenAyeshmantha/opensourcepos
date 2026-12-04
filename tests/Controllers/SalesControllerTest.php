@@ -778,6 +778,46 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertEmpty($cart[1]['bill_discount'] ?? null);
     }
 
+    public function testGetReceipt_HidesCashAndChangeOnlyWhenConfigured(): void
+    {
+        $config = config(OSPOS::class)->settings;
+        $data = [
+            'config' => $config,
+            'transaction_time' => '2026-12-04',
+            'sale_id' => 'POS 1',
+            'employee' => 'Test',
+            'cart' => [],
+            'discount' => 0,
+            'bill_discount' => 0,
+            'subtotal' => 10,
+            'taxes' => [],
+            'total' => 10,
+            'payments' => [
+                ['payment_type' => lang('Sales.cash'), 'payment_amount' => 7],
+                ['payment_type' => lang('Sales.credit'), 'payment_amount' => 5],
+            ],
+            'amount_change' => 2,
+            'barcode' => '',
+        ];
+        foreach (['receipt_default', 'receipt_short', 'receipt_email'] as $template) {
+            $data['config']['hide_cash_change'] = false;
+            $visible = view('sales/' . $template, $data);
+            $this->assertStringContainsString(lang('Sales.cash'), $visible);
+            $this->assertStringContainsString(lang('Sales.change_due'), $visible);
+
+            $data['config']['hide_cash_change'] = true;
+            $hidden = view('sales/' . $template, $data);
+            $this->assertStringNotContainsString(lang('Sales.cash'), $hidden);
+            $this->assertStringNotContainsString(lang('Sales.change_due'), $hidden);
+            $this->assertStringContainsString(lang('Sales.credit'), $hidden);
+
+            $data['amount_change'] = -2;
+            $due = view('sales/' . $template, $data);
+            $this->assertStringContainsString(lang('Sales.amount_due'), $due);
+            $data['amount_change'] = 2;
+        }
+    }
+
     public function testPostComplete_SavesAndPrintsBillDiscount(): void
     {
         $employeeId = $this->createReportsSalesEmployee();

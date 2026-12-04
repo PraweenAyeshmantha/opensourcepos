@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Broj poklon kartice',
     'giftcard_random'                           => 'Generiši nasumice',
     'giftcard_series'                           => 'Generiši u seriji',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'Dozvoljeni tipovi datoteka',
     'image_max_height_tooltip'                  => 'Maksimalna dozvoljena visina učitavanja slike u pikselima (px).',
     'image_max_size_tooltip'                    => 'Maksimalna dozvoljena veličina datoteke za prijenos slike u kilobajtima (kb).',

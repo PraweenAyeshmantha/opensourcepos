@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Nomor Kartu Hadiah',
     'giftcard_random'                           => 'Hasilkan acak',
     'giftcard_series'                           => 'Hasilkan dalam seri',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'Jenis berkas yang diizinkan',
     'image_max_height_tooltip'                  => 'Tinggi maksimum unggahan gambar yang diizinkan dalam piksel (px).',
     'image_max_size_tooltip'                    => 'ukuran berkas maksimum yang diijinkan untuk mengunggah gambar dalam kilobyte (kb).',

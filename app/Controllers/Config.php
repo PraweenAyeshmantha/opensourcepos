@@ -990,6 +990,7 @@ class Config extends Secure_Controller
             'print_delay_autoreturn'        => $this->request->getPost('print_delay_autoreturn', FILTER_SANITIZE_NUMBER_INT),
             'email_receipt_check_behaviour' => $this->request->getPost('email_receipt_check_behaviour'),
             'print_receipt_check_behaviour' => $this->request->getPost('print_receipt_check_behaviour'),
+            'hide_cash_change'              => $this->request->getPost('hide_cash_change') != null,
             'receipt_show_company_name'     => $this->request->getPost('receipt_show_company_name') != null,
             'receipt_show_taxes'            => $this->request->getPost('receipt_show_taxes') != null,
             'receipt_show_tax_ind'          => $this->request->getPost('receipt_show_tax_ind') != null,

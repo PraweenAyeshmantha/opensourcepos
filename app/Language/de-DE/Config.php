@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Gutscheinnummer',
     'giftcard_random'                           => 'Zufällig Erzeugen',
     'giftcard_series'                           => 'Serie Erzeugen',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => '',
     'image_max_height_tooltip'                  => '',
     'image_max_size_tooltip'                    => '',

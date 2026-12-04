@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Numer Karty Podarunkowej',
     'giftcard_random'                           => '',
     'giftcard_series'                           => '',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => '',
     'image_max_height_tooltip'                  => '',
     'image_max_size_tooltip'                    => '',

@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Presentkortsnummer',
     'giftcard_random'                           => 'Slumpa fram',
     'giftcard_series'                           => 'Generera i serie',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'Tillåtna filtyper',
     'image_max_height_tooltip'                  => 'Högsta tillåtna höjd för bilduppladdningar i pixlar (px).',
     'image_max_size_tooltip'                    => 'Högsta tillåtna filstorlek för bilduppladdningar i kilobyte (kb).',

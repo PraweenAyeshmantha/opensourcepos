@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Nambari ya Kadi ya Zawadi',
     'giftcard_random'                           => 'Tengeneza kwa Nasibu',
     'giftcard_series'                           => 'Tengeneza kwa Mfululizo',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'Aina za faili zinazoruhusiwa',
     'image_max_height_tooltip'                  => 'Urefu wa juu wa picha zinazopakiwa kwa pikseli (px).',
     'image_max_size_tooltip'                    => 'Ukubwa wa juu wa faili za picha zinazopakiwa kwa kilobaiti (kb).',

@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'เลขที่บัตรของขวัญ',
     'giftcard_random'                           => 'สร้างหมายเลขแบบสุ่ม',
     'giftcard_series'                           => 'สร้างหมายเลขตามลำดับ',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => 'ประเภทไฟล์ที่ยอมรับ',
     'image_max_height_tooltip'                  => 'ค่าพิกเซลความสูงของรูปที่ยอมให้แนบไฟล์ได้',
     'image_max_size_tooltip'                    => 'ขนาดของไฟล์รูปที่ยอมให้แนบไฟล์ได้ในขนาดกิโลไบต์(kb.)',

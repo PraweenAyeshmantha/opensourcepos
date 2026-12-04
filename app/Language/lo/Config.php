@@ -159,6 +159,7 @@ return [
     'giftcard_number'                           => 'Gift Card Number',
     'giftcard_random'                           => 'Generate Random',
     'giftcard_series'                           => 'Generate in Series',
+    'hide_cash_change'                          => '',
     'image_allowed_file_types'                  => '',
     'image_max_height_tooltip'                  => '',
     'image_max_size_tooltip'                    => '',
