@@ -29,6 +29,7 @@ use App\Models\Reports\Summary_taxes;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\OSPOS;
+use Config\ReportPermissions;
 use Config\Services;
 
 class Reports extends Secure_Controller
@@ -59,7 +60,6 @@ class Reports extends Secure_Controller
         parent::__construct('reports');
         $request = Services::request();
         $methodName = urldecode($request->getUri()->getSegment(2));
-        $exploder = explode('_', $methodName);
 
         $this->attribute = config(Attribute::class);
         $this->config = config(OSPOS::class)->settings;
@@ -82,17 +82,21 @@ class Reports extends Secure_Controller
         $this->detailed_receivings = model(Detailed_receivings::class);
         $this->inventory_summary = model(Inventory_summary::class);
 
-        if (sizeof($exploder) > 1) {
-            preg_match('/(?:inventory)|([^_.]*)(?:_graph|_row)?$/', $methodName, $matches);
-            preg_match('/^(.*?)([sy])?$/', array_pop($matches), $matches);
-            $submoduleId = $matches[1] . ((count($matches) > 2) ? $matches[2] : 's');
-        } else {
-            $submoduleId = null;
+        $reportPermissions = config(ReportPermissions::class);
+        $reportName = strtolower($methodName);
+        $reportName = preg_replace('/^(get|post|put|delete|patch)_/', '', $reportName);
+        if (str_starts_with($reportName, 'graphical_')) {
+            $reportName = substr($reportName, 10);
+        }
+        $reportName = preg_replace('/_(graph|row)$/', '', $reportName);
+        $submoduleId = $reportPermissions->routes[$reportName] ?? null;
+
+        if ($submoduleId === null && !in_array(strtolower($methodName), $reportPermissions->helperRoutes, true)) {
+            throw new RedirectException('no_access/index/reports/reports');
         }
 
-        // Check access to report submodule
-        if ($submoduleId !== null && !$this->employee->has_grant('reports_' . $submoduleId, $this->employee->get_logged_in_employee_info()->person_id)) {
-            throw new RedirectException('no_access/reports/reports_' . $submoduleId);
+        if ($submoduleId !== null && !$this->employee->has_grant($submoduleId, $this->employee->get_logged_in_employee_info()->person_id)) {
+            throw new RedirectException('no_access/index/reports/' . $submoduleId);
         }
 
         helper('report');

@@ -6,6 +6,7 @@ use CodeIgniter\Config\Services;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
+use Config\Database;
 
 /**
  * Test suite for the Login controller, including the CI Throttler
@@ -22,6 +23,24 @@ class LoginTest extends CIUnitTestCase
     protected $namespace   = null;
 
     private array $usedKeys = [];
+
+    public function testIndex_RejectsInvalidCredentialsBeforePendingMigration(): void
+    {
+        $db = Database::connect();
+        $migration = $db->table('migrations')->orderBy('version', 'DESC')->get(1)->getRowArray();
+        $this->assertNotEmpty($migration);
+        $db->table('migrations')->where('id', $migration['id'])->delete();
+
+        try {
+            $response = $this->post('/login', ['username' => 'invalid-user', 'password' => 'invalid-password']);
+            $this->trackThrottleKeys('invalid-user');
+            $response->assertStatus(200);
+            $response->assertSee(lang('Login.invalid_username_and_password'));
+            $this->assertSame(0, $db->table('migrations')->where('id', $migration['id'])->countAllResults());
+        } finally {
+            $db->table('migrations')->insert($migration);
+        }
+    }
 
     protected function setUp(): void
     {

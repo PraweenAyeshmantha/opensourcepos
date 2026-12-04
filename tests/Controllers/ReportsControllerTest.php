@@ -32,6 +32,18 @@ class ReportsControllerTest extends CIUnitTestCase
 
     private static bool $doneBootstrap = false;
 
+    public function testConstruct_RejectsDetailedSalesRowWithoutGrant(): void
+    {
+        $employeeId = $this->createNonAdminEmployee(['grants' => [
+            ['permission_id' => 'reports', 'menu_group' => 'home'],
+            ['permission_id' => 'reports_customers', 'menu_group' => 'home'],
+        ]]);
+        $this->loginAs($employeeId);
+        $response = $this->get('/reports/get_detailed_sales_row/1');
+        $response->assertRedirect();
+        $this->assertStringContainsString('no_access', $response->getRedirectUrl());
+    }
+
     /**
      * Set up test environment
      */

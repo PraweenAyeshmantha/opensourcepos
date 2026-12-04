@@ -9,6 +9,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Model;
 use Config\OSPOS;
 use Config\Services;
+use Throwable;
 
 /**
  * @property employee employee
@@ -30,8 +31,6 @@ class Login extends BaseController
             $gcaptchaEnabled = array_key_exists('gcaptcha_enable', $config)
                 ? $config['gcaptcha_enable']
                 : false;
-
-            $migration->migrateToCI4();
 
             $currentVersion = MY_Migration::getCurrentVersion();
 
@@ -61,9 +60,28 @@ class Login extends BaseController
             }
 
             if (!$data['isLatest'] || $data['isNewInstall']) {
-                set_time_limit(3600);
+                if (!$data['isNewInstall']) {
+                    $rules = ['username' => 'required|login_check[data]'];
+                    $messages = ['username' => [
+                        'required'    => lang('Login.required_username'),
+                        'login_check' => lang('Login.invalid_username_and_password'),
+                    ]];
 
-                $migration->setNamespace('App')->latest();
+                    if (!$this->validate($rules, $messages)) {
+                        $data['hasErrors'] = !empty($validation->getErrors());
+                        Services::session()->destroy();
+                        return view('login', $data);
+                    }
+                }
+
+                try {
+                    set_time_limit(3600);
+                    $migration->migrateToCI4();
+                    $migration->setNamespace('App')->latest();
+                } catch (Throwable $exception) {
+                    Services::session()->destroy();
+                    throw $exception;
+                }
                 return redirect()->to('login');
             }
 
