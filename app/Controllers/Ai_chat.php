@@ -50,14 +50,12 @@ class Ai_chat extends Secure_Controller
         if (count($messages) >= 3 && str_word_count($question) < 5) {
             $question = $messages[count($messages) - 3]['text'] . ' ' . $question;
         }
-        $sources = (new ApplicationHelp())->search(
-            $question,
-            fn (string $permission): bool => $this->employee->has_module_grant($permission, $personId),
-        );
-        $client = new GeminiChat(Services::curlrequest(), (string) env('gemini.apiKey', ''), (string) env('gemini.model', 'gemini-3.1-flash-lite'));
+        $modules = $this->getMenuLocations($personId);
+        $help    = new ApplicationHelp();
+        $client  = new GeminiChat(Services::curlrequest(), (string) env('gemini.apiKey', ''), (string) env('gemini.model', 'gemini-3.1-flash-lite'));
 
         try {
-            $reply = $client->send($contents, $sources);
+            $reply = $client->send($contents, $help->search($question, $modules), $help->navigation($question, $modules));
         } catch (RuntimeException $exception) {
             $key = match ($exception->getMessage()) {
                 'configuration'  => 'configuration',
@@ -69,11 +67,24 @@ class Ai_chat extends Secure_Controller
             return $this->response->setStatusCode($key === 'quota' ? 429 : 503)->setJSON(['message' => lang('Ai.' . $key)]);
         }
 
-        if ($sources !== []) {
-            $references = array_map(static fn (array $source): string => '`' . $source['file'] . ':' . $source['line'] . '`', $sources);
-            $reply .= "\n\n" . lang('Ai.application_sources') . ': ' . implode(', ', $references);
+        return $this->response->setJSON(['reply' => $reply]);
+    }
+
+    /**
+     * @return array<string, string> 'home', 'office' or 'both', keyed by module ID
+     */
+    private function getMenuLocations(int $personId): array
+    {
+        $locations = [];
+
+        foreach ($this->module->get_allowed_home_modules($personId)->getResult() as $module) {
+            $locations[$module->module_id] = 'home';
         }
 
-        return $this->response->setJSON(['reply' => $reply]);
+        foreach ($this->module->get_allowed_office_modules($personId)->getResult() as $module) {
+            $locations[$module->module_id] = isset($locations[$module->module_id]) ? 'both' : 'office';
+        }
+
+        return $locations;
     }
 }

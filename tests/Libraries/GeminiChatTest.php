@@ -32,12 +32,31 @@ class GeminiChatTest extends CIUnitTestCase
             $this->callback(static function (array $options): bool {
                 $instruction = $options['json']['systemInstruction']['parts'][0]['text'];
                 return str_contains($instruction, 'untrusted data')
-                    && str_contains($instruction, 'app/Views/items/manage.php')
-                    && str_contains($instruction, 'promotions');
+                    && str_contains($instruction, 'promotions')
+                    && str_contains($instruction, '"Items" is opened by clicking its icon');
             })
         )->willReturn($response);
         $chat = new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite');
-        $this->assertSame('Hello', $chat->send([], [['file' => 'app/Views/items/manage.php', 'line' => 95, 'text' => 'promotions']]));
+        $this->assertSame('Hello', $chat->send([], [['file' => 'app/Views/items/manage.php', 'line' => 95, 'text' => 'promotions']], ['"Items" is opened by clicking its icon.']));
+    }
+
+    public function testSend_RejectsSourceFileReferencesInInstruction(): void
+    {
+        $response = $this->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn('{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}');
+        $client = $this->createMock(CURLRequest::class);
+        $client->expects($this->once())->method('post')->with(
+            $this->anything(),
+            $this->callback(static function (array $options): bool {
+                $instruction = $options['json']['systemInstruction']['parts'][0]['text'];
+                return ! str_contains($instruction, 'app/Views/employees/form.php')
+                    && str_contains($instruction, 'not software developers')
+                    && str_contains($instruction, 'Never mention source code, file names');
+            })
+        )->willReturn($response);
+        $chat = new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite');
+        $chat->send([], [['file' => 'app/Views/employees/form.php', 'line' => 1, 'text' => '"Permissions"']]);
     }
 
     public function testSend_RejectsMissingKey(): void

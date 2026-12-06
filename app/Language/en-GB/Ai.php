@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'application_sources' => 'Application sources',
     'assistant' => 'Assistant',
     'clear' => 'Clear conversation',
     'configuration' => 'Gemini is not configured. Ask an administrator to configure the API key and model.',

@@ -2,6 +2,8 @@
 
 namespace App\Libraries;
 
+use Closure;
+
 class ApplicationHelp
 {
     private const GROUPS = [
@@ -73,38 +75,63 @@ class ApplicationHelp
     ];
     private const STOP_WORDS = ['the', 'and', 'for', 'how', 'what', 'where', 'can', 'you', 'does', 'this', 'that', 'with', 'from', 'into', 'use', 'using', 'please', 'tell', 'help', 'function', 'works', 'work', 'ospos'];
 
-    public function __construct(private string $rootPath = ROOTPATH)
+    private Closure $translate;
+
+    public function __construct(private string $rootPath = ROOTPATH, ?Closure $translate = null)
     {
+        $this->translate = $translate ?? static fn (string $key): string => lang($key);
     }
 
-    public function search(string $question, callable $canAccess): array
+    /**
+     * @param array<string, string> $modules Menu group ('home', 'office' or 'both') keyed by each module the employee can open
+     *
+     * @return list<string>
+     */
+    public function navigation(string $question, array $modules): array
+    {
+        $hints = [];
+
+        foreach ($this->matchGroups($question, $modules) as $group) {
+            $module = $group['permission'];
+            if (isset($hints[$module])) {
+                continue;
+            }
+            $label          = ($this->translate)("Module.{$module}");
+            $hints[$module] = $modules[$module] === 'office'
+                ? sprintf('"%s" is in the Office menu: click the "%s" icon on the Home page or in the top menu bar, then click "%s".', $label, ($this->translate)('Module.office'), $label)
+                : sprintf('"%s" is opened by clicking its icon on the Home page or in the menu bar at the top of the screen.', $label);
+        }
+
+        return array_values($hints);
+    }
+
+    /**
+     * @param array<string, string> $modules Menu group keyed by each module the employee can open
+     */
+    public function search(string $question, array $modules): array
     {
         $words = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($question), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $words = array_values(array_unique(array_filter($words, static fn (string $word): bool => mb_strlen($word) >= 3 && ! in_array($word, self::STOP_WORDS, true))));
-        $words = array_slice($words, 0, 20);
+        $words = array_filter($words, static fn (string $word): bool => mb_strlen($word) >= 3 && ! in_array($word, self::STOP_WORDS, true));
+        $words = array_map(static fn (string $word): string => mb_strlen($word) > 4 && str_ends_with($word, 's') ? mb_substr($word, 0, -1) : $word, $words);
+        $words = array_slice(array_values(array_unique($words)), 0, 20);
         if (preg_match('/\bproducts?\b/i', $question)) {
             $words[] = 'item';
+        }
+        if (preg_match('/\b(create|add|new)\b/i', $question)) {
+            $words[] = 'new';
         }
         $navigation = preg_match('/\b(where|navigate|find|open|locate|menu)\b/i', $question) === 1;
         if ($words === []) {
             return [];
         }
 
-        $groups = [];
-
-        foreach (self::GROUPS as $group) {
-            $count = preg_match_all($group['pattern'], $question);
-            if ($count > 0 && $canAccess($group['permission'])) {
-                $groups[] = ['count' => $count, 'files' => $group['files']];
-            }
-        }
+        $groups = $this->matchGroups($question, $modules);
         if ($groups === []) {
             return [];
         }
-        usort($groups, static fn (array $a, array $b): int => $b['count'] <=> $a['count']);
         $files = [];
 
-        foreach (array_slice($groups, 0, 2) as $group) {
+        foreach ($groups as $group) {
             $files = array_merge($files, $group['files']);
         }
 
@@ -126,7 +153,7 @@ class ApplicationHelp
             }
 
             for ($start = 0; $start < count($lines); $start += 16) {
-                $excerpt    = implode("\n", array_slice($lines, $start, 16));
+                $excerpt    = $this->resolveLabels(implode("\n", array_slice($lines, $start, 16)));
                 $searchable = mb_strtolower(str_replace(['_', '-'], ' ', $excerpt));
                 $score      = 0;
 
@@ -142,6 +169,8 @@ class ApplicationHelp
                     $score += 2;
                 }
                 if ($score > 0) {
+                    // Screens and their labels describe what users see; controllers mostly add implementation detail.
+                    $score += str_contains($file, '/Views/') ? 2 : (str_contains($file, '/Language/') ? 1 : 0);
                     $chunks[] = ['score' => $score, 'file' => $file, 'line' => $start + 1, 'text' => mb_substr($excerpt, 0, 1800)];
                 }
             }
@@ -151,17 +180,48 @@ class ApplicationHelp
         $perFile = [];
 
         foreach ($chunks as $chunk) {
-            if (($perFile[$chunk['file']] ?? 0) >= 2) {
+            if (($perFile[$chunk['file']] ?? 0) >= (str_contains($chunk['file'], '/Views/') ? 3 : 2)) {
                 continue;
             }
             $perFile[$chunk['file']] = ($perFile[$chunk['file']] ?? 0) + 1;
             unset($chunk['score']);
             $result[] = $chunk;
-            if (count($result) === 4) {
+            if (count($result) === 6) {
                 break;
             }
         }
 
         return $result;
+    }
+
+    private function matchGroups(string $question, array $modules): array
+    {
+        $groups = [];
+
+        foreach (self::GROUPS as $group) {
+            $count = preg_match_all($group['pattern'], $question);
+            if ($count > 0 && isset($modules[$group['permission']])) {
+                $groups[] = $group + ['count' => $count];
+            }
+        }
+        usort($groups, static fn (array $a, array $b): int => $b['count'] <=> $a['count']);
+
+        return array_slice($groups, 0, 2);
+    }
+
+    /**
+     * Replaces literal language keys with their on-screen text so the model sees the labels users see.
+     */
+    private function resolveLabels(string $excerpt): string
+    {
+        return preg_replace_callback(
+            '/\blang\(\s*([\'"])([A-Z][A-Za-z]*\.[A-Za-z0-9_]+)\1\s*\)/',
+            function (array $match): string {
+                $label = ($this->translate)($match[2]);
+
+                return $label === $match[2] || $label === '' ? $match[0] : '"' . $label . '"';
+            },
+            $excerpt,
+        ) ?? $excerpt;
     }
 }

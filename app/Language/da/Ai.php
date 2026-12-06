@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'application_sources' => '',
     'assistant' => '',
     'clear' => '',
     'configuration' => '',
