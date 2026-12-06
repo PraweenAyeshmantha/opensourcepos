@@ -9,6 +9,7 @@ use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Config\Services;
 use App\Models\Employee;
+use App\Models\Promotion;
 use Config\Database;
 use Config\OSPOS;
 use DOMDocument;
@@ -1766,6 +1767,27 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertSame($barcode, $byId[$first]['barcode']);
         $this->assertEquals(17, (float) $byId[$first]['stock']);
         $this->assertArrayHasKey('price', $byId[$second]);
+    }
+
+    public function testPostItemEditor_AcceptsPromotionAndPostAddAppliesIt(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $employeeId = $this->createCashierEmployee();
+        Database::connect()->table('items')->where('item_id', $itemId)->update(['unit_price' => '100', 'category' => 'Promotion test']);
+        $this->assertTrue(model(Promotion::class)->createWithTargets('Promotion', '10', null, null, 'categories', ['Promotion test'], $employeeId));
+        $this->loginAs($employeeId);
+
+        $preview = $this->post('/sales/itemEditor', ['item' => (string) $itemId, 'selected_item_id' => (string) $itemId]);
+        $preview->assertStatus(200);
+        $previewData = json_decode($preview->getJSON(), true);
+        $this->assertEqualsWithDelta(10, (float) $previewData['discount'], 0.001);
+
+        $response = $this->post('/sales/add', ['item' => (string) $itemId, 'selected_item_id' => (string) $itemId]);
+        $response->assertStatus(200);
+        $cart = array_values(Services::session()->get('sales_cart'));
+        $this->assertCount(1, $cart);
+        $this->assertEqualsWithDelta(10, (float) $cart[0]['discount'], 0.001);
+        $this->assertEqualsWithDelta(90, (float) $cart[0]['discounted_total'], 0.001);
     }
 
     public function testPostAdd_UsesSelectedIdWhenBarcodeMatchesAnotherId(): void

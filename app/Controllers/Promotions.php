@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Models\Item;
+use App\Models\Promotion;
+use CodeIgniter\HTTP\RedirectResponse;
+use DateTimeImmutable;
+
+require_once 'Secure_Controller.php';
+
+class Promotions extends Secure_Controller
+{
+    public function __construct()
+    {
+        parent::__construct('items');
+    }
+
+    public function getIndex(): string
+    {
+        $promotion  = model(Promotion::class);
+        $items      = model(Item::class)->get_all()->getResultArray();
+        $categories = [];
+
+        foreach ($items as $item) {
+            if ($item['category'] !== '') {
+                $categories[$item['category']] = $item['category'];
+            }
+        }
+        ksort($categories);
+
+        return view('promotions/manage', [
+            'promotions' => $promotion->orderBy('id', 'DESC')->findAll(),
+            'items'      => $items,
+            'categories' => $categories,
+        ]);
+    }
+
+    public function postCreate(): RedirectResponse
+    {
+        $name       = trim((string) $this->request->getPost('name'));
+        $percent    = trim((string) $this->request->getPost('percent'));
+        $startsOn   = trim((string) $this->request->getPost('starts_on'));
+        $endsOn     = trim((string) $this->request->getPost('ends_on'));
+        $targetType = (string) $this->request->getPost('target_type');
+        $targets    = $this->request->getPost('targets');
+
+        if ($name === '' || mb_strlen($name) > 150
+                         || ! preg_match('/^\d{1,3}(?:\.\d{1,4})?$/D', $percent)
+                         || bccomp($percent, '0', 4) <= 0 || bccomp($percent, '100', 4) > 0
+                         || ! $this->validDate($startsOn) || ! $this->validDate($endsOn)
+                         || ($startsOn !== '' && $endsOn !== '' && $startsOn > $endsOn)
+                         || ! in_array($targetType, ['items', 'categories'], true)
+                         || ! is_array($targets) || $targets === []) {
+            return redirect()->to('promotions')->with('error', lang('Promotions.invalid'));
+        }
+
+        $items        = model(Item::class)->get_all()->getResultArray();
+        $validTargets = [];
+
+        foreach ($items as $item) {
+            $value = $targetType === 'items' ? (string) $item['item_id'] : $item['category'];
+            if ($value !== '') {
+                $validTargets[$value] = true;
+            }
+        }
+        $selectedTargets = [];
+
+        foreach ($targets as $target) {
+            if (! is_string($target) || ! isset($validTargets[$target])) {
+                return redirect()->to('promotions')->with('error', lang('Promotions.invalid'));
+            }
+            $selectedTargets[$target] = $target;
+        }
+
+        $promotion = model(Promotion::class);
+        if (! $promotion->createWithTargets($name, $percent, $startsOn ?: null, $endsOn ?: null, $targetType, array_values($selectedTargets), (int) $this->employee->get_logged_in_employee_info()->person_id)) {
+            return redirect()->to('promotions')->with('error', lang('Promotions.save_failed'));
+        }
+
+        return redirect()->to('promotions')->with('success', lang('Promotions.saved'));
+    }
+
+    public function postDeactivate(int $id): RedirectResponse
+    {
+        model(Promotion::class)->update($id, ['active' => 0]);
+
+        return redirect()->to('promotions');
+    }
+
+    private function validDate(string $value): bool
+    {
+        if ($value === '') {
+            return true;
+        }
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $date !== false && $date->format('Y-m-d') === $value;
+    }
+}

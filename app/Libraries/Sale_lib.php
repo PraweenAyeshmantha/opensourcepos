@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\Item_kit_items;
 use App\Models\Item_quantity;
 use App\Models\Item_taxes;
+use App\Models\Promotion;
 use App\Models\Enums\Rounding_mode;
 use App\Models\Sale;
 use CodeIgniter\Session\Session;
@@ -1526,7 +1527,35 @@ class Sale_lib
      * @param int $discount_type
      * @return void
      */
-    public function apply_customer_discount(string $discount, int $discount_type): void
+    public function applyPromotionToItem(int $itemId): void
+    {
+        if ($this->get_mode() === 'return') {
+            return;
+        }
+
+        $itemInfo = $this->item->get_info($itemId);
+        $promotionPercent = model(Promotion::class)->findPercent($itemId, (string) $itemInfo->category, date('Y-m-d'));
+        if ($promotionPercent === null) {
+            return;
+        }
+
+        $cart = $this->get_cart();
+        foreach ($cart as &$line) {
+            if ((int) $line['item_id'] !== $itemId) {
+                continue;
+            }
+            $chosen = PromotionDiscount::choose((string) $line['price'], (string) $line['discount'], (int) $line['discount_type'], $promotionPercent);
+            $line['discount'] = $chosen['value'];
+            $line['discount_type'] = $chosen['type'];
+            $line['promotion_percent'] = $promotionPercent;
+            $line['total'] = $this->get_item_total($line['quantity'], $line['price'], $line['discount'], $line['discount_type']);
+            $line['discounted_total'] = $this->get_item_total($line['quantity'], $line['price'], $line['discount'], $line['discount_type'], true);
+        }
+        unset($line);
+        $this->set_cart($cart);
+    }
+
+    public function apply_customer_discount(string $discount, int $discountType): void
     {
         // Get all items in the cart so far...
         $items = $this->get_cart();
@@ -1536,10 +1565,17 @@ class Sale_lib
             $price = $item['price'];
 
             // Set a new discount only if the current one is 0
-            if ($item['discount'] == 0.0) {    // TODO: === ?
+            if (isset($item['promotion_percent']) && $this->get_mode() !== 'return') {
+                $chosen = PromotionDiscount::choose((string) $price, $discount, $discountType, $item['promotion_percent']);
+                $item['discount'] = $chosen['value'];
+                $item['discount_type'] = $chosen['type'];
+                $item['total'] = $this->get_item_total($quantity, $price, $chosen['value'], $chosen['type']);
+                $item['discounted_total'] = $this->get_item_total($quantity, $price, $chosen['value'], $chosen['type'], true);
+            } elseif ($item['discount'] == 0.0) {    // TODO: === ?
                 $item['discount'] = $discount;
-                $item['total'] = $this->get_item_total($quantity, $price, $discount, $discount_type);
-                $item['discounted_total'] = $this->get_item_total($quantity, $price, $discount, $discount_type, true);
+                $item['discount_type'] = $discountType;
+                $item['total'] = $this->get_item_total($quantity, $price, $discount, $discountType);
+                $item['discounted_total'] = $this->get_item_total($quantity, $price, $discount, $discountType, true);
             }
         }
 

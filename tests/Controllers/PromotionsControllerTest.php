@@ -1,0 +1,90 @@
+<?php
+
+namespace Tests\Controllers;
+
+use App\Models\Promotion;
+use CodeIgniter\Database\Config;
+use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\DatabaseTestTrait;
+use CodeIgniter\Test\FeatureTestTrait;
+use Config\Database;
+use Config\OSPOS;
+use Tests\Support\EmployeeFixtureTrait;
+use Tests\Support\ItemFixtureTrait;
+
+class PromotionsControllerTest extends CIUnitTestCase
+{
+    use DatabaseTestTrait;
+    use EmployeeFixtureTrait;
+    use FeatureTestTrait;
+    use ItemFixtureTrait;
+
+    protected $migrate = true;
+    protected $migrateOnce = true;
+    protected $refresh = false;
+    protected $namespace = null;
+    private static bool $doneBootstrap = false;
+
+    protected function setUp(): void
+    {
+        if (!self::$doneBootstrap) {
+            Config::seeder($this->DBGroup)->call('App\Database\Seeds\TestDatabaseBootstrapSeeder');
+            Config::connect($this->DBGroup)->close();
+            self::$doneBootstrap = true;
+        }
+        parent::setUp();
+        config(OSPOS::class)->update_settings();
+        Database::connect()->table('promotion_items')->truncate();
+        Database::connect()->table('promotion_categories')->truncate();
+        Database::connect()->table('promotions')->truncate();
+        $employeeId = $this->createEmployee(grants: [
+            ['permission_id' => 'items', 'menu_group' => 'home'],
+            ['permission_id' => 'items_stock', 'menu_group' => 'home'],
+        ]);
+        $this->withSession(['person_id' => $employeeId, 'menu_group' => 'home']);
+    }
+
+    public function testGetIndex_AcceptsItemsEmployeeAndEscapesNames(): void
+    {
+        $itemId = $this->createTestItem();
+        Database::connect()->table('items')->where('item_id', $itemId)->update(['name' => '<script>alert(1)</script>']);
+        $response = $this->get('/promotions');
+        $response->assertStatus(200);
+        $body = (string) $response->getBody();
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $body);
+        $this->assertStringContainsString('&lt;script&gt;', $body);
+    }
+
+    public function testPostCreate_AcceptsMultipleItems(): void
+    {
+        $first = $this->createTestItem();
+        $second = $this->createTestItem();
+        $this->post('/promotions/create', ['name' => 'Batch', 'percent' => '10', 'target_type' => 'items', 'targets' => [(string) $first, (string) $second]]);
+        $promotion = model(Promotion::class);
+        $this->assertSame('10.0000', $promotion->findPercent($first, 'Test Category', '2026-12-06'));
+        $this->assertSame('10.0000', $promotion->findPercent($second, 'Test Category', '2026-12-06'));
+    }
+
+    public function testPostCreate_RejectsInvalidPercentage(): void
+    {
+        $itemId = $this->createTestItem();
+        $this->post('/promotions/create', ['name' => 'Batch', 'percent' => '101', 'target_type' => 'items', 'targets' => [(string) $itemId]]);
+        $this->assertSame(0, Database::connect()->table('promotions')->countAllResults());
+    }
+
+    public function testPostCreate_RejectsUnrecognisedItem(): void
+    {
+        $this->post('/promotions/create', ['name' => 'Batch', 'percent' => '10', 'target_type' => 'items', 'targets' => ['999999999']]);
+        $this->assertSame(0, Database::connect()->table('promotions')->countAllResults());
+    }
+
+    public function testPostDeactivate_RejectsFurtherMatching(): void
+    {
+        $itemId = $this->createTestItem();
+        $this->post('/promotions/create', ['name' => 'Batch', 'percent' => '10', 'target_type' => 'items', 'targets' => [(string) $itemId]]);
+        $promotion = model(Promotion::class);
+        $id = (int) $promotion->first()['id'];
+        $this->post('/promotions/deactivate/' . $id);
+        $this->assertNull($promotion->findPercent($itemId, 'Test Category', '2026-12-06'));
+    }
+}

@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\Barcode_lib;
 use InvalidArgumentException;
 use App\Libraries\Email_lib;
+use App\Libraries\PromotionDiscount;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
 use App\Libraries\Token_lib;
@@ -16,6 +17,7 @@ use App\Models\Giftcard;
 use App\Models\Inventory;
 use App\Models\Item;
 use App\Models\Item_kit;
+use App\Models\Promotion;
 use App\Models\Sale;
 use App\Models\Stock_location;
 use App\Models\Tokens\Token_invoice_count;
@@ -702,6 +704,15 @@ class Sales extends Secure_Controller
             }
         }
 
+        if ($this->sale_lib->get_mode() !== 'return') {
+            $promotionPercent = model(Promotion::class)->findPercent((int) $item->item_id, (string) $item->category, date('Y-m-d'));
+            if ($promotionPercent !== null) {
+                $chosen = PromotionDiscount::choose((string) ($price ?? $item->unit_price), (string) $discount, (int) $discountType, $promotionPercent);
+                $discount = $chosen['value'];
+                $discountType = $chosen['type'];
+            }
+        }
+
         return $this->response->setJSON([
             'name'         => $item->name . (!empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $item->pack_name : ''),
             'price'        => to_currency_no_money($price ?? $item->unit_price),
@@ -730,17 +741,17 @@ class Sales extends Secure_Controller
         $data = [];
 
         $discount = $this->config['default_sales_discount'];
-        $discount_type = $this->config['default_sales_discount_type'];
+        $discountType = $this->config['default_sales_discount_type'];
 
         // Check if any discount is assigned to the selected customer
-        $customer_id = $this->sale_lib->get_customer();
-        if ($customer_id != NEW_ENTRY) {
+        $customerId = $this->sale_lib->get_customer();
+        if ($customerId != NEW_ENTRY) {
             // Load the customer discount if any
-            $customer_discount = $this->customer->get_info($customer_id)->discount;
-            $customer_discount_type = $this->customer->get_info($customer_id)->discount_type;
-            if ($customer_discount != '') {
-                $discount = $customer_discount;
-                $discount_type = $customer_discount_type;
+            $customerDiscount = $this->customer->get_info($customerId)->discount;
+            $customerDiscountType = $this->customer->get_info($customerId)->discount_type;
+            if ($customerDiscount != '') {
+                $discount = $customerDiscount;
+                $discountType = $customerDiscountType;
             }
         }
 
@@ -748,11 +759,11 @@ class Sales extends Secure_Controller
         if ($this->request->getPost('selected_item_id') !== null && $selectedItem === null) {
             return $this->reload(['error' => lang('Sales.unable_to_add_item')]);
         }
-        $item_id_or_number_or_item_kit_or_receipt = $this->request->getPost('item', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-        $this->token_lib->parse_barcode($quantity, $price, $item_id_or_number_or_item_kit_or_receipt);
+        $itemIdentifier = $this->request->getPost('item', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $this->token_lib->parse_barcode($quantity, $price, $itemIdentifier);
         $mode = $this->sale_lib->get_mode();
         $quantity = ($mode == 'return') ? -$quantity : $quantity;
-        $item_location = $this->sale_lib->get_sale_location();
+        $itemLocation = $this->sale_lib->get_sale_location();
 
         $editorName = null;
         if (! empty($this->config['sale_item_editor']) && $this->request->getPost('editor_confirmed') === '1') {
@@ -763,7 +774,7 @@ class Sales extends Secure_Controller
                 'editor_discount'      => 'trim|required|decimal_locale|nonNegativeDecimal',
                 'editor_discount_type' => 'required|in_list[0,1]',
             ];
-            $itemInfo = $selectedItem ?? $this->item->get_info_by_id_or_number($item_id_or_number_or_item_kit_or_receipt, false);
+            $itemInfo = $selectedItem ?? $this->item->get_info_by_id_or_number($itemIdentifier, false);
             if (! $this->validate($rules) || empty($itemInfo)) {
                 return $this->reload(['error' => lang('Sales.error_editing_item')]);
             }
@@ -784,12 +795,12 @@ class Sales extends Secure_Controller
             }
             $newName = trim((string) $this->request->getPost('editor_name'));
             $originalName = $itemInfo->name . (!empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $itemInfo->pack_name : '');
-            if ($newName !== $originalName || bccomp((string) $newPrice, (string) $originalPrice, totals_decimals()) !== 0 || bccomp((string) $newDiscount, (string) $discount, totals_decimals()) !== 0 || $newDiscountType !== (int) $discount_type) {
+            if ($newName !== $originalName || bccomp((string) $newPrice, (string) $originalPrice, totals_decimals()) !== 0 || bccomp((string) $newDiscount, (string) $discount, totals_decimals()) !== 0 || $newDiscountType !== (int) $discountType) {
                 $editorName = $newName;
             }
 
             foreach ($this->sale_lib->get_cart() as $existingLine) {
-                if ((int) $existingLine['item_id'] === (int) $itemInfo->item_id && (int) $existingLine['item_location'] === (int) $item_location
+                if ((int) $existingLine['item_id'] === (int) $itemInfo->item_id && (int) $existingLine['item_location'] === (int) $itemLocation
                     && ($existingLine['name'] !== $newName || bccomp((string) $existingLine['price'], (string) $newPrice, totals_decimals()) !== 0
                                                            || bccomp((string) $existingLine['discount'], (string) $newDiscount, totals_decimals()) !== 0 || (int) $existingLine['discount_type'] !== $newDiscountType)) {
                     $editorName = $newName;
@@ -798,52 +809,53 @@ class Sales extends Secure_Controller
             $quantity      = (string) $newQuantity;
             $price         = (string) $newPrice;
             $discount      = (string) $newDiscount;
-            $discount_type = $newDiscountType;
+            $discountType = $newDiscountType;
         }
 
-        if ($selectedItem === null && $mode == 'return' && $this->sale->isValidReceipt($item_id_or_number_or_item_kit_or_receipt)) {
-            $this->sale_lib->return_entire_sale($item_id_or_number_or_item_kit_or_receipt);
-        } elseif ($selectedItem === null && $this->item_kit->is_valid_item_kit($item_id_or_number_or_item_kit_or_receipt)) {
+        if ($selectedItem === null && $mode == 'return' && $this->sale->isValidReceipt($itemIdentifier)) {
+            $this->sale_lib->return_entire_sale($itemIdentifier);
+        } elseif ($selectedItem === null && $this->item_kit->is_valid_item_kit($itemIdentifier)) {
             // Add kit item to order if one is assigned
-            $pieces = explode(' ', $item_id_or_number_or_item_kit_or_receipt);
+            $pieces = explode(' ', $itemIdentifier);
 
-            $item_kit_id = (count($pieces) > 1) ? $pieces[1] : $item_id_or_number_or_item_kit_or_receipt;
-            $item_kit_info = $this->item_kit->get_info($item_kit_id);
-            $kit_item_id = $item_kit_info->kit_item_id;
-            $kit_price_option = $item_kit_info->price_option;
-            $kit_print_option = $item_kit_info->print_option; // 0-all, 1-priced, 2-kit-only
+            $itemKitId = (count($pieces) > 1) ? $pieces[1] : $itemIdentifier;
+            $itemKitInfo = $this->item_kit->get_info($itemKitId);
+            $kitItemId = $itemKitInfo->kit_item_id;
+            $kitPriceOption = $itemKitInfo->price_option;
+            $kitPrintOption = $itemKitInfo->print_option; // 0-all, 1-priced, 2-kit-only
 
-            if ($discount_type == $item_kit_info->kit_discount_type) {
-                if ($item_kit_info->kit_discount > $discount) {
-                    $discount = $item_kit_info->kit_discount;
+            if ($discountType == $itemKitInfo->kit_discount_type) {
+                if ($itemKitInfo->kit_discount > $discount) {
+                    $discount = $itemKitInfo->kit_discount;
                 }
             } else {
-                $discount = $item_kit_info->kit_discount;
-                $discount_type = $item_kit_info->kit_discount_type;
+                $discount = $itemKitInfo->kit_discount;
+                $discountType = $itemKitInfo->kit_discount_type;
             }
 
-            $print_option = PRINT_ALL; // Always include in list of items on invoice // TODO: This variable is never used in the code
+            $printOption = PRINT_ALL; // Always include in list of items on invoice // TODO: This variable is never used in the code
 
-            if (!empty($kit_item_id)) {
-                if (!$this->sale_lib->add_item($kit_item_id, $item_location, $quantity, $discount, $discount_type, PRICE_MODE_KIT, $kit_price_option, $kit_print_option, $price)) {
+            if (!empty($kitItemId)) {
+                if (!$this->sale_lib->add_item($kitItemId, $itemLocation, $quantity, $discount, $discountType, PRICE_MODE_KIT, $kitPriceOption, $kitPrintOption, $price)) {
                     $data['error'] = lang('Sales.unable_to_add_item');
                 } else {
-                    $data['warning'] = $this->sale_lib->out_of_stock($item_kit_id, $item_location);
+                    $data['warning'] = $this->sale_lib->out_of_stock($itemKitId, $itemLocation);
                 }
             }
 
             // Add item kit items to order
-            $stock_warning = null;
-            if (!$this->sale_lib->add_item_kit($item_id_or_number_or_item_kit_or_receipt, $item_location, $discount, $discount_type, $kit_price_option, $kit_print_option, $stock_warning)) {
+            $stockWarning = null;
+            if (!$this->sale_lib->add_item_kit($itemIdentifier, $itemLocation, $discount, $discountType, $kitPriceOption, $kitPrintOption, $stockWarning)) {
                 $data['error'] = lang('Sales.unable_to_add_item');
-            } elseif ($stock_warning != null) {
-                $data['warning'] = $stock_warning;
+            } elseif ($stockWarning != null) {
+                $data['warning'] = $stockWarning;
             }
         } else {
-            if ($item_id_or_number_or_item_kit_or_receipt == '' || !$this->sale_lib->add_item($item_id_or_number_or_item_kit_or_receipt, $item_location, $quantity, $discount, $discount_type, PRICE_MODE_STANDARD, null, null, $price, saleItemName: $editorName, preserveBillDiscount: false, selectedItemId: $selectedItem === null ? null : (int) $selectedItem->item_id)) {
+            if ($itemIdentifier == '' || !$this->sale_lib->add_item($itemIdentifier, $itemLocation, $quantity, $discount, $discountType, PRICE_MODE_STANDARD, null, null, $price, saleItemName: $editorName, preserveBillDiscount: false, selectedItemId: $selectedItem === null ? null : (int) $selectedItem->item_id)) {
                 $data['error'] = lang('Sales.unable_to_add_item');
             } else {
-                $data['warning'] = $this->sale_lib->out_of_stock($item_id_or_number_or_item_kit_or_receipt, $item_location);
+                $this->sale_lib->applyPromotionToItem((int) $itemIdentifier);
+                $data['warning'] = $this->sale_lib->out_of_stock($itemIdentifier, $itemLocation);
             }
         }
 

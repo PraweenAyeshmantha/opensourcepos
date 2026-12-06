@@ -10,16 +10,61 @@ use App\Models\Item;
 use App\Models\Item_kit_items;
 use App\Models\Item_quantity;
 use App\Models\Item_taxes;
+use App\Models\Promotion;
 use App\Models\Sale;
 use App\Models\Stock_location;
 use CodeIgniter\Config\Factories;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Test\CIUnitTestCase;
 use Config\OSPOS;
+use const FIXED;
+use const PERCENT;
 
 class Sale_libPaymentTest extends CIUnitTestCase
 {
     private Sale_lib $saleLib;
+
+    public function testApplyPromotionToItem_AcceptsCategoryDiscount(): void
+    {
+        bcscale(4);
+        $item = $this->createMock(Item::class);
+        $item->method('get_info')->willReturn((object) ['category' => 'Grocery']);
+        $promotion = $this->createMock(Promotion::class);
+        $promotion->method('findPercent')->willReturn('10');
+        Factories::injectMock('models', Item::class, $item);
+        Factories::injectMock('models', Promotion::class, $promotion);
+        $saleLib = new Sale_lib();
+        $saleLib->set_cart([1 => ['item_id' => 123, 'quantity' => '2', 'price' => '100', 'discount' => '0', 'discount_type' => PERCENT]]);
+
+        $saleLib->applyPromotionToItem(123);
+
+        $line = $saleLib->get_cart()[1];
+        $this->assertSame('10', $line['discount']);
+        $this->assertSame('180.0000', $line['discounted_total']);
+    }
+
+    public function testApplyCustomerDiscount_AcceptsLargerCustomerDiscount(): void
+    {
+        bcscale(4);
+        $this->saleLib->set_cart([1 => ['item_id' => 123, 'quantity' => '1', 'price' => '100', 'discount' => '10', 'discount_type' => PERCENT, 'promotion_percent' => '10']]);
+
+        $this->saleLib->apply_customer_discount('15', FIXED);
+
+        $line = $this->saleLib->get_cart()[1];
+        $this->assertSame('15', $line['discount']);
+        $this->assertSame(FIXED, $line['discount_type']);
+        $this->assertSame('85.0000', $line['discounted_total']);
+    }
+
+    public function testApplyPromotionToItem_RejectsReturnMode(): void
+    {
+        $this->saleLib->set_mode('return');
+        $this->saleLib->set_cart([1 => ['item_id' => 123, 'discount' => '7']]);
+
+        $this->saleLib->applyPromotionToItem(123);
+
+        $this->assertSame('7', $this->saleLib->get_cart()[1]['discount']);
+    }
 
     protected int $priorBcscale;
 
