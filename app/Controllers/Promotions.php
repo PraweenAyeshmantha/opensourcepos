@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\Item;
 use App\Models\Promotion;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use DateTimeImmutable;
 
@@ -102,6 +103,20 @@ class Promotions extends Secure_Controller
         model(Promotion::class)->update($id, ['active' => 0]);
 
         return redirect()->to('promotions');
+    }
+
+    public function getDetails(int $id): string
+    {
+        $promotion = model(Promotion::class);
+        $details   = $promotion->find($id);
+        if ($details === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return view('promotions/details', [
+            'promotion' => $details,
+            'targets'   => $promotion->getTargets($id),
+        ]);
     }
 
     private function validDate(string $value): bool

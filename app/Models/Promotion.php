@@ -10,6 +10,29 @@ class Promotion extends Model
     protected $primaryKey    = 'id';
     protected $allowedFields = ['name', 'percent', 'starts_on', 'ends_on', 'active', 'created_by', 'created_at'];
 
+    public function getTargets(int $promotionId): array
+    {
+        $categories = $this->db->table('promotion_categories')
+            ->select('category')->where('promotion_id', $promotionId)->orderBy('category')->get()->getResultArray();
+        $itemTargets = $this->db->table('promotion_items')
+            ->select('item_id')->where('promotion_id', $promotionId)->get()->getResultArray();
+        $categories = array_column($categories, 'category');
+        $itemIds    = array_column($itemTargets, 'item_id');
+        $items      = [];
+        if ($categories !== [] || $itemIds !== []) {
+            $builder = $this->db->table('items')->select('item_id, name, category, item_number, unit_price')
+                ->where('deleted', 0);
+            if ($categories !== []) {
+                $builder->whereIn('category', $categories);
+            } else {
+                $builder->whereIn('item_id', $itemIds);
+            }
+            $items = $builder->orderBy('name')->get()->getResultArray();
+        }
+
+        return ['categories' => $categories, 'items' => $items, 'itemIds' => $itemIds];
+    }
+
     public function createWithTargets(string $name, string $percent, ?string $startsOn, ?string $endsOn, string $targetType, array $targets, int $employeeId): bool
     {
         $this->db->transStart();

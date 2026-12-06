@@ -1790,6 +1790,34 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertEqualsWithDelta(90, (float) $cart[0]['discounted_total'], 0.001);
     }
 
+    public function testPostAdd_AcceptsItemPromotionThroughAjaxScan(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $employeeId = $this->createCashierEmployee();
+        $barcode = 'PROMO-' . uniqid();
+        Database::connect()->table('items')->where('item_id', $itemId)->update(['unit_price' => '100', 'item_number' => $barcode, 'name' => $barcode]);
+        $this->assertTrue(model(Promotion::class)->createWithTargets('Item offer', '10', null, null, 'items', [(string) $itemId], $employeeId));
+        $this->loginAs($employeeId);
+
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/sales/add', [
+            'item' => $barcode, 'match_and_add' => '1', 'suggested_item_id' => (string) $itemId, 'register_fragment' => '1',
+        ]);
+        $response->assertStatus(200);
+        $cart = array_values(Services::session()->get('sales_cart'));
+        $this->assertCount(1, $cart);
+        $this->assertEqualsWithDelta(10, (float) $cart[0]['discount'], 0.001);
+        $this->assertSame(PERCENT, (int) $cart[0]['discount_type']);
+        $this->assertEqualsWithDelta(90, (float) $cart[0]['discounted_total'], 0.001);
+        $register = json_decode($response->getJSON(), true)['register'];
+        $document = new DOMDocument();
+        @$document->loadHTML($register);
+        $xpath = new DOMXPath($document);
+        $toggle = $xpath->query('//input[@name="discount_toggle"]')->item(0);
+        $this->assertNotNull($toggle);
+        $this->assertTrue($toggle->hasAttribute('checked'));
+        $this->assertEqualsWithDelta(10, (float) $xpath->query('//input[@name="discount"]')->item(0)->getAttribute('value'), 0.001);
+    }
+
     public function testPostAdd_UsesSelectedIdWhenBarcodeMatchesAnotherId(): void
     {
         $barcodeOwner = $this->createTestItem(HAS_NO_STOCK);

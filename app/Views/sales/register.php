@@ -263,7 +263,7 @@ helper('url');
                                 <div class="input-group">
                                     <?= form_input(['form' => $formId, 'name' => 'discount', 'class' => 'form-control input-sm', 'value' => $item['discount_type'] ? to_currency_no_money($item['discount']) : to_decimals($item['discount']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']) ?>
                                     <span class="input-group-btn">
-                                        <?= form_checkbox(['form' => $formId, 'id' => 'discount_toggle', 'name' => 'discount_toggle', 'value' => 1, 'data-toggle' => "toggle", 'data-size' => 'small', 'data-onstyle' => 'success', 'data-on' => '<b>' . $config['currency_symbol'] . '</b>', 'data-off' => '<b>%</b>', 'data-line' => $line, 'checked' => $item['discount_type'] == 1]) ?>
+                                        <?= form_checkbox(['form' => $formId, 'id' => "discount_toggle_$line", 'name' => 'discount_toggle', 'value' => 1, 'data-toggle' => 'toggle', 'data-size' => 'small', 'data-onstyle' => 'success', 'data-on' => '<b>%</b>', 'data-off' => '<b>' . esc($config['currency_symbol']) . '</b>', 'data-line' => $line, 'checked' => (int) $item['discount_type'] === PERCENT]) ?>
                                     </span>
                                 </div>
                             </td>
@@ -762,7 +762,7 @@ helper('url');
         function saveCartForm(form) {
             const checkbox = $('#register [name="discount_toggle"][form="' + form.id + '"]');
             const payload = $(form).serializeArray().filter(function(field) { return field.name !== 'discount_type'; });
-            payload.push({name: 'discount_type', value: checkbox.prop('checked') ? '1' : '0'});
+            payload.push({name: 'discount_type', value: checkbox.prop('checked') ? '0' : '1'});
             payload.push({name: 'register_fragment', value: '1'});
             editPending++;
             editQueue = editQueue.then(function() {
@@ -1243,7 +1243,7 @@ helper('url');
         });
 
         $('[name="discount_toggle"]').change(function() {
-            const input = $('<input>').attr('type', 'hidden').attr('name', 'discount_type').val(($(this).prop('checked')) ? 1 : 0);
+            const input = $('<input>').attr('type', 'hidden').attr('name', 'discount_type').val(($(this).prop('checked')) ? 0 : 1);
             $('#cart_' + $(this).attr('data-line')).append($(input));
             $('#cart_' + $(this).attr('data-line')).submit();
         });

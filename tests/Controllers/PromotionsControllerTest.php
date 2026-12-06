@@ -4,6 +4,7 @@ namespace Tests\Controllers;
 
 use App\Models\Promotion;
 use CodeIgniter\Database\Config;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
@@ -91,5 +92,25 @@ class PromotionsControllerTest extends CIUnitTestCase
         $id = (int) $promotion->first()['id'];
         $this->post('/promotions/deactivate/' . $id);
         $this->assertNull($promotion->findPercent($itemId, 'Test Category', '2026-12-06'));
+    }
+
+    public function testGetDetails_AcceptsExistingPromotionAndShowsItsItems(): void
+    {
+        $itemId = $this->createTestItem();
+        Database::connect()->table('items')->where('item_id', $itemId)->update(['name' => 'Selected synthetic item']);
+        $promotion = model(Promotion::class);
+        $this->assertTrue($promotion->createWithTargets('Offer', '10', null, null, 'items', [(string) $itemId], 1));
+        $id = (int) $promotion->getInsertID();
+
+        $response = $this->get('/promotions/details/' . $id);
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString('Selected synthetic item', (string) $response->getBody());
+    }
+
+    public function testGetDetails_RejectsUnknownPromotion(): void
+    {
+        $this->expectException(PageNotFoundException::class);
+        $this->get('/promotions/details/999999');
     }
 }
