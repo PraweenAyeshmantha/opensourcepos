@@ -36,7 +36,7 @@ class Promotions extends Secure_Controller
         ]);
     }
 
-    public function postCreate(): RedirectResponse
+    public function postCreate(): RedirectResponse|string
     {
         $name       = trim((string) $this->request->getPost('name'));
         $percent    = trim((string) $this->request->getPost('percent'));
@@ -71,6 +71,22 @@ class Promotions extends Secure_Controller
                 return redirect()->to('promotions')->with('error', lang('Promotions.invalid'));
             }
             $selectedTargets[$target] = $target;
+        }
+
+        if ($this->request->getPost('confirmed') !== '1') {
+            $targetColumn  = $targetType === 'items' ? 'item_id' : 'category';
+            $affectedItems = db_connect()->table('items')->where('deleted', 0)
+                ->whereIn($targetColumn, array_values($selectedTargets))->orderBy('name')->get()->getResultArray();
+
+            return view('promotions/preview', [
+                'name'       => $name,
+                'percent'    => $percent,
+                'startsOn'   => $startsOn,
+                'endsOn'     => $endsOn,
+                'targetType' => $targetType,
+                'targets'    => array_values($selectedTargets),
+                'items'      => $affectedItems,
+            ]);
         }
 
         $promotion = model(Promotion::class);

@@ -59,7 +59,12 @@ class PromotionsControllerTest extends CIUnitTestCase
     {
         $first = $this->createTestItem();
         $second = $this->createTestItem();
-        $this->post('/promotions/create', ['name' => 'Batch', 'percent' => '10', 'target_type' => 'items', 'targets' => [(string) $first, (string) $second]]);
+        $postData = ['name' => 'Batch', 'percent' => '10', 'target_type' => 'items', 'targets' => [(string) $first, (string) $second]];
+        $preview = $this->post('/promotions/create', $postData);
+        $preview->assertStatus(200);
+        $this->assertStringContainsString('Review promotion', (string) $preview->getBody());
+        $this->assertSame(0, Database::connect()->table('promotions')->countAllResults());
+        $this->post('/promotions/create', $postData + ['confirmed' => '1']);
         $promotion = model(Promotion::class);
         $this->assertSame('10.0000', $promotion->findPercent($first, 'Test Category', '2026-12-06'));
         $this->assertSame('10.0000', $promotion->findPercent($second, 'Test Category', '2026-12-06'));
@@ -81,7 +86,7 @@ class PromotionsControllerTest extends CIUnitTestCase
     public function testPostDeactivate_RejectsFurtherMatching(): void
     {
         $itemId = $this->createTestItem();
-        $this->post('/promotions/create', ['name' => 'Batch', 'percent' => '10', 'target_type' => 'items', 'targets' => [(string) $itemId]]);
+        $this->post('/promotions/create', ['name' => 'Batch', 'percent' => '10', 'target_type' => 'items', 'targets' => [(string) $itemId], 'confirmed' => '1']);
         $promotion = model(Promotion::class);
         $id = (int) $promotion->first()['id'];
         $this->post('/promotions/deactivate/' . $id);
