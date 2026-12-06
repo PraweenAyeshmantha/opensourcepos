@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'application_sources' => 'Application sources',
     'assistant' => 'Assistant',
     'clear' => 'Clear conversation',
     'configuration' => 'Gemini is not configured. Ask an administrator to configure the API key and model.',
@@ -13,6 +14,7 @@ return [
     'quota' => 'The request limit has been reached. Please try again later.',
     'retention' => 'Chat history is saved in this browser for up to 24 hours.',
     'send' => 'Send',
+    'source_notice' => 'Relevant excerpts from application files may also be sent to Google.',
     'thinking' => 'Thinking...',
     'title' => 'AI chat',
     'unavailable' => 'The assistant is unavailable. Please try again later.',

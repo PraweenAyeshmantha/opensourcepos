@@ -10,3 +10,9 @@ gemini.model=gemini-3.1-flash-lite
 ```
 
 Confirm the selected model is available to your Google project and free tier. Do not commit the key. Google may use free-tier prompts and responses to improve its products; users should not enter confidential information. Requests are limited to 10 per employee per minute on each application server. The application server needs outbound HTTPS access to generativelanguage.googleapis.com.
+
+## Application help
+
+For questions about supported OSPOS features the employee is permitted to access, the server searches a fixed allowlist of application controllers, screen templates and English UI labels and sends a small selection of matching excerpts to Gemini. The response lists the source files and line numbers. No user-selected file path is opened; environment files, logs, uploads and database contents are excluded. Navigation depends on permissions and settings, and an answer should be checked if the excerpts do not establish it. Source excerpts are subject to Gemini API data-use terms.
+
+The initial lookup recognizes a fixed set of English feature terms and selected files; it does not cover every feature or guarantee an answer. The assistant must say when the excerpts do not establish a requested detail.

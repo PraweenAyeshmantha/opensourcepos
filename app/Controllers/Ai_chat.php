@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\ApplicationHelp;
 use App\Libraries\GeminiChat;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -45,10 +46,18 @@ class Ai_chat extends Secure_Controller
             return $this->response->setStatusCode(429)->setJSON(['message' => lang('Ai.quota')]);
         }
 
+        $question = $messages[count($messages) - 1]['text'];
+        if (count($messages) >= 3 && str_word_count($question) < 5) {
+            $question = $messages[count($messages) - 3]['text'] . ' ' . $question;
+        }
+        $sources = (new ApplicationHelp())->search(
+            $question,
+            fn (string $permission): bool => $this->employee->has_module_grant($permission, $personId),
+        );
         $client = new GeminiChat(Services::curlrequest(), (string) env('gemini.apiKey', ''), (string) env('gemini.model', 'gemini-3.1-flash-lite'));
 
         try {
-            $reply = $client->send($contents);
+            $reply = $client->send($contents, $sources);
         } catch (RuntimeException $exception) {
             $key = match ($exception->getMessage()) {
                 'configuration'  => 'configuration',
@@ -58,6 +67,11 @@ class Ai_chat extends Secure_Controller
             };
 
             return $this->response->setStatusCode($key === 'quota' ? 429 : 503)->setJSON(['message' => lang('Ai.' . $key)]);
+        }
+
+        if ($sources !== []) {
+            $references = array_map(static fn (array $source): string => '`' . $source['file'] . ':' . $source['line'] . '`', $sources);
+            $reply .= "\n\n" . lang('Ai.application_sources') . ': ' . implode(', ', $references);
         }
 
         return $this->response->setJSON(['reply' => $reply]);

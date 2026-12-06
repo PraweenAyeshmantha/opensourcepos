@@ -6,7 +6,7 @@
             <button type="button" class="ai-chat-close" data-ai-close aria-label="<?= esc(lang('Common.close'), 'attr') ?>">&times;</button>
         <?php endif; ?>
     </div>
-    <div class="ai-chat-notice"><?= esc(lang('Ai.notice')) ?><br><?= esc(lang('Ai.retention')) ?></div>
+    <div class="ai-chat-notice"><?= esc(lang('Ai.notice')) ?><br><?= esc(lang('Ai.source_notice')) ?><br><?= esc(lang('Ai.retention')) ?></div>
     <div class="ai-chat-messages" role="log" aria-live="polite" data-ai-messages>
         <div class="ai-chat-message ai-chat-message-assistant" data-ai-welcome><?= esc(lang('Ai.greeting')) ?></div>
     </div>

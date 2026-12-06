@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'application_sources' => '',
     'assistant' => '',
     'clear' => '',
     'configuration' => '',
@@ -13,6 +14,7 @@ return [
     'quota' => '',
     'retention' => '',
     'send' => '',
+    'source_notice' => '',
     'thinking' => '',
     'title' => '',
     'unavailable' => '',
