@@ -137,6 +137,14 @@ gulp.task('copy-bootswatch5', function() {
 });
 
 // Copy base Bootstrap 3 and Bootstrap 5 stylesheets
+gulp.task('copy-marked', function() {
+    return pipeline(
+        gulp.src('./node_modules/marked/lib/marked.umd.js', { encoding: false }),
+        gulp.dest('public/resources/marked')
+    );
+});
+
+// Copy base Bootstrap 3 and Bootstrap 5 stylesheets
 gulp.task('copy-bootstrap', function() {
     return Promise.all([
         pipeline(
@@ -413,6 +421,7 @@ gulp.task('default',
             'copy-bootswatch',
             'copy-bootswatch5',
             'copy-bootstrap',
+            'copy-marked',
             'copy-menubar',
             gulp.series(
                 'debug-config-js',

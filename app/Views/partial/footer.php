@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Employee;
 use Config\OSPOS;
 
 ?>
@@ -19,5 +20,19 @@ use Config\OSPOS;
                 </strong>.
             </div>
         </div>
+    <?php if (isset($user_info) && model(Employee::class)->has_module_grant('config', (int) $user_info->person_id)): ?>
+        <link rel="stylesheet" href="<?= base_url('css/ai_chat.css') ?>">
+        <div class="ai-chat-widget">
+            <div class="ai-chat-popover" id="ai-chat-popover" hidden>
+                <?= view('ai_chat/content', ['chatId' => 'widget', 'floating' => true]) ?>
+            </div>
+            <button type="button" class="ai-chat-launcher" data-ai-launcher aria-label="<?= esc(lang('Ai.title'), 'attr') ?>" aria-controls="ai-chat-popover" aria-expanded="false">
+                <img src="<?= base_url('images/ai-chat.svg') ?>" alt="">
+            </button>
+        </div>
+        <script src="<?= base_url('resources/marked/marked.umd.js') ?>" defer></script>
+        <script src="<?= base_url('js/ai_chat_history.js') ?>" defer></script>
+        <script src="<?= base_url('js/ai_chat.js') ?>" defer></script>
+    <?php endif; ?>
     </body>
 </html>

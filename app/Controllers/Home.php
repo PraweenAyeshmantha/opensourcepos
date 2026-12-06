@@ -26,8 +26,10 @@ class Home extends Secure_Controller
      */
     public function getIndex(): string
     {
-        $logged_in = $this->employee->is_logged_in();
-        return view('home/home');
+        $loggedInEmployee = $this->employee->get_logged_in_employee_info();
+        return view('home/home', [
+            'canUseAiChat' => $this->employee->has_module_grant('config', (int) $loggedInEmployee->person_id),
+        ]);
     }
 
     /**

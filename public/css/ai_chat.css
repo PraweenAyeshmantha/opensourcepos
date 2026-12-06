@@ -1,0 +1,43 @@
+.ai-chat-page { padding-top: 28px; padding-bottom: 36px; }
+.ai-chat { display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid #dfe7eb; border-radius: 18px; box-shadow: 0 14px 36px rgba(40, 65, 82, .12); color: #293f50; }
+.ai-chat-head { display: flex; align-items: center; gap: 12px; padding: 20px 22px; border-bottom: 1px solid #edf2f4; }
+.ai-chat-head h2 { margin: 0 0 3px; font-size: 19px; font-weight: 700; }
+.ai-chat-head span { color: #718595; font-size: 12px; }
+.ai-chat-avatar { width: 46px; height: 46px; }
+.ai-chat-close { margin-left: auto; border: 0; background: transparent; color: #667d8b; font-size: 26px; line-height: 1; }
+.ai-chat-notice { margin: 16px 20px 0; padding: 10px 12px; border-radius: 8px; background: #f1f7f8; color: #57727e; font-size: 12px; line-height: 1.45; }
+.ai-chat-messages { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-height: 270px; max-height: 46vh; overflow-y: auto; padding: 22px 20px; background: #fbfcfd; }
+.ai-chat-message { max-width: 85%; padding: 11px 14px; border-radius: 15px 15px 15px 4px; background: #edf3f5; color: #334c5c; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.ai-chat-message-user { align-self: flex-end; border-radius: 15px 15px 4px 15px; background: #1b9f93; color: #fff; }
+.ai-chat-error { margin: 0; padding: 0 20px; color: #a33b3b; font-size: 12px; }
+.ai-chat-form { padding: 14px 20px 18px; border-top: 1px solid #edf2f4; }
+.ai-chat-form textarea { width: 100%; resize: vertical; min-height: 56px; max-height: 120px; padding: 10px 12px; border: 1px solid #dbe5e9; border-radius: 10px; outline-color: #1b9f93; }
+.ai-chat-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; }
+.ai-chat-clear, .ai-chat-send { border: 0; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.ai-chat-clear { padding: 8px 0; background: transparent; color: #718595; }
+.ai-chat-send { padding: 9px 15px; background: #1b9f93; color: white; }
+.ai-chat-send span { margin-left: 5px; }
+.ai-chat-send:disabled, .ai-chat-clear:disabled { opacity: .55; }
+.ai-chat-widget { position: fixed; right: 24px; bottom: 24px; z-index: 1050; }
+.ai-chat-launcher { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; padding: 0; border: 3px solid white; border-radius: 50%; background: #77b3d4; box-shadow: 0 5px 20px rgba(30, 55, 70, .25); }
+.ai-chat-launcher img { width: 100%; height: 100%; }
+.ai-chat-popover { position: absolute; right: 0; bottom: 76px; width: min(390px, calc(100vw - 32px)); }
+.ai-chat-popover[hidden] { display: none; }
+.ai-chat-popover .ai-chat { height: min(620px, calc(100vh - 116px)); height: min(620px, calc(100dvh - 116px)); }
+.ai-chat-popover .ai-chat-head { padding: 14px 16px; }
+.ai-chat-popover .ai-chat-messages { min-height: 0; max-height: none; flex: 1 1 0; }
+.ai-chat-popover .ai-chat-head, .ai-chat-popover .ai-chat-notice, .ai-chat-popover .ai-chat-form { flex-shrink: 0; }
+.ai-chat-popover .ai-chat-form textarea { resize: none; }
+.ai-chat-popover .ai-chat-notice { margin: 12px 14px 0; }
+@media (max-width: 600px) { .ai-chat-widget { right: 16px; bottom: 16px; } .ai-chat-page { padding-top: 14px; } }
+
+.ai-chat-message-assistant { white-space: normal; }
+.ai-chat-message-assistant p { margin: 0 0 .7em; }
+.ai-chat-message-assistant p:last-child { margin-bottom: 0; }
+.ai-chat-message-assistant ul, .ai-chat-message-assistant ol { margin: .5em 0; padding-left: 1.5em; }
+.ai-chat-message-assistant li + li { margin-top: .25em; }
+.ai-chat-message-assistant h1, .ai-chat-message-assistant h2, .ai-chat-message-assistant h3, .ai-chat-message-assistant h4 { margin: .8em 0 .35em; font-size: 1em; font-weight: 700; line-height: 1.4; }
+.ai-chat-message-assistant pre { max-width: 100%; overflow-x: auto; white-space: pre; }
+.ai-chat-message-assistant code { overflow-wrap: anywhere; }
+.ai-chat-message-assistant pre code { overflow-wrap: normal; }
+.ai-chat-message-assistant blockquote { margin: .5em 0; padding: 0 0 0 10px; border-left: 3px solid #9ab9c3; font-size: inherit; }
