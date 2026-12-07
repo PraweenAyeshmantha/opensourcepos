@@ -5,6 +5,7 @@ namespace Tests\Controllers;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
+use Config\OSPOS;
 use Tests\Support\TaxFixtureTrait;
 
 class ConfigTest extends CIUnitTestCase
@@ -333,6 +334,30 @@ class ConfigTest extends CIUnitTestCase
         ], $overrides);
     }
 
+    /**
+     * Posts every schedule row as the settings form does: unticked, with each yearly theme on its usual season.
+     */
+    private function seasonalSchedulePayload(array $overrides = []): array
+    {
+        $rows = [];
+        foreach (SEASONAL_THEMES as $theme) {
+            if (in_array($theme, SEASONAL_MOVING_THEMES, true)) {
+                $rows[$theme] = ['start' => '', 'end' => ''];
+                continue;
+            }
+
+            [$start, $end] = SEASONAL_YEARLY_DATES[$theme];
+            $rows[$theme] = [
+                'start_day'   => (string) (int) substr($start, 3),
+                'start_month' => (string) (int) substr($start, 0, 2),
+                'end_day'     => (string) (int) substr($end, 3),
+                'end_month'   => (string) (int) substr($end, 0, 2),
+            ];
+        }
+
+        return array_replace($rows, $overrides);
+    }
+
     public function testSaveGeneral_AcceptsValidTheme(): void
     {
         $this->resetSession();
@@ -416,68 +441,127 @@ class ConfigTest extends CIUnitTestCase
         $this->seeInDatabase('app_config', ['key' => 'seasonal_period', 'value' => 'always']);
     }
 
-    public function testPostSaveGeneral_AcceptsChosenSeasonalDates(): void
+    public function testGeneralConfigView_AcceptsSeasonalSchedule(): void
+    {
+        $settings = ['seasonal_period' => 'dates'];
+        foreach (SEASONAL_THEMES as $theme) {
+            $settings["seasonal_{$theme}_enabled"] = $theme === 'vesak';
+            $settings["seasonal_{$theme}_start"] = SEASONAL_YEARLY_DATES[$theme][0] ?? '';
+            $settings["seasonal_{$theme}_end"] = SEASONAL_YEARLY_DATES[$theme][1] ?? '';
+        }
+
+        $body = view('configs/general_config', [
+            'config'                       => array_merge(config(OSPOS::class)->settings, $settings),
+            'themes'                       => ['flatly' => 'flatly'],
+            'image_allowed_types'          => ['jpg' => 'jpg'],
+            'selected_image_allowed_types' => ['jpg'],
+            'show_office_group'            => false,
+            'controller_name'              => 'config',
+        ]);
+
+        $this->assertStringContainsString('id="seasonal_schedule" class="form-group form-group-sm"', $body);
+        $this->assertStringContainsString('name="seasonal_schedule[newyear][start_month]"', $body);
+        $this->assertStringContainsString('name="seasonal_schedule[perahera][end]"', $body);
+        $this->assertStringContainsString(esc(lang('Config.seasonal_dates_missing', ['themes' => lang('Config.seasonal_theme_vesak')])), $body);
+    }
+
+    public function testPostSaveGeneral_AcceptsAnySeasonalThemeWhenAlways(): void
     {
         $this->resetSession();
 
         $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
-            'seasonal_theme'  => 'christmas',
-            'seasonal_period' => 'dates',
-            'seasonal_start'  => '2026-12-15',
-            'seasonal_end'    => '2027-01-02',
+            'seasonal_theme'  => 'perahera',
+            'seasonal_period' => 'always',
         ]));
 
         $result = json_decode($response->getJSON(), true);
         $this->assertTrue($result['success']);
-        $this->seeInDatabase('app_config', ['key' => 'seasonal_start', 'value' => '2026-12-15']);
-        $this->seeInDatabase('app_config', ['key' => 'seasonal_end', 'value' => '2027-01-02']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_theme', 'value' => 'perahera']);
     }
 
-    public function testPostSaveGeneral_AcceptsSameStartAndEndDate(): void
+    public function testPostSaveGeneral_AcceptsOffSeasonalPeriod(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload(['seasonal_period' => 'off']));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertTrue($result['success']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_period', 'value' => 'off']);
+    }
+
+    public function testPostSaveGeneral_AcceptsSeasonalSchedule(): void
     {
         $this->resetSession();
 
         $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
-            'seasonal_theme'  => 'christmas',
-            'seasonal_period' => 'dates',
-            'seasonal_start'  => '2026-12-25',
-            'seasonal_end'    => '2026-12-25',
+            'seasonal_period'   => 'dates',
+            'seasonal_schedule' => $this->seasonalSchedulePayload([
+                'christmas' => ['enabled' => '1', 'start_day' => '1', 'start_month' => '12', 'end_day' => '30', 'end_month' => '12'],
+                'vesak'     => ['enabled' => '1', 'start' => '2027-05-19', 'end' => '2027-05-23'],
+            ]),
         ]));
 
         $result = json_decode($response->getJSON(), true);
         $this->assertTrue($result['success']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_christmas_enabled', 'value' => '1']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_christmas_start', 'value' => '12-01']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_christmas_end', 'value' => '12-30']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_vesak_start', 'value' => '2027-05-19']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_vesak_end', 'value' => '2027-05-23']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_newyear_start', 'value' => '12-31']);
     }
 
-    public function testPostSaveGeneral_RequiresBothSeasonalDates(): void
+    public function testPostSaveGeneral_AcceptsMovingThemeWithoutDates(): void
     {
         $this->resetSession();
 
         $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
-            'seasonal_theme'  => 'christmas',
-            'seasonal_period' => 'dates',
-            'seasonal_start'  => '2026-12-15',
-            'seasonal_end'    => '',
+            'seasonal_schedule' => $this->seasonalSchedulePayload(['poson' => ['enabled' => '1', 'start' => '', 'end' => '']]),
         ]));
 
         $result = json_decode($response->getJSON(), true);
-        $this->assertFalse($result['success']);
-        $this->assertSame(lang('Config.seasonal_dates_required'), $result['message']);
+        $this->assertTrue($result['success']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_poson_enabled', 'value' => '1']);
     }
 
-    public function testPostSaveGeneral_RejectsSeasonalEndBeforeStart(): void
+    public function testPostSaveGeneral_RequiresBothMovingDates(): void
     {
         $this->resetSession();
 
         $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
-            'seasonal_theme'  => 'christmas',
-            'seasonal_period' => 'dates',
-            'seasonal_start'  => '2027-01-02',
-            'seasonal_end'    => '2026-12-15',
+            'seasonal_schedule' => $this->seasonalSchedulePayload(['vesak' => ['enabled' => '1', 'start' => '2027-05-19', 'end' => '']]),
         ]));
 
         $result = json_decode($response->getJSON(), true);
         $this->assertFalse($result['success']);
-        $this->assertSame(lang('Config.seasonal_dates_order'), $result['message']);
+        $this->assertSame(lang('Config.seasonal_dates_required', ['theme' => lang('Config.seasonal_theme_vesak')]), $result['message']);
+    }
+
+    public function testPostSaveGeneral_RejectsMovingEndBeforeStart(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_schedule' => $this->seasonalSchedulePayload(['perahera' => ['enabled' => '1', 'start' => '2027-08-12', 'end' => '2027-07-28']]),
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+        $this->assertSame(lang('Config.seasonal_dates_order', ['theme' => lang('Config.seasonal_theme_perahera')]), $result['message']);
+    }
+
+    public function testPostSaveGeneral_RejectsMovingRangeLongerThanAYear(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_schedule' => $this->seasonalSchedulePayload(['vesak' => ['enabled' => '1', 'start' => '2027-05-19', 'end' => '2099-05-20']]),
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+        $this->assertSame(lang('Config.seasonal_dates_order', ['theme' => lang('Config.seasonal_theme_vesak')]), $result['message']);
     }
 
     public function testPostSaveGeneral_RejectsMalformedSeasonalDate(): void
@@ -485,13 +569,45 @@ class ConfigTest extends CIUnitTestCase
         $this->resetSession();
 
         $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
-            'seasonal_theme'  => 'off',
-            'seasonal_start'  => '2026-02-30',
-            'seasonal_end'    => '<script>',
+            'seasonal_schedule' => $this->seasonalSchedulePayload(['poson' => ['enabled' => '', 'start' => '2027-02-30', 'end' => '<script>']]),
         ]));
 
         $result = json_decode($response->getJSON(), true);
         $this->assertFalse($result['success']);
+    }
+
+    public function testPostSaveGeneral_RejectsInvalidYearlyDate(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_schedule' => $this->seasonalSchedulePayload([
+                'avurudu' => ['enabled' => '1', 'start_day' => '30', 'start_month' => '2', 'end_day' => '17', 'end_month' => '4'],
+            ]),
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+        $this->assertSame(lang('Config.seasonal_dates_required', ['theme' => lang('Config.seasonal_theme_avurudu')]), $result['message']);
+    }
+
+    public function testPostSaveGeneral_RejectsOverlappingSeasonalThemes(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_schedule' => $this->seasonalSchedulePayload([
+                'christmas' => ['enabled' => '1', 'start_day' => '1', 'start_month' => '12', 'end_day' => '6', 'end_month' => '1'],
+                'newyear'   => ['enabled' => '1', 'start_day' => '31', 'start_month' => '12', 'end_day' => '7', 'end_month' => '1'],
+            ]),
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+        $this->assertSame(lang('Config.seasonal_dates_overlap', [
+            'first'  => lang('Config.seasonal_theme_christmas'),
+            'second' => lang('Config.seasonal_theme_newyear'),
+        ]), $result['message']);
     }
 
     public function testPostSaveGeneral_AcceptsMissingSeasonalSettingsAsOff(): void

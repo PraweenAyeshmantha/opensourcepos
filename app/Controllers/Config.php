@@ -22,6 +22,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
 use Config\OSPOS;
 use Config\Services;
+use DateTimeImmutable;
 use DirectoryIterator;
 use NumberFormatter;
 use ReflectionException;
@@ -389,7 +390,7 @@ class Config extends Secure_Controller
             'theme'           => 'permit_empty|themeExists',
             'seasonal_theme'  => [
                 'label' => lang('Config.seasonal_theme'),
-                'rules' => 'permit_empty|in_list[' . implode(',', SEASONAL_THEMES) . ']',
+                'rules' => 'permit_empty|in_list[off,' . implode(',', SEASONAL_THEMES) . ']',
             ],
             'seasonal_period' => [
                 'label' => lang('Config.seasonal_period'),
@@ -401,11 +402,9 @@ class Config extends Secure_Controller
             return $this->response->setJSON(['success' => false, 'message' => reset($errors)]);
         }
 
-        $seasonalTheme = $this->request->getPost('seasonal_theme') ?: 'off';
-        $seasonalPeriod = $this->request->getPost('seasonal_period') ?: 'dates';
-        $seasonalStart = trim((string) $this->request->getPost('seasonal_start'));
-        $seasonalEnd = trim((string) $this->request->getPost('seasonal_end'));
-        $seasonalError = $this->validateSeasonalDates($seasonalTheme, $seasonalPeriod, $seasonalStart, $seasonalEnd);
+        $postedSchedule = $this->request->getPost('seasonal_schedule');
+        $seasonalSchedule = is_array($postedSchedule) ? $this->readSeasonalSchedule($postedSchedule) : null;
+        $seasonalError = $seasonalSchedule !== null ? $this->validateSeasonalSchedule($seasonalSchedule) : null;
         if ($seasonalError !== null) {
             return $this->response->setJSON(['success' => false, 'message' => $seasonalError]);
         }
@@ -413,10 +412,8 @@ class Config extends Secure_Controller
         $batchSaveData = [
             'sale_item_editor'                  => $this->request->getPost('sale_item_editor') != null,
             'theme'                             => $this->request->getPost('theme'),
-            'seasonal_theme'                    => $seasonalTheme,
-            'seasonal_period'                   => $seasonalPeriod,
-            'seasonal_start'                    => $seasonalStart,
-            'seasonal_end'                      => $seasonalEnd,
+            'seasonal_theme'                    => $this->request->getPost('seasonal_theme') ?: 'off',
+            'seasonal_period'                   => $this->request->getPost('seasonal_period') ?: 'dates',
             'login_form'                        => $this->request->getPost('login_form'),
             'default_sales_discount_type'       => $this->request->getPost('default_sales_discount_type') != null,
             'default_sales_discount'            => parse_decimals($this->request->getPost('default_sales_discount')),
@@ -443,6 +440,12 @@ class Config extends Secure_Controller
             'include_hsn'                       => $this->request->getPost('include_hsn') != null,
             'category_dropdown'                 => $this->request->getPost('category_dropdown') != null
         ];
+
+        foreach ($seasonalSchedule ?? [] as $theme => $entry) {
+            $batchSaveData["seasonal_{$theme}_enabled"] = $entry['enabled'];
+            $batchSaveData["seasonal_{$theme}_start"] = $entry['start'];
+            $batchSaveData["seasonal_{$theme}_end"] = $entry['end'];
+        }
 
         $this->module->set_show_office_group($this->request->getPost('show_office_group') != null);
 
@@ -1128,29 +1131,96 @@ class Config extends Secure_Controller
     }
 
     /**
+     * Yearly themes post a day and month for each end; moving themes post full dates.
+     * A yearly row with nothing posted falls back to its usual season.
+     *
+     * @return array<string, array{enabled: bool, start: string, end: string}>
+     */
+    private function readSeasonalSchedule(array $posted): array
+    {
+        $schedule = [];
+
+        foreach (SEASONAL_THEMES as $theme) {
+            $row = is_array($posted[$theme] ?? null) ? $posted[$theme] : [];
+            $enabled = !empty($row['enabled']);
+
+            if (in_array($theme, SEASONAL_MOVING_THEMES, true)) {
+                $schedule[$theme] = [
+                    'enabled' => $enabled,
+                    'start'   => trim((string) ($row['start'] ?? '')),
+                    'end'     => trim((string) ($row['end'] ?? ''))
+                ];
+                continue;
+            }
+
+            [$defaultStart, $defaultEnd] = SEASONAL_YEARLY_DATES[$theme];
+            $schedule[$theme] = [
+                'enabled' => $enabled,
+                'start'   => $this->postedMonthDay($row, 'start') ?? $defaultStart,
+                'end'     => $this->postedMonthDay($row, 'end') ?? $defaultEnd
+            ];
+        }
+
+        return $schedule;
+    }
+
+    private function postedMonthDay(array $row, string $end): ?string
+    {
+        $month = $row["{$end}_month"] ?? '';
+        $day = $row["{$end}_day"] ?? '';
+        if (!is_string($month) || !is_string($day) || $month === '' || $day === '') {
+            return null;
+        }
+
+        return ctype_digit($month) && ctype_digit($day) ? sprintf('%02d-%02d', (int) $month, (int) $day) : '';
+    }
+
+    private function validateSeasonalSchedule(array $schedule): ?string
+    {
+        foreach ($schedule as $theme => $entry) {
+            $name = lang("Config.seasonal_theme_$theme");
+
+            if (!in_array($theme, SEASONAL_MOVING_THEMES, true)) {
+                if (parseSeasonalMonthDay($entry['start']) === null || parseSeasonalMonthDay($entry['end']) === null) {
+                    return lang('Config.seasonal_dates_required', ['theme' => $name]);
+                }
+                continue;
+            }
+
+            if ($entry['start'] === '' && $entry['end'] === '') {
+                continue;
+            }
+
+            $start = parseSeasonalDate($entry['start']);
+            $end = parseSeasonalDate($entry['end']);
+            if ($start === null || $end === null) {
+                return lang('Config.seasonal_dates_required', ['theme' => $name]);
+            }
+
+            $latestEnd = (new DateTimeImmutable($start))->modify('+1 year')->format('Y-m-d');
+            if ($end < $start || $end > $latestEnd) {
+                return lang('Config.seasonal_dates_order', ['theme' => $name]);
+            }
+        }
+
+        $overlap = seasonalScheduleOverlap($schedule);
+        if ($overlap !== null) {
+            return lang('Config.seasonal_dates_overlap', [
+                'first'  => lang("Config.seasonal_theme_{$overlap[0]}"),
+                'second' => lang("Config.seasonal_theme_{$overlap[1]}")
+            ]);
+        }
+
+        return null;
+    }
+
+    /**
      * Validates suggestions column configuration to prevent SQL injection.
      *
      * @param mixed $column The column value from POST
      * @param string $fieldType Either 'first' or 'other' to determine default fallback
      * @return string Validated column name
      */
-    private function validateSeasonalDates(string $theme, string $period, string $start, string $end): ?string
-    {
-        if (($start !== '' && parseSeasonalDate($start) === null) || ($end !== '' && parseSeasonalDate($end) === null)) {
-            return lang('Config.seasonal_dates_required');
-        }
-
-        if ($theme === 'off' || $period === 'always') {
-            return null;
-        }
-
-        if ($start === '' || $end === '') {
-            return lang('Config.seasonal_dates_required');
-        }
-
-        return $end < $start ? lang('Config.seasonal_dates_order') : null;
-    }
-
     private function validateSuggestionsColumn(mixed $column, string $fieldType): string
     {
         if (!is_string($column)) {

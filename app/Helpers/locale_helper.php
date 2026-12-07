@@ -3,8 +3,14 @@
 use App\Models\Employee;
 use Config\OSPOS;
 
-const SEASONAL_THEMES = ['off', 'christmas'];
-const SEASONAL_PERIODS = ['dates', 'always'];
+const SEASONAL_THEMES = ['christmas', 'newyear', 'avurudu', 'vesak', 'poson', 'perahera'];
+const SEASONAL_PERIODS = ['dates', 'always', 'off'];
+const SEASONAL_YEARLY_DATES = [
+    'christmas' => ['12-01', '12-30'],
+    'newyear'   => ['12-31', '01-07'],
+    'avurudu'   => ['04-10', '04-17']
+];
+const SEASONAL_MOVING_THEMES = ['vesak', 'poson', 'perahera'];
 
 /**
  * Returns the currently configured language code.
@@ -666,34 +672,230 @@ function isValidDate(string $candidate): bool
 
 /**
  * Returns the seasonal theme to show today, or an empty string when none applies.
- * With the "dates" period the theme shows from the start date to the end date inclusive.
+ * Settings saved before the schedule existed hold a single theme with full start and end dates;
+ * they keep working until the schedule is saved.
  */
 function activeSeasonalTheme(array $settings, ?DateTimeInterface $today = null): string
 {
-    if (($settings['seasonal_theme'] ?? 'off') !== 'christmas') {
-        return '';
-    }
-
-    if (($settings['seasonal_period'] ?? 'dates') === 'always') {
-        return 'christmas';
-    }
-
-    $start = parseSeasonalDate((string) ($settings['seasonal_start'] ?? ''));
-    $end = parseSeasonalDate((string) ($settings['seasonal_end'] ?? ''));
-    if ($start === null || $end === null) {
-        return '';
-    }
-
+    $period = $settings['seasonal_period'] ?? 'dates';
+    $theme = (string) ($settings['seasonal_theme'] ?? 'off');
     $day = ($today ?? new DateTimeImmutable())->format('Y-m-d');
 
-    return ($day >= $start->format('Y-m-d') && $day <= $end->format('Y-m-d')) ? 'christmas' : '';
+    if ($period === 'always') {
+        return in_array($theme, SEASONAL_THEMES, true) ? $theme : '';
+    }
+
+    if ($period !== 'dates') {
+        return '';
+    }
+
+    if (!hasSeasonalSchedule($settings)) {
+        $start = parseSeasonalDate((string) ($settings['seasonal_start'] ?? ''));
+        $end = parseSeasonalDate((string) ($settings['seasonal_end'] ?? ''));
+        $inRange = $start !== null && $end !== null && $day >= $start && $day <= $end;
+
+        return $inRange && in_array($theme, SEASONAL_THEMES, true) ? $theme : '';
+    }
+
+    foreach (seasonalSchedule($settings) as $name => $entry) {
+        if ($entry['enabled'] && seasonalEntryCovers($name, $entry, $day)) {
+            return $name;
+        }
+    }
+
+    return '';
 }
 
-function parseSeasonalDate(string $value): ?DateTimeImmutable
+function hasSeasonalSchedule(array $settings): bool
+{
+    return array_key_exists('seasonal_christmas_enabled', $settings);
+}
+
+/**
+ * Returns every theme's schedule entry. Yearly themes hold month-day dates (12-31), moving themes full dates.
+ * Before the schedule is first saved, the old single-theme setting is carried over so the form shows it.
+ *
+ * @return array<string, array{enabled: bool, start: string, end: string}>
+ */
+function seasonalSchedule(array $settings): array
+{
+    $legacy = !hasSeasonalSchedule($settings);
+    $legacyTheme = ($settings['seasonal_period'] ?? 'dates') === 'dates' ? ($settings['seasonal_theme'] ?? 'off') : 'off';
+    $schedule = [];
+
+    foreach (SEASONAL_THEMES as $theme) {
+        $yearly = SEASONAL_YEARLY_DATES[$theme] ?? null;
+
+        if ($legacy) {
+            $carried = $theme === $legacyTheme;
+            $start = $carried ? (string) ($settings['seasonal_start'] ?? '') : '';
+            $end = $carried ? (string) ($settings['seasonal_end'] ?? '') : '';
+            if ($yearly !== null) {
+                $start = $carried && parseSeasonalDate($start) !== null ? substr($start, 5) : $yearly[0];
+                $end = $carried && parseSeasonalDate($end) !== null ? substr($end, 5) : $yearly[1];
+            }
+            $schedule[$theme] = ['enabled' => $carried, 'start' => $start, 'end' => $end];
+            continue;
+        }
+
+        $schedule[$theme] = [
+            'enabled' => !empty($settings["seasonal_{$theme}_enabled"]),
+            'start'   => (string) ($settings["seasonal_{$theme}_start"] ?? ''),
+            'end'     => (string) ($settings["seasonal_{$theme}_end"] ?? '')
+        ];
+    }
+
+    return $schedule;
+}
+
+/**
+ * Yearly ranges may wrap past 31 December (31 Dec to 7 Jan covers both ends of the year).
+ */
+function seasonalEntryCovers(string $theme, array $entry, string $day): bool
+{
+    if (in_array($theme, SEASONAL_MOVING_THEMES, true)) {
+        $start = parseSeasonalDate($entry['start']);
+        $end = parseSeasonalDate($entry['end']);
+
+        return $start !== null && $end !== null && $day >= $start && $day <= $end;
+    }
+
+    $start = parseSeasonalMonthDay($entry['start']);
+    $end = parseSeasonalMonthDay($entry['end']);
+    if ($start === null || $end === null) {
+        return false;
+    }
+
+    $monthDay = substr($day, 5);
+
+    return $start <= $end
+        ? $monthDay >= $start && $monthDay <= $end
+        : $monthDay >= $start || $monthDay <= $end;
+}
+
+/**
+ * Returns the first two enabled themes whose dates share a day, or null when none do.
+ *
+ * @return array{0: string, 1: string}|null
+ */
+function seasonalScheduleOverlap(array $schedule): ?array
+{
+    $years = [2001];
+    foreach (SEASONAL_MOVING_THEMES as $theme) {
+        $start = parseSeasonalDate($schedule[$theme]['start'] ?? '');
+        $end = parseSeasonalDate($schedule[$theme]['end'] ?? '');
+        if (($schedule[$theme]['enabled'] ?? false) && $start !== null && $end !== null) {
+            $years = array_merge($years, range((int) substr($start, 0, 4), (int) substr($end, 0, 4)));
+        }
+    }
+    $years = array_unique($years);
+
+    $claimed = [];
+    foreach ($schedule as $theme => $entry) {
+        if (!$entry['enabled']) {
+            continue;
+        }
+
+        foreach (seasonalEntryDays($theme, $entry, $years) as $day) {
+            if (isset($claimed[$day]) && $claimed[$day] !== $theme) {
+                return [$claimed[$day], $theme];
+            }
+            $claimed[$day] = $theme;
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Lists the days an entry covers. Yearly entries are laid out in each given year and the year before,
+ * so a range wrapping into January meets the moving dates it could overlap.
+ *
+ * @return string[]
+ */
+function seasonalEntryDays(string $theme, array $entry, array $years): array
+{
+    $ranges = [];
+
+    if (in_array($theme, SEASONAL_MOVING_THEMES, true)) {
+        $start = parseSeasonalDate($entry['start']);
+        $end = parseSeasonalDate($entry['end']);
+        if ($start !== null && $end !== null) {
+            $ranges[] = [$start, $end];
+        }
+    } else {
+        $start = parseSeasonalMonthDay($entry['start']);
+        $end = parseSeasonalMonthDay($entry['end']);
+        if ($start !== null && $end !== null) {
+            foreach ($years as $year) {
+                foreach ([$year - 1, $year] as $startYear) {
+                    $endYear = $end < $start ? $startYear + 1 : $startYear;
+                    $ranges[] = ["$startYear-$start", "$endYear-$end"];
+                }
+            }
+        }
+    }
+
+    $days = [];
+    foreach ($ranges as [$start, $end]) {
+        $period = new DatePeriod(new DateTimeImmutable($start), new DateInterval('P1D'), (new DateTimeImmutable($end))->modify('+1 day'));
+        foreach ($period as $date) {
+            $days[] = $date->format('Y-m-d');
+        }
+    }
+
+    return $days;
+}
+
+/**
+ * Lists the enabled moving themes that have no dates still to come, so the admin can set next ones.
+ *
+ * @return string[]
+ */
+function seasonalDatesMissing(array $schedule, ?DateTimeInterface $today = null): array
+{
+    $day = ($today ?? new DateTimeImmutable())->format('Y-m-d');
+    $missing = [];
+
+    foreach (SEASONAL_MOVING_THEMES as $theme) {
+        $entry = $schedule[$theme] ?? ['enabled' => false, 'start' => '', 'end' => ''];
+        $end = parseSeasonalDate($entry['end']);
+        if ($entry['enabled'] && (parseSeasonalDate($entry['start']) === null || $end === null || $end < $day)) {
+            $missing[] = $theme;
+        }
+    }
+
+    return $missing;
+}
+
+/**
+ * The New Year greeting names the year being welcomed: on 31 December that is next year.
+ */
+function seasonalGreetingYear(?DateTimeInterface $today = null): string
+{
+    $today ??= new DateTimeImmutable();
+    $year = (int) $today->format('Y');
+
+    return (string) ((int) $today->format('n') >= 7 ? $year + 1 : $year);
+}
+
+function parseSeasonalDate(string $value): ?string
 {
     $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
 
-    return ($date !== false && $date->format('Y-m-d') === $value) ? $date : null;
+    return ($date !== false && $date->format('Y-m-d') === $value) ? $value : null;
+}
+
+/**
+ * 29 February is refused because a yearly range must exist every year.
+ */
+function parseSeasonalMonthDay(string $value): ?string
+{
+    if (preg_match('/^(\d{2})-(\d{2})$/', $value, $parts) !== 1) {
+        return null;
+    }
+
+    return checkdate((int) $parts[1], (int) $parts[2], 2001) ? $value : null;
 }
 
 /**

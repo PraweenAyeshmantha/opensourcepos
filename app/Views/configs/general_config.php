@@ -44,60 +44,103 @@
             </div>
 
             <?php
-            $seasonalTheme = $config['seasonal_theme'] ?? 'off';
             $seasonalPeriod = $config['seasonal_period'] ?? 'dates';
-            $seasonalYear = (int) date('Y');
-            $seasonalStart = ($config['seasonal_start'] ?? '') ?: "$seasonalYear-12-01";
-            $seasonalEnd = ($config['seasonal_end'] ?? '') ?: ($seasonalYear + 1) . '-01-06';
+            $seasonalTheme = $config['seasonal_theme'] ?? 'off';
+            if ($seasonalPeriod === 'always' && !in_array($seasonalTheme, SEASONAL_THEMES, true)) {
+                $seasonalPeriod = 'off';
+            }
+            if (!hasSeasonalSchedule($config) && $seasonalPeriod === 'dates' && !in_array($seasonalTheme, SEASONAL_THEMES, true)) {
+                $seasonalPeriod = 'off';
+            }
+            $seasonalSchedule = seasonalSchedule($config);
+            $seasonalMissing = array_map(fn (string $theme): string => lang("Config.seasonal_theme_$theme"), seasonalDatesMissing($seasonalSchedule));
+            $seasonalThemeNames = [];
+            foreach (SEASONAL_THEMES as $theme) {
+                $seasonalThemeNames[$theme] = lang("Config.seasonal_theme_$theme");
+            }
+            $monthFormatter = new IntlDateFormatter(current_language_code(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, 'LLL');
+            $seasonalMonths = [];
+            foreach (range(1, 12) as $month) {
+                $seasonalMonths[$month] = $monthFormatter->format(gmmktime(0, 0, 0, $month, 1, 2001));
+            }
+            $seasonalDays = array_combine(range(1, 31), range(1, 31));
             ?>
             <div class="form-group form-group-sm">
-                <?= form_label(lang('Config.seasonal_theme'), 'seasonal_theme', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
-                <div class="col-xs-5 col-sm-4 col-md-3 col-lg-2">
-                    <?= form_dropdown(
-                        'seasonal_theme',
-                        [
-                            'off'       => lang('Config.seasonal_theme_off'),
-                            'christmas' => lang('Config.seasonal_theme_christmas')
-                        ],
-                        $seasonalTheme,
-                        'class="form-control input-sm" id="seasonal_theme"'
-                    ) ?>
-                </div>
-                <div class="col-xs-1">
+                <?= form_label(lang('Config.seasonal_period'), 'seasonal_period_dates', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9">
+                    <?php foreach (SEASONAL_PERIODS as $period): ?>
+                        <label class="radio-inline">
+                            <?= form_radio([
+                                'name'    => 'seasonal_period',
+                                'id'      => "seasonal_period_$period",
+                                'value'   => $period,
+                                'checked' => $seasonalPeriod === $period
+                            ]) ?>
+                            <?= lang("Config.seasonal_period_$period") ?>
+                        </label>
+                    <?php endforeach; ?>
                     <span class="glyphicon glyphicon-info-sign" data-toggle="tooltip" data-placement="right" title="<?= lang('Config.seasonal_theme_tooltip') ?>"></span>
                 </div>
             </div>
 
-            <div class="form-group form-group-sm seasonal-option<?= $seasonalTheme === 'off' ? ' hidden' : '' ?>">
-                <?= form_label(lang('Config.seasonal_period'), 'seasonal_period', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
-                <div class="col-xs-9">
-                    <label class="radio-inline">
-                        <?= form_radio([
-                            'name'    => 'seasonal_period',
-                            'value'   => 'dates',
-                            'checked' => $seasonalPeriod !== 'always'
-                        ]) ?>
-                        <?= lang('Config.seasonal_period_dates') ?>
-                    </label>
-                    <label class="radio-inline">
-                        <?= form_radio([
-                            'name'    => 'seasonal_period',
-                            'value'   => 'always',
-                            'checked' => $seasonalPeriod === 'always'
-                        ]) ?>
-                        <?= lang('Config.seasonal_period_always') ?>
-                    </label>
+            <div id="seasonal_always" class="form-group form-group-sm<?= $seasonalPeriod === 'always' ? '' : ' hidden' ?>">
+                <?= form_label(lang('Config.seasonal_theme'), 'seasonal_theme', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-5 col-sm-4 col-md-3">
+                    <?= form_dropdown('seasonal_theme', $seasonalThemeNames, $seasonalTheme, 'class="form-control input-sm" id="seasonal_theme"') ?>
                 </div>
             </div>
 
-            <div id="seasonal_dates" class="form-group form-group-sm seasonal-option<?= $seasonalTheme === 'off' || $seasonalPeriod === 'always' ? ' hidden' : '' ?>">
-                <?= form_label(lang('Config.seasonal_start'), 'seasonal_start', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
-                <div class="col-xs-4 col-sm-3 col-md-2">
-                    <input type="date" class="form-control input-sm" name="seasonal_start" id="seasonal_start" value="<?= esc($seasonalStart, 'attr') ?>">
-                </div>
-                <?= form_label(lang('Config.seasonal_end'), 'seasonal_end', ['class' => 'control-label col-xs-1']) ?>
-                <div class="col-xs-4 col-sm-3 col-md-2">
-                    <input type="date" class="form-control input-sm" name="seasonal_end" id="seasonal_end" value="<?= esc($seasonalEnd, 'attr') ?>" min="<?= esc($seasonalStart, 'attr') ?>">
+            <div id="seasonal_schedule" class="form-group form-group-sm<?= $seasonalPeriod === 'dates' ? '' : ' hidden' ?>">
+                <span class="control-label col-xs-3 col-sm-2"><strong><?= lang('Config.seasonal_schedule') ?></strong></span>
+                <div class="col-xs-9 col-sm-10 col-lg-8">
+                    <?php if ($seasonalMissing !== []): ?>
+                        <div class="alert alert-warning" role="status"><?= esc(lang('Config.seasonal_dates_missing', ['themes' => implode(', ', $seasonalMissing)])) ?></div>
+                    <?php endif; ?>
+                    <div class="table-responsive">
+                        <table class="table table-condensed">
+                            <thead>
+                                <tr>
+                                    <th><?= lang('Config.seasonal_show') ?></th>
+                                    <th><?= lang('Config.seasonal_theme') ?></th>
+                                    <th><?= lang('Config.seasonal_repeat') ?></th>
+                                    <th><?= lang('Config.seasonal_start') ?></th>
+                                    <th><?= lang('Config.seasonal_end') ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($seasonalSchedule as $theme => $entry): ?>
+                                    <?php
+                                    $field = "seasonal_schedule[$theme]";
+                                    $moving = in_array($theme, SEASONAL_MOVING_THEMES, true);
+                                    ?>
+                                    <tr>
+                                        <td>
+                                            <?= form_checkbox([
+                                                'name'       => "{$field}[enabled]",
+                                                'id'         => "seasonal_{$theme}_enabled",
+                                                'value'      => '1',
+                                                'checked'    => $entry['enabled'],
+                                                'aria-label' => lang('Config.seasonal_show') . ' ' . $seasonalThemeNames[$theme]
+                                            ]) ?>
+                                        </td>
+                                        <td><label for="seasonal_<?= $theme ?>_enabled"><?= esc($seasonalThemeNames[$theme]) ?></label></td>
+                                        <td><?= lang($moving ? 'Config.seasonal_repeat_moving' : 'Config.seasonal_repeat_yearly') ?></td>
+                                        <?php foreach (['start', 'end'] as $edge): ?>
+                                            <td class="form-inline">
+                                                <?php if ($moving): ?>
+                                                    <input type="date" class="form-control input-sm" name="<?= "{$field}[$edge]" ?>" value="<?= esc($entry[$edge], 'attr') ?>" aria-label="<?= esc($seasonalThemeNames[$theme] . ' ' . lang("Config.seasonal_$edge"), 'attr') ?>">
+                                                <?php else: ?>
+                                                    <?php [$month, $day] = array_map('intval', explode('-', $entry[$edge])) + [0, 0]; ?>
+                                                    <?= form_dropdown("{$field}[{$edge}_day]", $seasonalDays, $day, ['class' => 'form-control input-sm', 'aria-label' => $seasonalThemeNames[$theme] . ' ' . lang("Config.seasonal_$edge")]) ?>
+                                                    <?= form_dropdown("{$field}[{$edge}_month]", $seasonalMonths, $month, ['class' => 'form-control input-sm', 'aria-label' => $seasonalThemeNames[$theme] . ' ' . lang("Config.seasonal_$edge")]) ?>
+                                                <?php endif; ?>
+                                            </td>
+                                        <?php endforeach; ?>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
@@ -534,17 +577,10 @@
 
         $("#gcaptcha_enable").change(enable_disable_gcaptcha_enable);
 
-        const toggleSeasonalOptions = function() {
-            const off = $("#seasonal_theme").val() === "off";
-            const always = $("input[name='seasonal_period']:checked").val() === "always";
-            $(".seasonal-option").toggleClass("hidden", off);
-            $("#seasonal_dates").toggleClass("hidden", off || always);
-        };
-
-        $("#seasonal_theme, input[name='seasonal_period']").change(toggleSeasonalOptions);
-
-        $("#seasonal_start").change(function() {
-            $("#seasonal_end").attr("min", $(this).val());
+        $("input[name='seasonal_period']").change(function() {
+            const period = $("input[name='seasonal_period']:checked").val();
+            $("#seasonal_always").toggleClass("hidden", period !== "always");
+            $("#seasonal_schedule").toggleClass("hidden", period !== "dates");
         });
 
         $('#general_config_form').validate($.extend(form_support.handler, {
