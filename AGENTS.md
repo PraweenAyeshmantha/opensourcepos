@@ -209,3 +209,7 @@ This document provides guidance for AI agents working on the Open Source Point o
 - **Fail loudly on malformed CSV rows and preserve original line numbers**: Never silently drop CSV data rows whose column count does not match `$headers` — record them in the import's failure list (`$rowIndex + 2` for 1-based CSV line numbers after the header) so the transaction rolls back instead of reporting false success, and retain original row indices (`$csvRows[$rowIndex]`) across skipped blank/malformed lines so caller error messages report accurate file line numbers.
 - **Preserve newlines in HTML passed to Dompdf**: Pass rendered HTML directly to `$dompdf->loadHtml($html)` without stripping `\n` or `\r`, so `<pre>` blocks, `white-space: pre-line` styles, and multi-line comments in PDFs retain their line breaks.
 - **Prevent Server-Side Request Forgery (SSRF)**: Limit alphanumeric regex validation (`/^[a-z0-9]+$/i`) strictly to a single subdomain/datacenter label interpolated within a fixed, trusted host template (e.g. Mailchimp datacenter suffixes in `https://{$dc}.api.mailchimp.com/...`). Full outbound URLs or configurable hosts must be validated against an explicit destination allowlist rather than that regex.
+
+## Shared automation workflow
+
+See `automation/agent-workflow.md` and `automation/README.md`.

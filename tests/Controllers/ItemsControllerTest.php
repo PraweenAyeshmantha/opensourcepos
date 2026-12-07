@@ -100,6 +100,20 @@ class ItemsControllerTest extends CIUnitTestCase
         ];
     }
 
+    private function createTestItem(): int
+    {
+        $itemData = [
+            'name' => 'Inventory fixture ' . bin2hex(random_bytes(8)),
+            'category' => 'Test',
+            'cost_price' => 5.00,
+            'unit_price' => 10.00,
+            'deleted' => 0,
+        ];
+        $this->assertTrue($this->item->save_value($itemData));
+
+        return (int) $itemData['item_id'];
+    }
+
     /**
      * Regression test: `tax_names[]` containing `<`/`>`
      * (the stored-XSS vector) must be rejected by postSave.
@@ -2090,7 +2104,7 @@ class ItemsControllerTest extends CIUnitTestCase
         $itemId = $this->createTestItem();
         $this->item_quantity->save_value(['item_id' => $itemId, 'location_id' => $locAId, 'quantity' => 10], $itemId, $locAId);
 
-        $invalidLocations = [0, -1, 999999999, [1, 2]];
+        $invalidLocations = ['0', '-1', '999999999', ['1', '2']];
         foreach ($invalidLocations as $stockLocation) {
             $response = $this->post("/items/saveInventory/{$itemId}", [
                 'stock_location' => $stockLocation,

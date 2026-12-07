@@ -1,0 +1,14 @@
+# Customization index
+
+This index describes `feature/bill-discount-reports-receipts` in the original `D:/OSPOS-Custom` checkout, not necessarily the current branch. Verify the branch and implementation before changing or deploying it. See `CUSTOMIZATION-UPGRADE.md` on that branch for constraints and acceptance cases.
+
+- Bill discounts: `app/Controllers/Sales.php` (`postApplyBillDiscount`), `app/Libraries/Sale_lib.php` (`applyBillDiscount`, `getBillDiscount`, `get_discount`), `app/Models/Sale.php`; migrations `20261128000000_AddBillDiscountAllocation.php` and `20261128010000_AddBillDiscountSettings.php`. Receipt and report behavior spans `app/Views/sales/` and `app/Models/Reports/`. Preserve signed allocations for returns and test taxes and payments.
+- Sale-specific item names: `app/Controllers/Sales.php` (`postEditItem`, `postChangeItemName`), `app/Libraries/Sale_lib.php` (`edit_item`), `app/Models/Sale.php`, `app/Database/Migrations/20261127000000_AddSaleItemName.php`, and sales receipt views. Inventory item identity remains separate.
+- Item edits and duplicates: `app/Controllers/Items.php` (`postSave`), `app/Models/Item.php` (`save_value` and `allow_duplicate_barcodes` handling). Confirm exact duplicate behavior in the target branch before making assumptions.
+- Barcode lookup/selection: `app/Controllers/Sales.php` (`getItemSearch`), `app/Libraries/Sale_lib.php` (`add_item`, `get_item_id`), `app/Models/Item.php`, `app/Views/sales/register.php`; barcode generation is in `app/Controllers/Items.php` (`getGenerateBarcodes`) and `app/Libraries/Barcode_lib.php`. Inspect actual lookup behavior before altering it.
+- Regression entry points include `tests/Controllers/SalesControllerTest.php`, `tests/Libraries/BillDiscountAllocationTest.php`, and `tests/Models/SaleTest.php` on the customization branch. Check relevant tests and migrations on the branch under development.
+
+The later `feature/ai-application-help` branch also contains the following features. These paths are not necessarily present in the earlier custom branch or in `origin/master`:
+
+- Promotions: `app/Controllers/Promotions.php` (`postCreate`, `postDeactivate`), `app/Models/Promotion.php` (`createWithTargets`, `findPercent`), `app/Libraries/PromotionDiscount.php` (`choose`), `app/Libraries/Sale_lib.php` (`applyPromotionToItem`), `app/Views/promotions/`, and `app/Database/Migrations/20261206000000_CreatePromotions.php`. Review migration and discount interactions before a release.
+- AI application help: `app/Controllers/Ai_chat.php` (`postSend`), `app/Libraries/ApplicationHelp.php` (`navigation`, `search`), `app/Libraries/GeminiChat.php` (`send`), `app/Views/ai_chat/`, and `app/Config/Routes.php`. The external service uses the `gemini.apiKey` configuration key; never expose its value. Relevant tests include `tests/Libraries/ApplicationHelpTest.php` and `tests/Libraries/GeminiChatTest.php` on that branch.
