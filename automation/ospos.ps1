@@ -103,7 +103,7 @@ try {
             $storeBackup = $Command -in @('backup', 'verify') -and $Target -eq 'nandana-stores'
             if ($Command -ne 'preflight' -and $Target -ne 'test' -and !$storeBackup) { throw 'This target has no verified backup configuration.' }
             $serverFile = if ($storeBackup) { 'backup-store.sh' } else { 'server.sh' }
-            $remoteCommand = "tr -d '\r' | bash -s -- $Command"
+            $remoteCommand = if ($storeBackup) { "tr -d '\r' | bash /dev/stdin $Command" } else { "tr -d '\r' | bash -s -- $Command" }
             if ($Command -ne 'preflight') { $remoteCommand += " $Target" }
             if ($Command -in @('verify', 'rehearse')) {
                 $pathPattern = if ($storeBackup) { '^/home/ubuntu/ospos-toolkit-backups/nandana-stores-[A-Za-z0-9-]+$' } else { '^/home/ubuntu/ospos-toolkit-backups/test-[A-Za-z0-9-]+$' }
