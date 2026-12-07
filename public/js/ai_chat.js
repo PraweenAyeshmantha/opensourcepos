@@ -15,6 +15,7 @@
     const history = window.createAiChatHistory(storage, storageKey);
     let busy = false;
     let expiryTimer;
+    let controller;
     const setOpen = (open) => {
         popover.hidden = !open;
         launcher.setAttribute('aria-expanded', String(open));
@@ -47,19 +48,82 @@
     };
     const render = () => {
         const entries = history.read();
+        const conversations = history.list();
         chats.forEach((chat) => {
+            const selector = chat.querySelector('[data-ai-history]');
+            const empty = document.createElement('option');
+            empty.value = '';
+            empty.textContent = chat.querySelector('[data-ai-new]').textContent;
+            selector.replaceChildren(empty);
+            conversations.forEach((conversation) => {
+                const option = document.createElement('option');
+                option.value = conversation.id;
+                option.textContent = conversation.title.slice(0, 60) + ' · ' + new Date(conversation.time).toLocaleString() + ' → ' + new Date(conversation.lastTime + 24 * 60 * 60 * 1000).toLocaleString();
+                selector.appendChild(option);
+            });
+            selector.value = history.active() ?? '';
             const output = chat.querySelector('[data-ai-messages]');
             const welcome = chat.querySelector('[data-ai-welcome]');
+            chat.querySelector('[data-ai-notice]').hidden = entries.length > 0;
+            chat.querySelector('[data-ai-prompts]').hidden = entries.length > 0;
+            chat.querySelector('[data-ai-rename]').disabled = !history.active();
             output.replaceChildren(welcome);
             entries.forEach((entry) => {
                 append(output, 'user', entry.user);
                 append(output, 'assistant', entry.reply, true);
+                if (Array.isArray(entry.navigation)) entry.navigation.forEach((hint) => { if (typeof hint === 'string') append(output, 'assistant', hint); });
+                if (Array.isArray(entry.references)) {
+                    entry.references.forEach((reference) => {
+                        try {
+                            const url = new URL(reference.url, location.href);
+                            if (url.origin !== location.origin || typeof reference.label !== 'string') return;
+                            const link = document.createElement('a');
+                            link.href = url.href;
+                            link.textContent = reference.label;
+                            link.className = 'ai-chat-reference';
+                            output.appendChild(link);
+                        } catch { /* Ignore invalid saved links. */ }
+                    });
+                }
+                if (Number.isSafeInteger(entry.requestId) && entry.requestId > 0) {
+                    const feedback = document.createElement('div');
+                    feedback.className = 'ai-chat-feedback';
+                    const status = document.createElement('span');
+                    status.setAttribute('role', 'status');
+                    [1, -1].forEach((rating) => {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.textContent = rating === 1 ? chat.dataset.helpful : chat.dataset.unhelpful;
+                        button.setAttribute('aria-pressed', String(entry.rating === rating));
+                        button.addEventListener('click', async () => {
+                            feedback.querySelectorAll('button').forEach((item) => { item.disabled = true; });
+                            try {
+                                const response = await fetch(chat.dataset.feedbackEndpoint, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': chat.querySelector('[data-ai-form] input[type=hidden]').value },
+                                    body: JSON.stringify({ requestId: entry.requestId, rating })
+                                });
+                                if (!response.ok) throw new Error();
+                                history.rate(entry.requestId, rating);
+                                feedback.querySelectorAll('button').forEach((item) => { item.setAttribute('aria-pressed', String(item === button)); });
+                                status.textContent = chat.dataset.feedbackSaved;
+                            } catch {
+                                status.textContent = chat.dataset.feedbackFailed;
+                            } finally {
+                                feedback.querySelectorAll('button').forEach((item) => { item.disabled = false; });
+                            }
+                        });
+                        feedback.appendChild(button);
+                    });
+                    feedback.appendChild(status);
+                    output.appendChild(feedback);
+                }
             });
             output.scrollTop = output.scrollHeight;
         });
         clearTimeout(expiryTimer);
-        if (entries.length) {
-            const expiry = Math.min(...entries.map((entry) => entry.time)) + 24 * 60 * 60 * 1000;
+        if (conversations.length) {
+            const expiry = Math.min(...conversations.map((conversation) => conversation.time)) + 24 * 60 * 60 * 1000;
             expiryTimer = setTimeout(render, Math.max(1, expiry - Date.now()));
         }
     };
@@ -69,6 +133,11 @@
             chat.querySelector('[data-ai-send]').disabled = value;
             chat.querySelector('[data-ai-clear]').disabled = value;
             chat.querySelector('[data-ai-input]').disabled = value;
+            chat.querySelector('[data-ai-new]').disabled = value;
+            chat.querySelector('[data-ai-history]').disabled = value;
+            chat.querySelector('[data-ai-rename]').disabled = value || !history.active();
+            chat.querySelector('[data-ai-stop]').hidden = !value;
+            chat.querySelector('[data-ai-prompts]').querySelectorAll('button').forEach((button) => { button.disabled = value; });
         });
     };
     window.addEventListener('storage', (event) => {
@@ -85,6 +154,22 @@
         const clear = chat.querySelector('[data-ai-clear]');
         const output = chat.querySelector('[data-ai-messages]');
         const error = chat.querySelector('[data-ai-error]');
+        chat.querySelector('[data-ai-rename]').addEventListener('click', () => {
+            const title = window.prompt(chat.dataset.renamePrompt);
+            if (title?.trim()) { history.rename(title); render(); }
+        });
+        chat.querySelectorAll('[data-ai-prompt]').forEach((button) => button.addEventListener('click', () => { input.value = button.textContent; input.focus(); }));
+        chat.querySelector('[data-ai-stop]').addEventListener('click', () => controller?.abort());
+        chat.querySelector('[data-ai-retry]').addEventListener('click', () => form.requestSubmit());
+        chat.querySelector('[data-ai-new]').addEventListener('click', () => {
+            history.newChat();
+            render();
+        });
+        chat.querySelector('[data-ai-history]').addEventListener('change', (event) => {
+            if (event.target.value) history.select(event.target.value);
+            else history.newChat();
+            render();
+        });
         clear.addEventListener('click', () => {
             history.clear();
             chats.forEach((item) => { item.querySelector('[data-ai-error]').textContent = ''; });
@@ -101,6 +186,7 @@
             const draft = input.value;
             const text = draft.trim();
             if (!text || busy) return;
+            if (/(?:password|passcode|api[ _-]?key|secret|cvv)\s*[:=]|(?:\d[ -]?){13,19}/i.test(text) && !window.confirm(chat.dataset.sensitive)) return;
             const entries = history.read();
             const context = [];
             for (const entry of entries.slice(-5).reverse()) {
@@ -109,6 +195,11 @@
             }
             const messages = context.concat([{ role: 'user', text }]);
             setBusy(true);
+            chat.querySelector('[data-ai-retry]').hidden = true;
+            controller = new AbortController();
+            let timedOut = false;
+            const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 35000);
+            chats.forEach((item) => { item.querySelector('[data-ai-notice]').hidden = true; });
             input.value = '';
             error.textContent = '';
             append(output, 'user', text);
@@ -117,16 +208,20 @@
             try {
                 const response = await fetch(chat.dataset.endpoint, {
                     method: 'POST',
+                    signal: controller.signal,
                     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': form.querySelector('input[type=hidden]').value },
                     body: JSON.stringify({ messages })
                 });
                 const result = await response.json();
                 if (!response.ok || typeof result.reply !== 'string') throw new Error(result.message || chat.dataset.unavailable);
-                history.add(text, result.reply);
+                history.add(text, result.reply, result.navigation, result.requestId, result.references);
             } catch (failure) {
                 input.value = draft;
-                error.textContent = failure.message || chat.dataset.unavailable;
+                error.textContent = failure.name === 'AbortError' ? (timedOut ? chat.dataset.timeout : chat.dataset.cancelled) : (failure.message || chat.dataset.unavailable);
+                chat.querySelector('[data-ai-retry]').hidden = false;
             } finally {
+                clearTimeout(timeout);
+                controller = null;
                 setBusy(false);
                 render();
                 input.focus();

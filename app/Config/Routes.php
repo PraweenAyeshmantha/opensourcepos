@@ -12,6 +12,8 @@ $routes->post('migrate', 'Login::migrate');
 
 $routes->get('ai_chat', 'Ai_chat::getIndex');
 $routes->post('ai_chat/send', 'Ai_chat::postSend');
+$routes->post('ai_chat/feedback', 'Ai_chat::postFeedback');
+$routes->get('ai_chat/usage', 'Ai_chat::getUsage');
 
 $routes->add('no_access/index/(:segment)', 'No_access::index/$1');
 $routes->add('no_access/index/(:segment)/(:segment)', 'No_access::index/$1/$2');

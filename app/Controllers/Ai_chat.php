@@ -2,11 +2,14 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AiChatUsage;
 use App\Libraries\ApplicationHelp;
 use App\Libraries\GeminiChat;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Database;
 use Config\Services;
 use RuntimeException;
+use Throwable;
 
 class Ai_chat extends Secure_Controller
 {
@@ -18,7 +21,40 @@ class Ai_chat extends Secure_Controller
 
     public function getIndex(): string
     {
-        return view('ai_chat/index');
+        $personId = (int) $this->employee->get_logged_in_employee_info()->person_id;
+        return view('ai_chat/index', ['isAiAdmin' => $this->employee->isAdmin($personId)]);
+    }
+
+    public function getUsage(): string|ResponseInterface
+    {
+        $personId = (int) $this->employee->get_logged_in_employee_info()->person_id;
+        if (! $this->employee->isAdmin($personId)) {
+            return $this->response->setStatusCode(403)->setBody(lang('Ai.no_access'));
+        }
+        $db = Database::connect();
+        $rows = $db->table('ai_chat_requests')
+            ->select('DATE(created_at) AS usage_date, COUNT(*) AS requests, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, COUNT(input_tokens) AS measured, SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END) AS helpful, SUM(CASE WHEN rating = -1 THEN 1 ELSE 0 END) AS unhelpful', false)
+            ->groupBy('DATE(created_at)', false)->orderBy('usage_date', 'DESC')->limit(30)->get()->getResultArray();
+        return view('ai_chat/usage', ['rows' => $rows]);
+    }
+
+    public function postFeedback(): ResponseInterface
+    {
+        $data = $this->request->getJSON(true);
+        $requestId = $data['requestId'] ?? null;
+        $rating = $data['rating'] ?? null;
+        if (! is_int($requestId) || $requestId < 1 || ! in_array($rating, [-1, 1], true)) {
+            return $this->response->setStatusCode(400)->setJSON(['message' => lang('Ai.invalid_message')]);
+        }
+        $personId = (int) $this->employee->get_logged_in_employee_info()->person_id;
+        if (! Services::throttler()->check('ai-feedback-' . $personId, 30, 60)) {
+            return $this->response->setStatusCode(429)->setJSON(['message' => lang('Ai.quota')]);
+        }
+        $usage = new AiChatUsage(Database::connect());
+        if (! $usage->rate($requestId, $personId, $rating)) {
+            return $this->response->setStatusCode(404)->setJSON(['message' => lang('Ai.unavailable')]);
+        }
+        return $this->response->setJSON(['ok' => true]);
     }
 
     public function postSend(): ResponseInterface
@@ -48,19 +84,37 @@ class Ai_chat extends Secure_Controller
         }
 
         $question = $messages[count($messages) - 1]['text'];
-        if (count($messages) >= 3 && str_word_count($question) < 5) {
+        if (count($messages) >= 3 && preg_match('/\b(it|that|this|they|them|those|these|there)\b/i', $question)) {
             $question = $messages[count($messages) - 3]['text'] . ' ' . $question;
         }
         $modules           = $this->getMenuLocations($personId);
         $reportPermissions = $this->getReportPermissions($personId, $modules);
         $help              = new ApplicationHelp();
+        if (! $help->isInScope($question)) {
+            return $this->response->setJSON(['reply' => lang('Ai.out_of_scope')]);
+        }
         if ($help->isRestricted($question, $modules, $reportPermissions)) {
             return $this->response->setJSON(['reply' => lang('Ai.no_access')]);
+        }
+        $sources = $help->search($question, $modules);
+        $navigation = $help->navigation($question, $modules);
+        if ($sources === [] && $navigation === []) {
+            return $this->response->setJSON(['reply' => lang('Ai.no_sources')]);
+        }
+        $usage = new AiChatUsage(Database::connect());
+        try {
+            $requestId = $usage->reserve($personId, max(1, (int) env('aiChat.dailyUserLimit', 100)), max(1, (int) env('aiChat.dailyStoreLimit', 1000)));
+        } catch (Throwable $exception) {
+            log_message('error', 'AI usage reservation failed: {message}', ['message' => $exception->getMessage()]);
+            return $this->response->setStatusCode(503)->setJSON(['message' => lang('Ai.unavailable')]);
+        }
+        if ($requestId === null) {
+            return $this->response->setStatusCode(429)->setJSON(['message' => lang('Ai.daily_limit')]);
         }
         $client = new GeminiChat(Services::curlrequest(), (string) env('gemini.apiKey', ''), (string) env('gemini.model', 'gemini-3.1-flash-lite'));
 
         try {
-            $reply = $client->send($contents, $help->search($question, $modules), $help->navigation($question, $modules), $help->access($question, $modules, $reportPermissions));
+            $reply = $client->send($contents, $sources, $navigation, $help->access($question, $modules, $reportPermissions));
         } catch (RuntimeException $exception) {
             $key = match ($exception->getMessage()) {
                 'configuration'  => 'configuration',
@@ -72,7 +126,19 @@ class Ai_chat extends Secure_Controller
             return $this->response->setStatusCode($key === 'quota' ? 429 : 503)->setJSON(['message' => lang('Ai.' . $key)]);
         }
 
-        return $this->response->setJSON(['reply' => $reply]);
+        try {
+            [$inputTokens, $outputTokens] = $client->usage();
+            $usage->recordTokens($requestId, $inputTokens, $outputTokens);
+        } catch (Throwable $exception) {
+            log_message('error', 'AI usage recording failed: {message}', ['message' => $exception->getMessage()]);
+        }
+
+        $references = [];
+        foreach ($help->relevantModules($question, $modules) as $module) {
+            $route = $module === 'config' ? 'configs' : $module;
+            $references[] = ['label' => lang('Module.' . $module), 'url' => site_url($route)];
+        }
+        return $this->response->setJSON(['reply' => $reply, 'navigation' => $navigation, 'references' => $references, 'requestId' => $requestId]);
     }
 
     /**

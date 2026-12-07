@@ -53,3 +53,46 @@ test('keeps the current conversation in memory when storage is unavailable', () 
     history.add('Hello', 'Hi');
     assert.equal(history.read()[0].reply, 'Hi');
 });
+
+test('preserves separate chats, migrates old history, and expires each exchange', () => {
+    const store = storage();
+    let now = day;
+    store.setItem('user', JSON.stringify([{ time: now, user: 'Legacy', reply: 'Answer' }]));
+    const history = createHistory(store, 'user', () => now);
+    assert.equal(history.read()[0].user, 'Legacy');
+    const legacyId = history.active();
+    history.newChat();
+    assert.equal(history.read().length, 0);
+    now += 1000;
+    history.add('Second', 'Reply');
+    const secondId = history.active();
+    assert.equal(history.list().length, 2);
+    history.select(legacyId);
+    assert.equal(history.read()[0].user, 'Legacy');
+    now = day * 2;
+    assert.equal(history.list().length, 1);
+    history.select(secondId);
+    assert.equal(history.read()[0].user, 'Second');
+    history.clear();
+    assert.equal(history.list().length, 0);
+});
+
+test('renames a conversation and retains navigation hints', () => {
+    const store = storage();
+    const history = createHistory(store, 'user', () => day);
+    history.add('Receipt question', 'Answer', ['Open Sales.']);
+    history.rename('Receipts');
+    const restored = createHistory(store, 'user', () => day);
+    assert.equal(restored.list()[0].title, 'Receipts');
+    assert.equal(restored.read()[0].navigation[0], 'Open Sales.');
+});
+
+test('stores request feedback and related screen references', () => {
+    const store = storage();
+    const history = createHistory(store, 'user', () => day);
+    history.add('How?', 'Answer', [], 42, [{ label: 'Sales', url: '/sales' }]);
+    history.rate(42, -1);
+    const entry = createHistory(store, 'user', () => day).read()[0];
+    assert.equal(entry.rating, -1);
+    assert.equal(entry.references[0].url, '/sales');
+});

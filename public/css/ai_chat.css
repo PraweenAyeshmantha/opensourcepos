@@ -42,3 +42,11 @@
 .ai-chat-message-assistant pre code { overflow-wrap: normal; }
 .ai-chat-message-assistant blockquote { margin: .5em 0; padding: 0 0 0 10px; border-left: 3px solid #9ab9c3; font-size: inherit; }
 @media print { .ai-chat-widget { display: none !important; } }
+
+.ai-chat-history { display: flex; gap: 8px; padding: 10px 20px 0; }
+.ai-chat-history select { flex: 1; min-width: 0; }
+
+.ai-chat-prompts { padding: 0 20px 8px; }
+.ai-chat-prompts[hidden], .ai-chat-actions [hidden] { display: none; }
+.ai-chat-feedback { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.ai-chat-reference { font-size: 12px; }

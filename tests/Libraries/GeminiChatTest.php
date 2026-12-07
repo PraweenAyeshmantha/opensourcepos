@@ -10,6 +10,18 @@ use RuntimeException;
 
 class GeminiChatTest extends CIUnitTestCase
 {
+    public function testUsage_AcceptsProviderTokenCounts(): void
+    {
+        $response = $this->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn('{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}],"usageMetadata":{"promptTokenCount":20,"totalTokenCount":35}}');
+        $client = $this->createMock(CURLRequest::class);
+        $client->method('post')->willReturn($response);
+        $chat = new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite');
+        $chat->send([]);
+        $this->assertSame([20, 15], $chat->usage());
+    }
+
     public function testSend_AcceptsValidResponse(): void
     {
         $response = $this->createMock(ResponseInterface::class);

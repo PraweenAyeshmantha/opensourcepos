@@ -29,6 +29,18 @@ class ApplicationHelpTest extends CIUnitTestCase
         service('language')->setLocale('en');
     }
 
+    public function testIsInScope_AcceptsApplicationFeatures(): void
+    {
+        $help = new ApplicationHelp();
+        $this->assertTrue($help->isInScope('How do I print a receipt?'));
+        $this->assertTrue($help->isInScope('How do I use this application?'));
+    }
+
+    public function testIsInScope_RejectsUnrelatedQuestions(): void
+    {
+        $this->assertFalse((new ApplicationHelp())->isInScope('Write a poem about the moon.'));
+        $this->assertFalse((new ApplicationHelp())->isInScope('Write a poem about sales.'));
+    }
     public function testSearch_AcceptsOnScreenLabelsInExcerpts(): void
     {
         $sources = (new ApplicationHelp())->search(self::EMPLOYEE_QUESTION, self::ALL_MODULES);

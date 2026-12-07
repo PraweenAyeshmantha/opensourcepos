@@ -122,11 +122,35 @@ class ApplicationHelp
         $this->translate = $translate ?? static fn (string $key): string => lang($key);
     }
 
+    public function isInScope(string $question): bool
+    {
+        if (preg_match('/\b(?:write|compose|tell|generate)\s+(?:me\s+)?(?:a\s+)?(?:poem|joke|story|song|essay)\b/i', $question)) {
+            return false;
+        }
+
+        if (preg_match('/\b(ospos|point of sale|pos system|this (?:application|app|system|software))\b/i', $question)) {
+            return true;
+        }
+
+        foreach (self::GROUPS as $group) {
+            if (preg_match($group['pattern'], $question)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @param array<string, string> $modules Menu group ('home', 'office' or 'both') keyed by each module the employee can open
      *
      * @return list<string>
      */
+    public function relevantModules(string $question, array $modules): array
+    {
+        return array_values(array_unique(array_column($this->matchGroups($question, $modules), 'permission')));
+    }
+
     public function navigation(string $question, array $modules): array
     {
         $hints = [];
