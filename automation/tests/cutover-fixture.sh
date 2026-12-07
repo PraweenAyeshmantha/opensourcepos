@@ -14,8 +14,8 @@ compose_file="$compose_dir/docker-compose.yml"
 log="$fixture/test.log"
 cleanup() {
   local result=$?
-  if [[ -f "$compose_file" ]]; then docker compose -p "$project" -f "$compose_file" down --volumes --remove-orphans >> "$log" 2>&1 || result=1; fi
   if [[ -n "${test_app:-}" ]]; then docker rm -fv "$test_app" >> "$log" 2>&1 || true; fi
+  if [[ -f "$compose_file" ]]; then docker compose -p "$project" -f "$compose_file" down --volumes --remove-orphans >> "$log" 2>&1 || result=1; fi
   if [[ "${rollback_id:-}" =~ ^[a-f0-9]{32}$ ]]; then docker image rm "ospos-toolkit:candidate-$rollback_id" >> "$log" 2>&1 || true; fi
   docker image rm "$tag" "$base_tag" >> "$log" 2>&1 || true
   if [[ "$fixture" == "$real_home"/ospos-toolkit-fixture-* && -d "$fixture" && ! -L "$fixture" ]]; then
@@ -31,7 +31,7 @@ trap 'exit 1' HUP INT TERM
 snapshot=${1:-}
 helpers=${2:-}
 mode=${3:-success}
-[[ "$mode" =~ ^(success|before-backup|after-compose|failed-smoke|rollback|rollback-schema|store-backup|store-smoke|store-plan|store-promote|store-promote-rollback|store-promote-before|store-promote-after|store-promote-smoke|store-promote-schema|store-promote-schema-race)$ ]] || { echo 'Invalid fixture mode.' >&2; exit 2; }
+[[ "$mode" =~ ^(success|before-backup|after-compose|failed-smoke|rollback|rollback-schema|store-backup|store-smoke|store-plan|store-promote|store-promote-different-base|store-promote-rollback|store-promote-before|store-promote-after|store-promote-smoke|store-promote-schema|store-promote-schema-race)$ ]] || { echo 'Invalid fixture mode.' >&2; exit 2; }
 [[ "$snapshot" == "$real_home"/ospos-toolkit-backups/test-* && -d "$snapshot" && ! -L "$snapshot" && ! -e "$snapshot/INCOMPLETE" ]] || { echo 'Invalid test snapshot.' >&2; exit 1; }
 [[ "$helpers" == "$real_home"/ospos-toolkit-incoming/* && -d "$helpers" && ! -L "$helpers" ]] || { echo 'Invalid helper directory.' >&2; exit 1; }
 (cd "$snapshot" && sha256sum -c --quiet SHA256SUMS)
@@ -98,7 +98,12 @@ for forbidden in ('stable-test-ospos','nandana-ospos','nandana-db','nandana-stor
     if forbidden in s: raise SystemExit('Unsafe store smoke fixture transformation: '+forbidden)
 pathlib.Path(out).write_text(s,encoding='utf-8')
 PY
-    HOME="$fixture" bash "$fixture/store-smoke.sh" nandana-stores "$id" "$backup" >> "$log" 2>&1 || { echo 'Store smoke fixture failed.' >&2; exit 1; }
+    if [[ "$mode" == store-promote-different-base ]]; then
+      sed -i "s/^base_image=.*/base_image=$image/" "$fixture/ospos-toolkit-releases/$id.record"
+      printf 'validation_profile=full\n' >> "$fixture/ospos-toolkit-releases/$id.record"
+      if HOME="$fixture" bash "$fixture/store-smoke.sh" nandana-stores "$id" "$backup" >> "$log" 2>&1; then echo 'Different base without acknowledgement was accepted.' >&2; exit 1; fi
+    fi
+    HOME="$fixture" bash "$fixture/store-smoke.sh" nandana-stores "$id" "$backup" acknowledged >> "$log" 2>&1 || { echo 'Store smoke fixture failed.' >&2; exit 1; }
     grep -Fx "store_smoke_image=$image" "$fixture/ospos-toolkit-releases/$id.record" >/dev/null
     if [[ "$mode" == store-plan ]]; then
       python3 - "$helpers/promotion-plan.sh" "$fixture/store-plan.sh" "$test_app" "$app" "$db" "$project" "$compose_dir" "$fixture" <<'PY'
@@ -118,7 +123,7 @@ PY
       exit 0
     fi
     if [[ "$mode" == store-promote* ]]; then
-      printf 'base_commit=%040d\nsource_commit=%040d\nsmoke_image=%s\nvalidation_base=%040d\nvalidation_commit=%040d\nvalidation_profile=quick\n' 1 2 "$image" 1 2 >> "$fixture/ospos-toolkit-releases/$id.record"
+      printf 'base_commit=%040d\nsource_commit=%040d\nsmoke_image=%s\nvalidation_base=%040d\nvalidation_commit=%040d\nvalidation_profile=full\n' 1 2 "$image" 1 2 >> "$fixture/ospos-toolkit-releases/$id.record"
       fixture_helpers="$fixture/ospos-toolkit-incoming/$id"
       cp "$fixture/store-backup.sh" "$fixture_helpers/backup-store.sh"
       python3 - "$helpers/promote.sh" "$fixture/store-promote.sh" "$test_app" "$app" "$db" "$project" "$compose_dir" "$fixture" "$port" "$mode" <<'PY'
@@ -148,7 +153,9 @@ pathlib.Path(out).write_text(s,encoding='utf-8')
 PY
       current_container=$(docker inspect -f '{{.Id}}' "$app")
       current_hash=$(sha256sum "$compose_file" | awk '{print $1}')
-      printf 'image=%s\nbase_image=%s\ncontainer=%s\ncompose_sha256=%s\n' "$image" "$base" "$current_container" "$current_hash" > "$fixture/ospos-toolkit-releases/$id-nandana-stores.plan"
+      test_base=$base
+      if [[ "$mode" == store-promote-different-base ]]; then test_base=$image; fi
+      printf 'image=%s\nbase_image=%s\nstore_base=%s\ncontainer=%s\ncompose_sha256=%s\n' "$image" "$test_base" "$base" "$current_container" "$current_hash" > "$fixture/ospos-toolkit-releases/$id-nandana-stores.plan"
       if [[ "$mode" == store-promote-rollback ]]; then
         docker exec "$db" sh -c 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; mariadb -uroot "$MARIADB_DATABASE" -e "INSERT INTO ospos_toolkit_probe VALUES (1)"' >> "$log" 2>&1
         printf 'rollback_of=%s\n' "$(printf '%032d' 9)" >> "$fixture/ospos-toolkit-releases/$id.record"
@@ -157,11 +164,11 @@ PY
       printf '%s\n' "$script_hash" > "$fixture/ospos-toolkit-releases/.store-cutover-enabled"
       if HOME="$fixture" bash "$fixture/store-promote.sh" nandana-stores "$id" "$fixture_helpers" "$script_hash" not-approved >> "$log" 2>&1; then echo 'Promotion without explicit approval was accepted.' >&2; exit 1; fi
       [[ $(docker inspect -f '{{.Id}} {{.State.Running}}' "$app") == "$current_container true" ]] || { echo 'Unapproved promotion changed the store fixture.' >&2; exit 1; }
-      if [[ "$mode" == store-promote-rollback ]]; then
+      if [[ "$mode" == store-promote-rollback || "$mode" == store-promote-different-base ]]; then
         if HOME="$fixture" bash "$fixture/store-promote.sh" nandana-stores "$id" "$fixture_helpers" "$script_hash" approved not-acknowledged >> "$log" 2>&1; then echo 'Store rollback without compatibility acknowledgement was accepted.' >&2; exit 1; fi
         [[ $(docker inspect -f '{{.Id}} {{.State.Running}}' "$app") == "$current_container true" ]] || { echo 'Unacknowledged rollback changed the store fixture.' >&2; exit 1; }
       fi
-      if [[ "$mode" != store-promote && "$mode" != store-promote-rollback ]]; then
+      if [[ "$mode" != store-promote && "$mode" != store-promote-rollback && "$mode" != store-promote-different-base ]]; then
         if HOME="$fixture" bash "$fixture/store-promote.sh" nandana-stores "$id" "$fixture_helpers" "$script_hash" approved >> "$log" 2>&1; then echo 'Injected store promotion failure unexpectedly succeeded.' >&2; exit 1; fi
         if [[ "$mode" == store-promote-before || "$mode" == store-promote-schema || "$mode" == store-promote-schema-race ]]; then
           [[ $(docker inspect -f '{{.Id}} {{.State.Running}} {{.Image}}' "$app") == "$current_container true $base" ]] || { echo 'Store fixture did not remain safely running.' >&2; exit 1; }
