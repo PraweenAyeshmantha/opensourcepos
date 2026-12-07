@@ -46,6 +46,20 @@
         output.appendChild(line);
         return line;
     };
+    const thumb = '<path d="M7 10v11H3V10zM7 10l4-8a3 3 0 0 1 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.6 21H7"/>';
+    const icons = {
+        up: thumb,
+        down: '<g transform="rotate(180 12 12)">' + thumb + '</g>',
+        copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'
+    };
+    const iconButton = (paths, label) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24">' + paths + '</svg>';
+        return button;
+    };
     const render = () => {
         const entries = history.read();
         const conversations = history.list();
@@ -53,7 +67,7 @@
             const selector = chat.querySelector('[data-ai-history]');
             const empty = document.createElement('option');
             empty.value = '';
-            empty.textContent = chat.querySelector('[data-ai-new]').textContent;
+            empty.textContent = chat.querySelector('[data-ai-new-label]').textContent;
             selector.replaceChildren(empty);
             conversations.forEach((conversation) => {
                 const option = document.createElement('option');
@@ -85,18 +99,19 @@
                         } catch { /* Ignore invalid saved links. */ }
                     });
                 }
+                const feedback = document.createElement('div');
+                feedback.className = 'ai-chat-feedback';
+                const status = document.createElement('span');
+                status.setAttribute('role', 'status');
+                const ratingButtons = [];
                 if (Number.isSafeInteger(entry.requestId) && entry.requestId > 0) {
-                    const feedback = document.createElement('div');
-                    feedback.className = 'ai-chat-feedback';
-                    const status = document.createElement('span');
-                    status.setAttribute('role', 'status');
                     [1, -1].forEach((rating) => {
-                        const button = document.createElement('button');
-                        button.type = 'button';
-                        button.textContent = rating === 1 ? chat.dataset.helpful : chat.dataset.unhelpful;
+                        const label = rating === 1 ? chat.dataset.helpful : chat.dataset.unhelpful;
+                        const button = iconButton(rating === 1 ? icons.up : icons.down, label);
                         button.setAttribute('aria-pressed', String(entry.rating === rating));
+                        ratingButtons.push(button);
                         button.addEventListener('click', async () => {
-                            feedback.querySelectorAll('button').forEach((item) => { item.disabled = true; });
+                            ratingButtons.forEach((item) => { item.disabled = true; });
                             try {
                                 const response = await fetch(chat.dataset.feedbackEndpoint, {
                                     method: 'POST',
@@ -105,16 +120,30 @@
                                 });
                                 if (!response.ok) throw new Error();
                                 history.rate(entry.requestId, rating);
-                                feedback.querySelectorAll('button').forEach((item) => { item.setAttribute('aria-pressed', String(item === button)); });
+                                ratingButtons.forEach((item) => { item.setAttribute('aria-pressed', String(item === button)); });
                                 status.textContent = chat.dataset.feedbackSaved;
                             } catch {
                                 status.textContent = chat.dataset.feedbackFailed;
                             } finally {
-                                feedback.querySelectorAll('button').forEach((item) => { item.disabled = false; });
+                                ratingButtons.forEach((item) => { item.disabled = false; });
                             }
                         });
                         feedback.appendChild(button);
                     });
+                }
+                if (navigator.clipboard) {
+                    const copy = iconButton(icons.copy, chat.dataset.copy);
+                    copy.addEventListener('click', async () => {
+                        try {
+                            await navigator.clipboard.writeText(entry.reply);
+                            status.textContent = chat.dataset.copied;
+                        } catch {
+                            status.textContent = '';
+                        }
+                    });
+                    feedback.appendChild(copy);
+                }
+                if (feedback.childElementCount) {
                     feedback.appendChild(status);
                     output.appendChild(feedback);
                 }
@@ -203,7 +232,7 @@
             input.value = '';
             error.textContent = '';
             append(output, 'user', text);
-            append(output, 'assistant', chat.dataset.thinking);
+            append(output, 'assistant', chat.dataset.thinking).classList.add('ai-chat-message-pending');
             output.scrollTop = output.scrollHeight;
             try {
                 const response = await fetch(chat.dataset.endpoint, {

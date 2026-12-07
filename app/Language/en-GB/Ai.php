@@ -5,6 +5,8 @@ return [
     'cancelled' => 'Request stopped.',
     'clear' => 'Clear conversation',
     'configuration' => 'Gemini is not configured. Ask an administrator to configure the API key and model.',
+    'copied' => 'Copied.',
+    'copy' => 'Copy answer',
     'daily_limit' => 'The daily chat limit has been reached. Please try again tomorrow.',
     'empty_response' => 'The assistant could not provide a response. Try a different message.',
     'feedback_failed' => 'Could not save feedback.',

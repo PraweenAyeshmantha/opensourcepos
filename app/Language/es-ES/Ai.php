@@ -5,6 +5,8 @@ return [
     'cancelled' => '',
     'clear' => '',
     'configuration' => '',
+    'copied' => '',
+    'copy' => '',
     'daily_limit' => '',
     'empty_response' => '',
     'feedback_failed' => '',
