@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0, Mandatory = $true)]
-    [ValidateSet('status', 'metrics', 'prepare', 'prepare-rollback', 'promotion-check', 'promotion-plan', 'validate', 'health', 'compare', 'build', 'smoke', 'plan', 'preflight', 'backup', 'verify', 'rehearse', 'release', 'promote', 'rollback')]
+    [ValidateSet('status', 'metrics', 'prepare', 'prepare-rollback', 'promotion-check', 'promotion-plan', 'validate', 'health', 'compare', 'build', 'build-migration', 'smoke', 'plan', 'migration-plan', 'migration-cutover', 'enable-migration', 'preflight', 'backup', 'verify', 'rehearse', 'rehearse-migration', 'release', 'promote', 'rollback')]
     [string]$Command,
     [ValidateSet('quick', 'standard', 'full')]
     [string]$Profile = 'standard',
@@ -9,6 +9,7 @@ param(
     [switch]$DockerTests,
     [switch]$SingleProcess,
     [switch]$AcknowledgeCompatibility,
+    [switch]$AcknowledgeMigration,
     [switch]$ApproveProduction,
     [string]$RuntimeImage = 'ospos-separate-lines-test-runtime-gd:latest',
     [string]$DatabaseImage = 'mariadb:11.8',
@@ -179,6 +180,32 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Isolated smoke failed (exit $LASTEXITCODE); see $log" }
             Get-Content $log
         }
+        'enable-migration' {
+            if (!$BackupPath) { throw 'Supply a verified test snapshot with -BackupPath.' }
+            & (Join-Path $PSScriptRoot 'enable-migration.ps1') -TestSnapshot $BackupPath -SshSession $SshSession
+            if ($LASTEXITCODE -ne 0) { throw 'Migration bundle rehearsal failed; inspect the fixture log.' }
+        }
+        'migration-cutover' {
+            if ($Target -notin @('test', 'nandana-stores') -or !$ReleaseId -or !$AcknowledgeMigration) { throw 'Supply the target, release ID and explicit migration acknowledgement.' }
+            if ($Target -eq 'nandana-stores' -and !$ApproveProduction) { throw 'Nandana migration requires explicit production approval.' }
+            & (Join-Path $PSScriptRoot 'migration-cutover.ps1') -Target $Target -ReleaseId $ReleaseId -SshSession $SshSession -AcknowledgeMigration -AcknowledgeCompatibility:$AcknowledgeCompatibility -ApproveProduction:$ApproveProduction
+            if ($LASTEXITCODE -ne 0) { throw 'Migration cutover failed; inspect the private log and recovery instructions.' }
+        }
+        'migration-plan' {
+            if ($Target -notin @('test', 'nandana-stores') -or !$ReleaseId) { throw 'Supply the target and release ID.' }
+            & (Join-Path $PSScriptRoot 'migration-plan.ps1') -Target $Target -ReleaseId $ReleaseId -SshSession $SshSession
+            if ($LASTEXITCODE -ne 0) { throw 'Migration plan failed; inspect the plan log.' }
+        }
+        'rehearse-migration' {
+            if ($Target -notin @('test', 'nandana-stores') -or !$ReleaseId -or !$BackupPath) { throw 'Supply the target, release ID and snapshot path.' }
+            & (Join-Path $PSScriptRoot 'rehearse-migration.ps1') -Target $Target -ReleaseId $ReleaseId -BackupPath $BackupPath -SshSession $SshSession -AcknowledgeCompatibility:$AcknowledgeCompatibility
+            if ($LASTEXITCODE -ne 0) { throw 'Migration rehearsal failed; inspect the rehearsal log.' }
+        }
+        'build-migration' {
+            if ($Target -ne 'test' -or !$BaseRef -or !$SourceRef) { throw 'Supply -Target test, -BaseRef and -SourceRef.' }
+            & (Join-Path $PSScriptRoot 'build-migration.ps1') -BaseRef $BaseRef -SourceRef $SourceRef -SshSession $SshSession
+            if ($LASTEXITCODE -ne 0) { throw 'Migration candidate build failed; inspect the build log.' }
+        }
         'build' {
             if ($Target -ne 'test') { throw 'Only the test target is supported.' }
             if (!$BaseRef -or !$SourceRef) { throw 'Supply -BaseRef and -SourceRef.' }
@@ -232,6 +259,15 @@ try {
                     if ($DockerTests) { Invoke-Logged 'docker' @('run', '--rm', '--network', 'none', '-v', "${root}:/app:ro", '-w', '/app', $RuntimeImage, 'php', '-l', $file) }
                     else { Invoke-Logged 'php' @('-l', $file) }
                 }
+            }
+            $changedJavaScript = @(& git diff --name-only --diff-filter=ACMR $Base -- 'public/js/*.js')
+            if ($LASTEXITCODE -ne 0) { throw 'Could not enumerate changed JavaScript files.' }
+            foreach ($file in $changedJavaScript) {
+                if (Test-Path -LiteralPath $file -PathType Leaf) { Invoke-Logged 'node' @('--check', $file) }
+            }
+            if ($changedJavaScript.Count -gt 0 -and (Test-Path -LiteralPath 'tests/JavaScript' -PathType Container)) {
+                $jsTests = @(Get-ChildItem -Path 'tests/JavaScript' -Recurse -File | Where-Object { $_.Name -match '\.test\.(cjs|js|mjs)$' } | ForEach-Object { [IO.Path]::GetRelativePath($root, $_.FullName) })
+                if ($jsTests.Count -gt 0) { Invoke-Logged 'node' (@('--test') + $jsTests) }
             }
             if ($DockerTests) {
                 & (Join-Path $PSScriptRoot 'test-docker.ps1') -Profile $Profile -TestFile $TestFile -RuntimeImage $RuntimeImage -DatabaseImage $DatabaseImage -SingleProcess:$SingleProcess

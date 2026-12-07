@@ -39,6 +39,7 @@ case "$command" in
     exec 9>"$backup_root/.lock"
     flock -n 9 || fail 'Another toolkit operation holds the lock.'
     if grep -q '^status=validation-only-retired$' "$record"; then fail 'Release is retired.'; fi
+    if grep -q '^migration_required=true$' "$record"; then fail 'Migration candidates require the migration-capable promotion workflow.'; fi
     rollback_of=$(awk -F= '$1 == "rollback_of" {print $2}' "$record")
     if [[ -n "$rollback_of" ]]; then
       [[ "$rollback_of" =~ ^[a-f0-9]{32}$ && "${7:-}" == acknowledged ]] || fail 'Promoting a rollback candidate requires explicit data compatibility acknowledgement.'

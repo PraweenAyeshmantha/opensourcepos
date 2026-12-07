@@ -82,6 +82,23 @@ class ReleaseManifestTest(unittest.TestCase):
         with self.assertRaises(module.ManifestError):
             module.verify_archive(manifest, archive)
 
+    def test_validate_manifest_rejects_unsafe_and_duplicate_paths(self):
+        self.write('public/js/example.js', 'const ready = true;\n')
+        manifest = module.create_manifest(str(self.repo), self.base, self.commit())
+        duplicate = dict(manifest, changes=manifest['changes'] * 2)
+        with self.assertRaises(module.ManifestError):
+            module.validate_manifest(duplicate)
+        entry = dict(manifest['changes'][0], path='public/js/../escape.js')
+        with self.assertRaises(module.ManifestError):
+            module.validate_manifest(dict(manifest, changes=[entry]))
+
+    def test_validate_manifest_rejects_forged_kind(self):
+        self.write('public/js/example.js', 'const ready = true;\n')
+        manifest = module.create_manifest(str(self.repo), self.base, self.commit())
+        entry = dict(manifest['changes'][0], kind='migration')
+        with self.assertRaises(module.ManifestError):
+            module.validate_manifest(dict(manifest, changes=[entry]))
+
 
 if __name__ == '__main__':
     unittest.main()
