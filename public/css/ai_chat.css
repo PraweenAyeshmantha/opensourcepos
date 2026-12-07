@@ -57,7 +57,7 @@
 .ai-chat-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .ai-chat-prompts button { min-height: 34px; padding: 4px 14px; border: 1px solid #cfe3e0; border-radius: 17px; background: #fff; color: var(--ai-accent-dark); font-size: 13px; font-weight: 700; }
 .ai-chat-prompts button:hover { background: var(--ai-accent-soft); }
-.ai-chat-prompts[hidden], .ai-chat-action-buttons [hidden], .ai-chat-notice[hidden] { display: none; }
+.ai-chat-prompts[hidden], .ai-chat-history [hidden], .ai-chat-action-buttons [hidden], .ai-chat-notice[hidden] { display: none; }
 .ai-chat-error { margin: 0; color: #a33b3b; font-size: 13px; }
 .ai-chat-error:not(:empty) { margin-bottom: 8px; }
 .ai-chat-composer { display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 14px; border: 1px solid #cdd9df; border-radius: 14px; background: #fff; transition: border-color .15s, box-shadow .15s; }

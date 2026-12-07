@@ -65,10 +65,14 @@
         const conversations = history.list();
         chats.forEach((chat) => {
             const selector = chat.querySelector('[data-ai-history]');
-            const empty = document.createElement('option');
-            empty.value = '';
-            empty.textContent = chat.querySelector('[data-ai-new-label]').textContent;
-            selector.replaceChildren(empty);
+            selector.replaceChildren();
+            selector.hidden = conversations.length === 0;
+            if (conversations.length && !history.active()) {
+                const current = document.createElement('option');
+                current.value = '';
+                current.textContent = chat.querySelector('[data-ai-new-label]').textContent;
+                selector.appendChild(current);
+            }
             conversations.forEach((conversation) => {
                 const option = document.createElement('option');
                 option.value = conversation.id;
@@ -80,7 +84,7 @@
             const welcome = chat.querySelector('[data-ai-welcome]');
             chat.querySelector('[data-ai-notice]').hidden = entries.length > 0;
             chat.querySelector('[data-ai-prompts]').hidden = entries.length > 0;
-            chat.querySelector('[data-ai-rename]').disabled = !history.active();
+            chat.querySelector('[data-ai-rename]').hidden = !history.active();
             output.replaceChildren(welcome);
             entries.forEach((entry) => {
                 append(output, 'user', entry.user);
