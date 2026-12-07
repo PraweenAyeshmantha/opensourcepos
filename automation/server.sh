@@ -336,7 +336,7 @@ PY
     done
     cmp -s "$scratch/test.rows" "$scratch/target.rows" || fail 'Target migration versions differ from test; a target-specific upgrade rehearsal is required.'
     schema_without_db_name() {
-      docker exec "$1" sh -ec 'test -n "$MARIADB_DATABASE"; test -n "$MARIADB_USER"; test -n "$MARIADB_PASSWORD"; export MYSQL_PWD="$MARIADB_PASSWORD"; exec mariadb-dump --single-transaction --no-data --skip-comments --skip-dump-date --routines --triggers --user="$MARIADB_USER" "$MARIADB_DATABASE"' | sed -E 's/AUTO_INCREMENT=[0-9]+/AUTO_INCREMENT=0/g' | sha256sum | awk '{print $1}'
+      docker exec "$1" sh -ec 'test -n "$MARIADB_DATABASE"; test -n "$MARIADB_USER"; test -n "$MARIADB_PASSWORD"; export MYSQL_PWD="$MARIADB_PASSWORD"; exec mariadb-dump --single-transaction --no-data --skip-comments --skip-dump-date --routines --triggers --user="$MARIADB_USER" "$MARIADB_DATABASE"' | sed -E 's/ AUTO_INCREMENT=[0-9]+//g' | sha256sum | awk '{print $1}'
     }
     test_schema=$(schema_without_db_name stable-test-db)
     target_schema=$(schema_without_db_name "$db")
