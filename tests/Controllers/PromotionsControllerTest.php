@@ -108,6 +108,72 @@ class PromotionsControllerTest extends CIUnitTestCase
         $this->assertStringContainsString('Selected synthetic item', (string) $response->getBody());
     }
 
+    public function testGetEdit_AcceptsExistingPromotionAndPrefillsForm(): void
+    {
+        $itemId = $this->createTestItem();
+        $promotion = model(Promotion::class);
+        $promotion->createWithTargets('Weekend <offer>', '12.5', '2026-12-01', null, 'items', [(string) $itemId], 1);
+        $id = (int) $promotion->getInsertID();
+
+        $response = $this->get('/promotions/edit/' . $id);
+
+        $response->assertStatus(200);
+        $body = (string) $response->getBody();
+        $this->assertStringContainsString('promotions/update/' . $id, $body);
+        $this->assertStringContainsString('value="Weekend &lt;offer&gt;"', $body);
+        $this->assertStringContainsString('value="12.5"', $body);
+        $this->assertStringContainsString('value="2026-12-01"', $body);
+        $this->assertStringContainsString('<option value="items" selected>', $body);
+        $this->assertStringContainsString('value="' . $itemId . '" checked', $body);
+    }
+
+    public function testGetEdit_RejectsUnknownPromotion(): void
+    {
+        $this->expectException(PageNotFoundException::class);
+        $this->get('/promotions/edit/999999');
+    }
+
+    public function testPostUpdate_AcceptsChangesAfterConfirmation(): void
+    {
+        $first = $this->createTestItem();
+        $second = $this->createTestItem();
+        $promotion = model(Promotion::class);
+        $promotion->createWithTargets('Batch', '10', null, null, 'items', [(string) $first], 1);
+        $id = (int) $promotion->getInsertID();
+        $postData = ['name' => 'Renamed', 'percent' => '25', 'target_type' => 'items', 'targets' => [(string) $second]];
+
+        $preview = $this->post('/promotions/update/' . $id, $postData);
+        $preview->assertStatus(200);
+        $this->assertStringContainsString('promotions/update/' . $id, (string) $preview->getBody());
+        $this->assertSame('Batch', $promotion->find($id)['name']);
+
+        $this->post('/promotions/update/' . $id, $postData + ['confirmed' => '1']);
+
+        $this->assertSame('Renamed', $promotion->find($id)['name']);
+        $this->assertSame(1, Database::connect()->table('promotions')->countAllResults());
+        $this->assertNull($promotion->findPercent($first, 'Test Category', '2026-12-06'));
+        $this->assertSame('25.0000', $promotion->findPercent($second, 'Test Category', '2026-12-06'));
+    }
+
+    public function testPostUpdate_RejectsInvalidPercentage(): void
+    {
+        $itemId = $this->createTestItem();
+        $promotion = model(Promotion::class);
+        $promotion->createWithTargets('Batch', '10', null, null, 'items', [(string) $itemId], 1);
+        $id = (int) $promotion->getInsertID();
+
+        $this->post('/promotions/update/' . $id, ['name' => 'Batch', 'percent' => '0', 'target_type' => 'items', 'targets' => [(string) $itemId], 'confirmed' => '1']);
+
+        $this->assertSame('10.0000', $promotion->findPercent($itemId, 'Test Category', '2026-12-06'));
+    }
+
+    public function testPostUpdate_RejectsUnknownPromotion(): void
+    {
+        $itemId = $this->createTestItem();
+        $this->expectException(PageNotFoundException::class);
+        $this->post('/promotions/update/999999', ['name' => 'Batch', 'percent' => '10', 'target_type' => 'items', 'targets' => [(string) $itemId], 'confirmed' => '1']);
+    }
+
     public function testGetDetails_RejectsUnknownPromotion(): void
     {
         $this->expectException(PageNotFoundException::class);

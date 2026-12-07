@@ -19,6 +19,39 @@ class Promotions extends Secure_Controller
 
     public function getIndex(): string
     {
+        return $this->renderManage(null);
+    }
+
+    public function getEdit(int $id): string
+    {
+        $promotion = model(Promotion::class);
+        $details   = $promotion->find($id);
+        if ($details === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        $targets                  = $promotion->getTargets($id);
+        $details['target_type']   = $targets['categories'] !== [] ? 'categories' : 'items';
+        $details['target_values'] = $targets['categories'] !== [] ? $targets['categories'] : array_map('strval', $targets['itemIds']);
+
+        return $this->renderManage($details);
+    }
+
+    public function postCreate(): RedirectResponse|string
+    {
+        return $this->savePromotion(null);
+    }
+
+    public function postUpdate(int $id): RedirectResponse|string
+    {
+        if (model(Promotion::class)->find($id) === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $this->savePromotion($id);
+    }
+
+    private function renderManage(?array $editing): string
+    {
         $promotion  = model(Promotion::class);
         $items      = model(Item::class)->get_all()->getResultArray();
         $categories = [];
@@ -34,11 +67,13 @@ class Promotions extends Secure_Controller
             'promotions' => $promotion->orderBy('id', 'DESC')->findAll(),
             'items'      => $items,
             'categories' => $categories,
+            'editing'    => $editing,
         ]);
     }
 
-    public function postCreate(): RedirectResponse|string
+    private function savePromotion(?int $id): RedirectResponse|string
     {
+        $formUrl    = $id === null ? 'promotions' : 'promotions/edit/' . $id;
         $name       = trim((string) $this->request->getPost('name'));
         $percent    = trim((string) $this->request->getPost('percent'));
         $startsOn   = trim((string) $this->request->getPost('starts_on'));
@@ -53,7 +88,7 @@ class Promotions extends Secure_Controller
                          || ($startsOn !== '' && $endsOn !== '' && $startsOn > $endsOn)
                          || ! in_array($targetType, ['items', 'categories'], true)
                          || ! is_array($targets) || $targets === []) {
-            return redirect()->to('promotions')->with('error', lang('Promotions.invalid'));
+            return redirect()->to($formUrl)->with('error', lang('Promotions.invalid'));
         }
 
         $items        = model(Item::class)->get_all()->getResultArray();
@@ -69,7 +104,7 @@ class Promotions extends Secure_Controller
 
         foreach ($targets as $target) {
             if (! is_string($target) || ! isset($validTargets[$target])) {
-                return redirect()->to('promotions')->with('error', lang('Promotions.invalid'));
+                return redirect()->to($formUrl)->with('error', lang('Promotions.invalid'));
             }
             $selectedTargets[$target] = $target;
         }
@@ -87,15 +122,19 @@ class Promotions extends Secure_Controller
                 'targetType' => $targetType,
                 'targets'    => array_values($selectedTargets),
                 'items'      => $affectedItems,
+                'id'         => $id,
             ]);
         }
 
         $promotion = model(Promotion::class);
-        if (! $promotion->createWithTargets($name, $percent, $startsOn ?: null, $endsOn ?: null, $targetType, array_values($selectedTargets), (int) $this->employee->get_logged_in_employee_info()->person_id)) {
-            return redirect()->to('promotions')->with('error', lang('Promotions.save_failed'));
+        $saved     = $id === null
+            ? $promotion->createWithTargets($name, $percent, $startsOn ?: null, $endsOn ?: null, $targetType, array_values($selectedTargets), (int) $this->employee->get_logged_in_employee_info()->person_id)
+            : $promotion->updateWithTargets($id, $name, $percent, $startsOn ?: null, $endsOn ?: null, $targetType, array_values($selectedTargets));
+        if (! $saved) {
+            return redirect()->to($formUrl)->with('error', lang('Promotions.save_failed'));
         }
 
-        return redirect()->to('promotions')->with('success', lang('Promotions.saved'));
+        return redirect()->to('promotions')->with('success', lang($id === null ? 'Promotions.saved' : 'Promotions.updated'));
     }
 
     public function postDeactivate(int $id): RedirectResponse

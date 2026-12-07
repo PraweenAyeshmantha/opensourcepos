@@ -54,4 +54,21 @@ class PromotionTest extends CIUnitTestCase
         $this->assertSame('10.0000', $promotion->findPercent(123, 'Grocery', '2026-12-08'));
         $this->assertNull($promotion->findPercent(123, 'Grocery', '2026-12-09'));
     }
+
+    public function testUpdateWithTargets_AcceptsNewDetailsAndReplacesTargets(): void
+    {
+        $promotion = model(Promotion::class);
+        $promotion->createWithTargets('Grocery', '10', null, null, 'categories', ['Grocery'], 1);
+        $id = (int) $promotion->getInsertID();
+
+        $this->assertTrue($promotion->updateWithTargets($id, 'Single item', '15', '2026-12-01', '2026-12-31', 'items', ['123']));
+
+        $updated = $promotion->find($id);
+        $this->assertSame('Single item', $updated['name']);
+        $this->assertSame('2026-12-31', $updated['ends_on']);
+        $this->assertSame('1', (string) $updated['active']);
+        $this->assertSame('15.0000', $promotion->findPercent(123, 'Grocery', '2026-12-06'));
+        $this->assertNull($promotion->findPercent(456, 'Grocery', '2026-12-06'));
+        $this->assertSame(0, $this->db->table('promotion_categories')->where('promotion_id', $id)->countAllResults());
+    }
 }

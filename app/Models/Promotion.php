@@ -45,7 +45,31 @@ class Promotion extends Model
             'created_by' => $employeeId,
             'created_at' => date('Y-m-d H:i:s'),
         ]);
-        $promotionId  = $this->getInsertID();
+        $this->insertTargets((int) $this->getInsertID(), $targetType, $targets);
+        $this->db->transComplete();
+
+        return $this->db->transStatus();
+    }
+
+    public function updateWithTargets(int $id, string $name, string $percent, ?string $startsOn, ?string $endsOn, string $targetType, array $targets): bool
+    {
+        $this->db->transStart();
+        $this->update($id, [
+            'name'      => $name,
+            'percent'   => $percent,
+            'starts_on' => $startsOn,
+            'ends_on'   => $endsOn,
+        ]);
+        $this->db->table('promotion_items')->where('promotion_id', $id)->delete();
+        $this->db->table('promotion_categories')->where('promotion_id', $id)->delete();
+        $this->insertTargets($id, $targetType, $targets);
+        $this->db->transComplete();
+
+        return $this->db->transStatus();
+    }
+
+    private function insertTargets(int $promotionId, string $targetType, array $targets): void
+    {
         $targetTable  = $targetType === 'items' ? 'promotion_items' : 'promotion_categories';
         $targetColumn = $targetType === 'items' ? 'item_id' : 'category';
         $rows         = [];
@@ -54,9 +78,6 @@ class Promotion extends Model
             $rows[] = ['promotion_id' => $promotionId, $targetColumn => $target];
         }
         $this->db->table($targetTable)->insertBatch($rows);
-        $this->db->transComplete();
-
-        return $this->db->transStatus();
     }
 
     public function findPercent(int $itemId, string $category, string $date): ?string

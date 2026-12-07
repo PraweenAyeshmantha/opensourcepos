@@ -13,15 +13,16 @@
         <?php endforeach; ?>
         </tbody>
     </table>
-    <?= form_open('promotions/create') ?>
+    <?php $id ??= null; ?>
+    <?= form_open($id === null ? 'promotions/create' : 'promotions/update/' . (int) $id) ?>
     <?php foreach (['name' => $name, 'percent' => $percent, 'starts_on' => $startsOn, 'ends_on' => $endsOn, 'target_type' => $targetType, 'confirmed' => '1'] as $field => $value): ?>
         <input type="hidden" name="<?= esc($field, 'attr') ?>" value="<?= esc($value, 'attr') ?>">
     <?php endforeach; ?>
     <?php foreach ($targets as $target): ?>
         <input type="hidden" name="targets[]" value="<?= esc($target, 'attr') ?>">
     <?php endforeach; ?>
-    <a class="btn btn-default" href="<?= site_url('promotions') ?>"><?= esc(lang('Promotions.back')) ?></a>
-    <button class="btn btn-primary" type="submit"><?= esc(lang('Promotions.activate')) ?></button>
+    <a class="btn btn-default" href="<?= site_url($id === null ? 'promotions' : 'promotions/edit/' . (int) $id) ?>"><?= esc(lang('Promotions.back')) ?></a>
+    <button class="btn btn-primary" type="submit"><?= esc(lang($id === null ? 'Promotions.activate' : 'Promotions.save_changes')) ?></button>
     <?= form_close() ?>
 </div>
 

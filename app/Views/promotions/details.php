@@ -15,5 +15,6 @@
         </tbody></table></div>
     </div>
     <a class="btn btn-default" href="<?= site_url('promotions') ?>"><?= esc(lang('Promotions.back')) ?></a>
+    <a class="btn btn-primary" href="<?= site_url('promotions/edit/' . (int) $promotion['id']) ?>"><?= esc(lang('Promotions.edit')) ?></a>
 </div>
 <?= view('partial/footer') ?>
