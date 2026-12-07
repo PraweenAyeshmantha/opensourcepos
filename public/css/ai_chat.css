@@ -41,3 +41,4 @@
 .ai-chat-message-assistant code { overflow-wrap: anywhere; }
 .ai-chat-message-assistant pre code { overflow-wrap: normal; }
 .ai-chat-message-assistant blockquote { margin: .5em 0; padding: 0 0 0 10px; border-left: 3px solid #9ab9c3; font-size: inherit; }
+@media print { .ai-chat-widget { display: none !important; } }

@@ -21,7 +21,7 @@ use Config\OSPOS;
             </div>
         </div>
     <?php if (isset($user_info) && model(Employee::class)->has_module_grant('config', (int) $user_info->person_id)): ?>
-        <link rel="stylesheet" href="<?= base_url('css/ai_chat.css') ?>">
+        <link rel="stylesheet" href="<?= base_url('css/ai_chat.css?v=2') ?>">
         <div class="ai-chat-widget">
             <div class="ai-chat-popover" id="ai-chat-popover" hidden>
                 <?= view('ai_chat/content', ['chatId' => 'widget', 'floating' => true]) ?>
