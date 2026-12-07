@@ -454,7 +454,7 @@ class HomeTest extends CIUnitTestCase
 
         $response->assertStatus(200);
         $response->assertSee(config('App')->application_version);
-        $response->assertSee('Custom build ' . config('App')->customVersion);
+        $response->assertSee('Custom build ' . CUSTOM_VERSION);
     }
 
     /**

@@ -17,7 +17,7 @@ use Config\OSPOS;
             <div class="text-left col-xs-9 col-sm-10">
                 <?= lang('Config.ospos_info') . ':' ?>
                 <?= esc(config('App')->application_version) ?> - <?= esc(substr(config(OSPOS::class)->commit_sha1, 0, 6)) ?><br>
-                <?= esc(lang('Common.custom_version', [config('App')->customVersion])) ?><br>
+                <?= esc(lang('Common.custom_version', [CUSTOM_VERSION])) ?><br>
                 Language Code: <?= current_language_code() ?><br><br>
                 <div id="timeerror"></div>
                 Extensions & Modules:<br>

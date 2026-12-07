@@ -177,3 +177,9 @@ const DEFAULT_LANGUAGE_CODE = 'en';
  * Admin modules - list of modules required for admin privileges
  */
 const ADMIN_MODULES = ['customers', 'employees', 'giftcards', 'items', 'item_kits', 'messages', 'receivings', 'reports', 'sales', 'config', 'suppliers'];
+
+/**
+ * Version of this store's customized build, kept separate from the upstream OSPOS version in Config\App.
+ * Bump it with every deployment: patch for fixes, minor for new features.
+ */
+const CUSTOM_VERSION = '1.0.0';

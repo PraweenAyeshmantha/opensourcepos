@@ -16,7 +16,7 @@ use Config\OSPOS;
                     <a target="_blank" href="https://github.com/opensourcepos/opensourcepos/commit/<?= esc(config(OSPOS::class)->commit_sha1) ?>">
                         <?= esc(substr(config(OSPOS::class)->commit_sha1, 0, 6)); ?>
                     </a> ·
-                    <?= esc(lang('Common.custom_version', [config('App')->customVersion])) ?>
+                    <?= esc(lang('Common.custom_version', [CUSTOM_VERSION])) ?>
                 </strong>.
             </div>
         </div>
