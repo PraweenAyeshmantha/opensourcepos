@@ -408,14 +408,90 @@ class ConfigTest extends CIUnitTestCase
         $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
             'seasonal_theme'  => 'christmas',
             'seasonal_period' => 'always',
-            'seasonal_snow'   => 'seasonal_snow',
         ]));
 
         $result = json_decode($response->getJSON(), true);
         $this->assertTrue($result['success']);
         $this->seeInDatabase('app_config', ['key' => 'seasonal_theme', 'value' => 'christmas']);
         $this->seeInDatabase('app_config', ['key' => 'seasonal_period', 'value' => 'always']);
-        $this->seeInDatabase('app_config', ['key' => 'seasonal_snow', 'value' => '1']);
+    }
+
+    public function testPostSaveGeneral_AcceptsChosenSeasonalDates(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_theme'  => 'christmas',
+            'seasonal_period' => 'dates',
+            'seasonal_start'  => '2026-12-15',
+            'seasonal_end'    => '2027-01-02',
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertTrue($result['success']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_start', 'value' => '2026-12-15']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_end', 'value' => '2027-01-02']);
+    }
+
+    public function testPostSaveGeneral_AcceptsSameStartAndEndDate(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_theme'  => 'christmas',
+            'seasonal_period' => 'dates',
+            'seasonal_start'  => '2026-12-25',
+            'seasonal_end'    => '2026-12-25',
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertTrue($result['success']);
+    }
+
+    public function testPostSaveGeneral_RequiresBothSeasonalDates(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_theme'  => 'christmas',
+            'seasonal_period' => 'dates',
+            'seasonal_start'  => '2026-12-15',
+            'seasonal_end'    => '',
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+        $this->assertSame(lang('Config.seasonal_dates_required'), $result['message']);
+    }
+
+    public function testPostSaveGeneral_RejectsSeasonalEndBeforeStart(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_theme'  => 'christmas',
+            'seasonal_period' => 'dates',
+            'seasonal_start'  => '2027-01-02',
+            'seasonal_end'    => '2026-12-15',
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+        $this->assertSame(lang('Config.seasonal_dates_order'), $result['message']);
+    }
+
+    public function testPostSaveGeneral_RejectsMalformedSeasonalDate(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_theme'  => 'off',
+            'seasonal_start'  => '2026-02-30',
+            'seasonal_end'    => '<script>',
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
     }
 
     public function testPostSaveGeneral_AcceptsMissingSeasonalSettingsAsOff(): void
@@ -427,7 +503,7 @@ class ConfigTest extends CIUnitTestCase
         $result = json_decode($response->getJSON(), true);
         $this->assertTrue($result['success']);
         $this->seeInDatabase('app_config', ['key' => 'seasonal_theme', 'value' => 'off']);
-        $this->seeInDatabase('app_config', ['key' => 'seasonal_period', 'value' => 'auto']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_period', 'value' => 'dates']);
     }
 
     public function testPostSaveGeneral_RejectsUnknownSeasonalTheme(): void

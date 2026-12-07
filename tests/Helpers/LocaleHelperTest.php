@@ -76,28 +76,43 @@ class LocaleHelperTest extends CIUnitTestCase
         $this->assertSame('', activeSeasonalTheme(['seasonal_theme' => 'off'], new DateTimeImmutable('2026-12-25')));
     }
 
-    public function testActiveSeasonalTheme_AcceptsFirstOfDecember(): void
+    public function testActiveSeasonalTheme_AcceptsChosenStartDate(): void
     {
-        $this->assertSame('christmas', activeSeasonalTheme(['seasonal_theme' => 'christmas'], new DateTimeImmutable('2026-12-01')));
+        $this->assertSame('christmas', activeSeasonalTheme($this->seasonalDates('2026-12-10', '2027-01-02'), new DateTimeImmutable('2026-12-10')));
     }
 
-    public function testActiveSeasonalTheme_AcceptsSixthOfJanuary(): void
+    public function testActiveSeasonalTheme_AcceptsChosenEndDate(): void
     {
-        $this->assertSame('christmas', activeSeasonalTheme(['seasonal_theme' => 'christmas', 'seasonal_period' => 'auto'], new DateTimeImmutable('2027-01-06')));
+        $this->assertSame('christmas', activeSeasonalTheme($this->seasonalDates('2026-12-10', '2027-01-02'), new DateTimeImmutable('2027-01-02')));
     }
 
-    public function testActiveSeasonalTheme_RejectsThirtiethOfNovember(): void
+    public function testActiveSeasonalTheme_RejectsDayBeforeStartDate(): void
     {
-        $this->assertSame('', activeSeasonalTheme(['seasonal_theme' => 'christmas'], new DateTimeImmutable('2026-11-30')));
+        $this->assertSame('', activeSeasonalTheme($this->seasonalDates('2026-12-10', '2027-01-02'), new DateTimeImmutable('2026-12-09')));
     }
 
-    public function testActiveSeasonalTheme_RejectsSeventhOfJanuary(): void
+    public function testActiveSeasonalTheme_RejectsDayAfterEndDate(): void
     {
-        $this->assertSame('', activeSeasonalTheme(['seasonal_theme' => 'christmas'], new DateTimeImmutable('2027-01-07')));
+        $this->assertSame('', activeSeasonalTheme($this->seasonalDates('2026-12-10', '2027-01-02'), new DateTimeImmutable('2027-01-03')));
+    }
+
+    public function testActiveSeasonalTheme_RequiresDatesWhenPeriodIsDates(): void
+    {
+        $this->assertSame('', activeSeasonalTheme(['seasonal_theme' => 'christmas', 'seasonal_period' => 'dates'], new DateTimeImmutable('2026-12-25')));
+    }
+
+    public function testActiveSeasonalTheme_RejectsMalformedDates(): void
+    {
+        $this->assertSame('', activeSeasonalTheme($this->seasonalDates('2026-02-30', '2027-13-01'), new DateTimeImmutable('2026-12-25')));
     }
 
     public function testActiveSeasonalTheme_AcceptsAnyDateWhenAlways(): void
     {
         $this->assertSame('christmas', activeSeasonalTheme(['seasonal_theme' => 'christmas', 'seasonal_period' => 'always'], new DateTimeImmutable('2026-07-15')));
+    }
+
+    private function seasonalDates(string $start, string $end): array
+    {
+        return ['seasonal_theme' => 'christmas', 'seasonal_period' => 'dates', 'seasonal_start' => $start, 'seasonal_end' => $end];
     }
 }

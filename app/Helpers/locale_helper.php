@@ -4,7 +4,7 @@ use App\Models\Employee;
 use Config\OSPOS;
 
 const SEASONAL_THEMES = ['off', 'christmas'];
-const SEASONAL_PERIODS = ['auto', 'always'];
+const SEASONAL_PERIODS = ['dates', 'always'];
 
 /**
  * Returns the currently configured language code.
@@ -666,7 +666,7 @@ function isValidDate(string $candidate): bool
 
 /**
  * Returns the seasonal theme to show today, or an empty string when none applies.
- * In automatic mode Christmas runs from 1 December to 6 January inclusive.
+ * With the "dates" period the theme shows from the start date to the end date inclusive.
  */
 function activeSeasonalTheme(array $settings, ?DateTimeInterface $today = null): string
 {
@@ -674,13 +674,26 @@ function activeSeasonalTheme(array $settings, ?DateTimeInterface $today = null):
         return '';
     }
 
-    if (($settings['seasonal_period'] ?? 'auto') === 'always') {
+    if (($settings['seasonal_period'] ?? 'dates') === 'always') {
         return 'christmas';
     }
 
-    $monthDay = (int) ($today ?? new DateTimeImmutable())->format('md');
+    $start = parseSeasonalDate((string) ($settings['seasonal_start'] ?? ''));
+    $end = parseSeasonalDate((string) ($settings['seasonal_end'] ?? ''));
+    if ($start === null || $end === null) {
+        return '';
+    }
 
-    return ($monthDay >= 1201 || $monthDay <= 106) ? 'christmas' : '';
+    $day = ($today ?? new DateTimeImmutable())->format('Y-m-d');
+
+    return ($day >= $start->format('Y-m-d') && $day <= $end->format('Y-m-d')) ? 'christmas' : '';
+}
+
+function parseSeasonalDate(string $value): ?DateTimeImmutable
+{
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+    return ($date !== false && $date->format('Y-m-d') === $value) ? $date : null;
 }
 
 /**

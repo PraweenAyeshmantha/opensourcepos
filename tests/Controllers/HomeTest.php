@@ -572,11 +572,11 @@ class HomeTest extends CIUnitTestCase
 
     public function testGetIndex_AcceptsChristmasDecorationsWhenEnabled(): void
     {
-        model(Appconfig::class)->batch_save(['seasonal_theme' => 'christmas', 'seasonal_period' => 'always', 'seasonal_snow' => true]);
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'christmas', 'seasonal_period' => 'always']);
 
         $response = $this->withSession(['person_id' => 1, 'menu_group' => 'home'])->get('/home');
 
-        model(Appconfig::class)->batch_save(['seasonal_theme' => 'off', 'seasonal_snow' => false]);
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'off']);
 
         $response->assertStatus(200);
         $body = $response->getBody();
@@ -587,17 +587,15 @@ class HomeTest extends CIUnitTestCase
         $this->assertStringContainsString('Season\27 s', $body);
     }
 
-    public function testGetIndex_RequiresSnowSettingForSnowfall(): void
+    public function testGetIndex_RejectsChristmasDecorationsOutsideChosenDates(): void
     {
-        model(Appconfig::class)->batch_save(['seasonal_theme' => 'christmas', 'seasonal_period' => 'always', 'seasonal_snow' => false]);
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'christmas', 'seasonal_period' => 'dates', 'seasonal_start' => '2000-12-01', 'seasonal_end' => '2001-01-06']);
 
         $response = $this->withSession(['person_id' => 1, 'menu_group' => 'home'])->get('/home');
 
-        model(Appconfig::class)->batch_save(['seasonal_theme' => 'off']);
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'off', 'seasonal_start' => '', 'seasonal_end' => '']);
 
         $response->assertStatus(200);
-        $body = $response->getBody();
-        $this->assertStringContainsString('<style id="seasonal-theme">', $body);
-        $this->assertStringNotContainsString('season-snowfall', $body);
+        $this->assertStringNotContainsString('seasonal-theme', $response->getBody());
     }
 }

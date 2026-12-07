@@ -43,7 +43,13 @@
                 </div>
             </div>
 
-            <?php $seasonalTheme = $config['seasonal_theme'] ?? 'off'; ?>
+            <?php
+            $seasonalTheme = $config['seasonal_theme'] ?? 'off';
+            $seasonalPeriod = $config['seasonal_period'] ?? 'dates';
+            $seasonalYear = (int) date('Y');
+            $seasonalStart = ($config['seasonal_start'] ?? '') ?: "$seasonalYear-12-01";
+            $seasonalEnd = ($config['seasonal_end'] ?? '') ?: ($seasonalYear + 1) . '-01-06';
+            ?>
             <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.seasonal_theme'), 'seasonal_theme', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
                 <div class="col-xs-5 col-sm-4 col-md-3 col-lg-2">
@@ -68,31 +74,30 @@
                     <label class="radio-inline">
                         <?= form_radio([
                             'name'    => 'seasonal_period',
-                            'value'   => 'auto',
-                            'checked' => ($config['seasonal_period'] ?? 'auto') !== 'always'
+                            'value'   => 'dates',
+                            'checked' => $seasonalPeriod !== 'always'
                         ]) ?>
-                        <?= lang('Config.seasonal_period_auto') ?>
+                        <?= lang('Config.seasonal_period_dates') ?>
                     </label>
                     <label class="radio-inline">
                         <?= form_radio([
                             'name'    => 'seasonal_period',
                             'value'   => 'always',
-                            'checked' => ($config['seasonal_period'] ?? 'auto') === 'always'
+                            'checked' => $seasonalPeriod === 'always'
                         ]) ?>
                         <?= lang('Config.seasonal_period_always') ?>
                     </label>
                 </div>
             </div>
 
-            <div class="form-group form-group-sm seasonal-option<?= $seasonalTheme === 'off' ? ' hidden' : '' ?>">
-                <?= form_label(lang('Config.seasonal_snow'), 'seasonal_snow', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
-                <div class="col-xs-9">
-                    <?= form_checkbox([
-                        'name'    => 'seasonal_snow',
-                        'id'      => 'seasonal_snow',
-                        'value'   => 'seasonal_snow',
-                        'checked' => !empty($config['seasonal_snow'])
-                    ]) ?>
+            <div id="seasonal_dates" class="form-group form-group-sm seasonal-option<?= $seasonalTheme === 'off' || $seasonalPeriod === 'always' ? ' hidden' : '' ?>">
+                <?= form_label(lang('Config.seasonal_start'), 'seasonal_start', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-4 col-sm-3 col-md-2">
+                    <input type="date" class="form-control input-sm" name="seasonal_start" id="seasonal_start" value="<?= esc($seasonalStart, 'attr') ?>">
+                </div>
+                <?= form_label(lang('Config.seasonal_end'), 'seasonal_end', ['class' => 'control-label col-xs-1']) ?>
+                <div class="col-xs-4 col-sm-3 col-md-2">
+                    <input type="date" class="form-control input-sm" name="seasonal_end" id="seasonal_end" value="<?= esc($seasonalEnd, 'attr') ?>" min="<?= esc($seasonalStart, 'attr') ?>">
                 </div>
             </div>
 
@@ -529,8 +534,17 @@
 
         $("#gcaptcha_enable").change(enable_disable_gcaptcha_enable);
 
-        $("#seasonal_theme").change(function() {
-            $(".seasonal-option").toggleClass("hidden", $(this).val() === "off");
+        const toggleSeasonalOptions = function() {
+            const off = $("#seasonal_theme").val() === "off";
+            const always = $("input[name='seasonal_period']:checked").val() === "always";
+            $(".seasonal-option").toggleClass("hidden", off);
+            $("#seasonal_dates").toggleClass("hidden", off || always);
+        };
+
+        $("#seasonal_theme, input[name='seasonal_period']").change(toggleSeasonalOptions);
+
+        $("#seasonal_start").change(function() {
+            $("#seasonal_end").attr("min", $(this).val());
         });
 
         $('#general_config_form').validate($.extend(form_support.handler, {

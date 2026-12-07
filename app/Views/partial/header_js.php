@@ -159,7 +159,6 @@
                     radial-gradient(ellipse 3px 4px at 56px 7px, #5DADE2 95%, transparent) 0 0 / 64px 12px repeat-x,
                     linear-gradient(#4A6072, #4A6072) 0 2px / 100% 1px no-repeat;
             }
-<?php if (!empty($config['seasonal_snow'])): ?>
 
             .topbar::before {
                 content: "";
@@ -183,7 +182,6 @@
                     transform: translateY(24px);
                 }
             }
-<?php endif; ?>
         }
 
         @media screen and (max-width: 767px) {

@@ -401,12 +401,22 @@ class Config extends Secure_Controller
             return $this->response->setJSON(['success' => false, 'message' => reset($errors)]);
         }
 
+        $seasonalTheme = $this->request->getPost('seasonal_theme') ?: 'off';
+        $seasonalPeriod = $this->request->getPost('seasonal_period') ?: 'dates';
+        $seasonalStart = trim((string) $this->request->getPost('seasonal_start'));
+        $seasonalEnd = trim((string) $this->request->getPost('seasonal_end'));
+        $seasonalError = $this->validateSeasonalDates($seasonalTheme, $seasonalPeriod, $seasonalStart, $seasonalEnd);
+        if ($seasonalError !== null) {
+            return $this->response->setJSON(['success' => false, 'message' => $seasonalError]);
+        }
+
         $batchSaveData = [
             'sale_item_editor'                  => $this->request->getPost('sale_item_editor') != null,
             'theme'                             => $this->request->getPost('theme'),
-            'seasonal_theme'                    => $this->request->getPost('seasonal_theme') ?: 'off',
-            'seasonal_period'                   => $this->request->getPost('seasonal_period') ?: 'auto',
-            'seasonal_snow'                     => $this->request->getPost('seasonal_snow') != null,
+            'seasonal_theme'                    => $seasonalTheme,
+            'seasonal_period'                   => $seasonalPeriod,
+            'seasonal_start'                    => $seasonalStart,
+            'seasonal_end'                      => $seasonalEnd,
             'login_form'                        => $this->request->getPost('login_form'),
             'default_sales_discount_type'       => $this->request->getPost('default_sales_discount_type') != null,
             'default_sales_discount'            => parse_decimals($this->request->getPost('default_sales_discount')),
@@ -1124,6 +1134,23 @@ class Config extends Secure_Controller
      * @param string $fieldType Either 'first' or 'other' to determine default fallback
      * @return string Validated column name
      */
+    private function validateSeasonalDates(string $theme, string $period, string $start, string $end): ?string
+    {
+        if (($start !== '' && parseSeasonalDate($start) === null) || ($end !== '' && parseSeasonalDate($end) === null)) {
+            return lang('Config.seasonal_dates_required');
+        }
+
+        if ($theme === 'off' || $period === 'always') {
+            return null;
+        }
+
+        if ($start === '' || $end === '') {
+            return lang('Config.seasonal_dates_required');
+        }
+
+        return $end < $start ? lang('Config.seasonal_dates_order') : null;
+    }
+
     private function validateSuggestionsColumn(mixed $column, string $fieldType): string
     {
         if (!is_string($column)) {
