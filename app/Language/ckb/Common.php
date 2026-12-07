@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'تکایە پێش پاشەکەوتکردن هەڵە دەستنیشانکراوەکان ڕاست بکەرەوە',
     'country'                        => 'وڵات',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'ڕێکەوت',
     'delete'                         => 'سڕینەوە',

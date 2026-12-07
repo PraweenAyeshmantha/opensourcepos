@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'תקן שגיאות שזוהו לפני שמירה',
     'country'                        => 'ארץ',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'תאריך',
     'delete'                         => 'מחיקה',

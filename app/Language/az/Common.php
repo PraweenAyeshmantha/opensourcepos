@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Xahiş edirik təsdiqlə-dən əvvəl səhvləri düzəldin',
     'country'                        => 'Ölkə',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Təqvim',
     'delete'                         => 'Sil',

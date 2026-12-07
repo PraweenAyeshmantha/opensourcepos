@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'ກະລູນາແກ້ໄຂຂໍ້ພິດຜາດກ່ອນບັນທຶກ',
     'country'                        => 'ປະເທດ',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'ວັນທີ',
     'delete'                         => 'ລືບ',

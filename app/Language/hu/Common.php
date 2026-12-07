@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => '',
     'country'                        => 'Ország',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Dátum',
     'delete'                         => 'Törlés',

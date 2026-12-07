@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Vui lòng sửa các lỗi trước khi lưu',
     'country'                        => 'Quốc gia',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Ngày',
     'delete'                         => 'Xóa',

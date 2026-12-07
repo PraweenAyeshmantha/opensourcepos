@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Будь ласка, виправте помилки перед збереженням',
     'country'                        => 'Країна',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Дата',
     'delete'                         => 'Видалити',

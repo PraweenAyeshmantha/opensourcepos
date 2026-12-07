@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'សូមកែកំហុសដែលបានកំណត់មុនពេលរក្សាទុក',
     'country'                        => 'ប្រទេស',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'កាលបរិច្ឆេទ',
     'delete'                         => 'លុប',

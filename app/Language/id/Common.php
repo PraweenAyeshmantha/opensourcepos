@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Silahkan perbaiki kesalahan sebelum menyimpan',
     'country'                        => 'Negara',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Tanggal',
     'delete'                         => 'Hapus',

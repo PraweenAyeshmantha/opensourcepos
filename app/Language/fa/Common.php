@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 -{0}',
     'correct_errors'                 => 'لطفا قبل از ذخیره خطاهای شناسایی شده را تصحیح کنید',
     'country'                        => 'کشور',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'تاریخ',
     'delete'                         => 'حذف',

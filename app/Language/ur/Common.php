@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => '',
     'country'                        => '',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => '',
     'delete'                         => '',

@@ -15,6 +15,12 @@ class App extends BaseConfig
     public string $application_version = '3.4.3-dev';
 
     /**
+     * Version of this store's customized build, kept separate from the upstream OSPOS version above.
+     * Bump it with every deployment: patch for fixes, minor for new features.
+     */
+    public string $customVersion = '1.0.0';
+
+    /**
      * This is the commit hash for the version you are currently using.
      *
      * @var string

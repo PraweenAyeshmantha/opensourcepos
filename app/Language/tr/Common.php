@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Lütfen kaydetmeden önce tanımlanmış hataları düzeltin',
     'country'                        => 'Ülke',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Tarih',
     'delete'                         => 'Sil',

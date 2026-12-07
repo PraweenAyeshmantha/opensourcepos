@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Vänligen rätta till identifierade fel innan du sparar',
     'country'                        => 'Land',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Datum',
     'delete'                         => 'Radera',

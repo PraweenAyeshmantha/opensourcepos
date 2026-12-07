@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Merci de corriger les erreurs identifiées avant d\'enregistrer',
     'country'                        => 'Pays',
+    'custom_version'                 => '',
     'dashboard'                      => 'Tableau de bord',
     'date'                           => 'Date',
     'delete'                         => 'Supprimer',

@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => '請在保存前，更正已識別的錯誤',
     'country'                        => '國家',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => '日期',
     'delete'                         => '刪除',

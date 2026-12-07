@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Tafadhali rekebisha makosa yaliyotambuliwa kabla ya kuhifadhi',
     'country'                        => 'Nchi',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Tarehe',
     'delete'                         => 'Futa',

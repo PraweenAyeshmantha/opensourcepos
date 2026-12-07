@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Corectati va rog erorile identificate inainte de salvare',
     'country'                        => 'Țară',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Dată',
     'delete'                         => 'Ștergere',

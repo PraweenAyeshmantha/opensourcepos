@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'โปรดแก้ไขข้อผิดพลาดที่ระบุ ก่อนบันทึกข้อมูล',
     'country'                        => 'ประเทศ',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'วันที่',
     'delete'                         => 'ลบ',

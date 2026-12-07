@@ -446,6 +446,17 @@ class HomeTest extends CIUnitTestCase
         $response->assertSee('nonadmin');
     }
 
+    public function testGetIndex_AcceptsCustomVersionBesideOsposVersion(): void
+    {
+        $this->loginAs(1);
+
+        $response = $this->get('/home');
+
+        $response->assertStatus(200);
+        $response->assertSee(config('App')->application_version);
+        $response->assertSee('Custom build ' . config('App')->customVersion);
+    }
+
     /**
      * Test non-admin cannot view another non-admin's password form
      * IDOR vulnerability fix.

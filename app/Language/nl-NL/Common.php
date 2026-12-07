@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Geïdentificeerd fouten oplossen voor het opslaan',
     'country'                        => 'Land',
+    'custom_version'                 => '',
     'dashboard'                      => 'Dashboard',
     'date'                           => 'Datum',
     'delete'                         => 'Verwijderen',

@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Ispravite identifikovane pogreške prije snimanja',
     'country'                        => 'Država',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Datum',
     'delete'                         => 'Izbriši',

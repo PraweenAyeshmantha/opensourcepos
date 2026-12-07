@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Ret venligst identificeret fejl før du gemmer',
     'country'                        => 'Land',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Dato',
     'delete'                         => 'Slet',

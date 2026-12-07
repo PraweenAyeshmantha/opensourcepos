@@ -14,6 +14,7 @@ return [
     'copyrights'                     => '© 2010 - {0}',
     'correct_errors'                 => 'Παρακαλώ διορθώστε τα αναγνωρισμένα σφάλματα πριν συνεχίσετε',
     'country'                        => 'Χώρα',
+    'custom_version'                 => '',
     'dashboard'                      => '',
     'date'                           => 'Ημερομηνία',
     'delete'                         => 'Διαγραφή',
