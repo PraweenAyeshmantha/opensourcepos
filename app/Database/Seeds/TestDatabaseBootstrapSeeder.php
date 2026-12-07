@@ -4,13 +4,14 @@ namespace App\Database\Seeds;
 
 use CodeIgniter\Database\Seeder;
 use Config\Database;
+use RuntimeException;
 
 class TestDatabaseBootstrapSeeder extends Seeder
 {
     public static function reset(): void
     {
         if (ENVIRONMENT !== 'testing') {
-            throw new \RuntimeException('TestDatabaseBootstrapSeeder can only run in the testing environment.');
+            throw new RuntimeException('TestDatabaseBootstrapSeeder can only run in the testing environment.');
         }
 
         $config = config('Database');
@@ -18,8 +19,18 @@ class TestDatabaseBootstrapSeeder extends Seeder
         $dbName = $group['database'];
 
         if ($dbName === '' || !str_contains(strtolower($dbName), 'test')) {
-            throw new \RuntimeException("Refusing to reset non-test database: {$dbName}");
+            throw new RuntimeException("Refusing to reset non-test database: {$dbName}");
         }
+
+        $shared = Database::connect('tests');
+
+        while ($shared->transDepth > 0) {
+            if (!$shared->transRollback()) {
+                throw new RuntimeException('Could not close the test database transaction before resetting the schema.');
+            }
+        }
+        $shared->resetTransStatus();
+        $shared->close();
 
         $serverConn = Database::connect([
             'hostname' => $group['hostname'],
@@ -35,15 +46,6 @@ class TestDatabaseBootstrapSeeder extends Seeder
         $serverConn->query("CREATE DATABASE IF NOT EXISTS `{$dbName}`");
         $serverConn->close();
 
-        // The application's shared 'tests' connection caches listTables()
-        // results in dataCache['table_names']. Because we dropped and
-        // recreated the schema on a SEPARATE server connection above, that
-        // cache is now stale. Reset it so subsequent listTables()/tableExists()
-        // calls re-query the server instead of trusting a dropped schema's table
-        // list (which previously caused "ospos_migrations doesn't exist" and
-        // "column ... doesn't exist" errors for every class that followed a
-        // bootstrap-reset class in the suite).
-        $shared = Database::connect('tests');
         $shared->resetDataCache();
     }
 
