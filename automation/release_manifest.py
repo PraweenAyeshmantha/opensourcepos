@@ -39,7 +39,7 @@ def classify(path):
     if not re.fullmatch(r'[A-Za-z0-9_./-]+', path):
         raise ManifestError(f'Unsupported path: {path!r}')
     parts = PurePosixPath(path).parts
-    if any(part in ('.', '..') or part.startswith('.') for part in parts):
+    if str(PurePosixPath(path)) != path or any(part in ('.', '..') or part.startswith('.') for part in parts):
         raise ManifestError(f'Hidden or unsafe path: {path}')
     if path.startswith(('tests/', 'docs/', 'automation/')) or path.endswith('.md'):
         return 'non-runtime'
@@ -79,7 +79,35 @@ def create_manifest(repo, base, source):
     return {'base_commit': commits[0], 'source_commit': commits[1], 'changes': changes}
 
 
+def validate_manifest(manifest):
+    if not isinstance(manifest, dict) or set(manifest) != {'base_commit', 'source_commit', 'changes'}:
+        raise ManifestError('Invalid manifest format')
+    for key in ('base_commit', 'source_commit'):
+        if not isinstance(manifest[key], str) or not re.fullmatch(r'[0-9a-f]{40}', manifest[key]):
+            raise ManifestError('Invalid manifest commit')
+    changes = manifest['changes']
+    if not isinstance(changes, list) or not changes or len(changes) > 10000:
+        raise ManifestError('Invalid manifest change count')
+    seen = set()
+    for change in changes:
+        if not isinstance(change, dict) or set(change) != {'path', 'old', 'new', 'kind'}:
+            raise ManifestError('Invalid manifest entry')
+        path = change['path']
+        if not isinstance(path, str) or path in seen:
+            raise ManifestError('Invalid or duplicate manifest path')
+        seen.add(path)
+        if classify(path) != change['kind'] or change['kind'] == 'non-runtime':
+            raise ManifestError('Invalid runtime path type')
+        for key in ('old', 'new'):
+            value = change[key]
+            if value is not None and (not isinstance(value, str) or not re.fullmatch(r'[0-9a-f]{40}', value)):
+                raise ManifestError('Invalid blob identifier')
+        if change['old'] == change['new']:
+            raise ManifestError('Manifest entry has no change')
+
+
 def verify_archive(manifest, archive):
+    validate_manifest(manifest)
     expected = {change['path']: change['new'] for change in manifest['changes'] if change['new'] is not None}
     if len(expected) != sum(change['new'] is not None for change in manifest['changes']):
         raise ManifestError('Duplicate paths in manifest')
@@ -110,15 +138,26 @@ def verify_archive(manifest, archive):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--repo', default='.')
-    parser.add_argument('--base', required=True)
-    parser.add_argument('--source', required=True)
+    parser.add_argument('--base')
+    parser.add_argument('--source')
+    parser.add_argument('--manifest')
     parser.add_argument('--verify-archive')
     args = parser.parse_args()
     try:
-        result = create_manifest(args.repo, args.base, args.source)
+        if args.manifest:
+            if args.base or args.source:
+                raise ManifestError('Supply a manifest or Git commits, not both')
+            with open(args.manifest, encoding='utf-8') as stream:
+                result = json.load(stream)
+            validate_manifest(result)
+        else:
+            if not args.base or not args.source:
+                raise ManifestError('Both Git commits are required')
+            result = create_manifest(args.repo, args.base, args.source)
+            validate_manifest(result)
         if args.verify_archive:
             verify_archive(result, args.verify_archive)
-    except (ManifestError, UnicodeError, OSError, tarfile.TarError) as exc:
+    except (ManifestError, UnicodeError, OSError, ValueError, tarfile.TarError) as exc:
         print(f'Release manifest refused: {exc}', file=sys.stderr)
         return 1
     print(json.dumps(result, sort_keys=True, separators=(',', ':')))
