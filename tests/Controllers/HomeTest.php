@@ -580,9 +580,9 @@ class HomeTest extends CIUnitTestCase
 
         $response->assertStatus(200);
         $body = $response->getBody();
-        $this->assertStringContainsString('<style id="seasonal-theme">', $body);
+        $this->assertStringContainsString('<style id="seasonal-theme" data-theme="christmas">', $body);
         $this->assertStringContainsString('@media screen {', $body);
-        $this->assertStringContainsString('season-snowfall', $body);
+        $this->assertStringContainsString('season-fall 6s', $body);
         $this->assertStringContainsString('prefers-reduced-motion', $body);
         $this->assertStringContainsString('Season\27 s', $body);
     }
@@ -597,5 +597,27 @@ class HomeTest extends CIUnitTestCase
 
         $response->assertStatus(200);
         $this->assertStringNotContainsString('seasonal-theme', $response->getBody());
+    }
+
+    public function testGetIndex_AcceptsScheduledThemeCoveringToday(): void
+    {
+        $today = date('Y-m-d');
+        $schedule = ['seasonal_period' => 'dates', 'seasonal_theme' => 'off'];
+        foreach (SEASONAL_THEMES as $theme) {
+            $schedule["seasonal_{$theme}_enabled"] = $theme === 'vesak';
+            $schedule["seasonal_{$theme}_start"] = $theme === 'vesak' ? $today : '';
+            $schedule["seasonal_{$theme}_end"] = $theme === 'vesak' ? $today : '';
+        }
+        model(Appconfig::class)->batch_save($schedule);
+
+        $response = $this->withSession(['person_id' => 1, 'menu_group' => 'home'])->get('/home');
+
+        model(Appconfig::class)->batch_save(['seasonal_vesak_enabled' => false]);
+
+        $response->assertStatus(200);
+        $body = $response->getBody();
+        $this->assertStringContainsString('<style id="seasonal-theme" data-theme="vesak">', $body);
+        $this->assertStringContainsString('season-sway', $body);
+        $this->assertStringContainsString('Happy\20 Vesak', $body);
     }
 }
