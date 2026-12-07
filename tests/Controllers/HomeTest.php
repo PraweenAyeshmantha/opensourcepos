@@ -567,7 +567,7 @@ class HomeTest extends CIUnitTestCase
         $response = $this->withSession(['person_id' => 1, 'menu_group' => 'home'])->get('/home');
 
         $response->assertStatus(200);
-        $this->assertStringNotContainsString('season-', $response->getBody());
+        $this->assertStringNotContainsString('seasonal-theme', $response->getBody());
     }
 
     public function testGetIndex_AcceptsChristmasDecorationsWhenEnabled(): void
@@ -576,13 +576,28 @@ class HomeTest extends CIUnitTestCase
 
         $response = $this->withSession(['person_id' => 1, 'menu_group' => 'home'])->get('/home');
 
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'off', 'seasonal_snow' => false]);
+
+        $response->assertStatus(200);
+        $body = $response->getBody();
+        $this->assertStringContainsString('<style id="seasonal-theme">', $body);
+        $this->assertStringContainsString('@media screen {', $body);
+        $this->assertStringContainsString('season-snowfall', $body);
+        $this->assertStringContainsString('prefers-reduced-motion', $body);
+        $this->assertStringContainsString('Season\27 s', $body);
+    }
+
+    public function testGetIndex_RequiresSnowSettingForSnowfall(): void
+    {
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'christmas', 'seasonal_period' => 'always', 'seasonal_snow' => false]);
+
+        $response = $this->withSession(['person_id' => 1, 'menu_group' => 'home'])->get('/home');
+
         model(Appconfig::class)->batch_save(['seasonal_theme' => 'off']);
 
         $response->assertStatus(200);
         $body = $response->getBody();
-        $this->assertStringContainsString('<body class="season-christmas season-snow">', $body);
-        $this->assertStringContainsString('class="season-garland" aria-hidden="true"', $body);
-        $this->assertStringContainsString('@media screen', $body);
-        $this->assertStringContainsString('prefers-reduced-motion', $body);
+        $this->assertStringContainsString('<style id="seasonal-theme">', $body);
+        $this->assertStringNotContainsString('season-snowfall', $body);
     }
 }

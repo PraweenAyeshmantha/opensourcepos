@@ -48,100 +48,9 @@ $request = Services::request();
             overflow: auto;
         }
     </style>
-
-    <?php
-    $season = activeSeasonalTheme($config);
-    $bodyClasses = $season === '' ? '' : trim("season-$season " . (empty($config['seasonal_snow']) ? '' : 'season-snow'));
-    ?>
-    <?php if ($season === 'christmas'): ?>
-        <style>
-            @media screen {
-                .season-christmas .topbar {
-                    position: relative;
-                    overflow: hidden;
-                    background: #1E5631;
-                    color: #FFFFFF;
-                }
-
-                .season-christmas .topbar > .container {
-                    position: relative;
-                    z-index: 1;
-                }
-
-                .season-christmas .topbar a {
-                    color: #FFFFFF;
-                }
-
-                .season-christmas .season-star {
-                    vertical-align: -1px;
-                    margin-right: 4px;
-                }
-
-                .season-christmas .navbar-brand {
-                    position: relative;
-                }
-
-                .season-christmas .navbar-brand::after {
-                    content: "";
-                    position: absolute;
-                    top: 6px;
-                    right: -2px;
-                    width: 18px;
-                    height: 12px;
-                    transform: rotate(18deg);
-                    pointer-events: none;
-                    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M2 11Q9-6 16 11Z' fill='%23B3261E'/%3E%3Crect y='9' width='18' height='3' rx='1.5' fill='%23fff'/%3E%3Ccircle cx='9' cy='1.5' r='1.8' fill='%23fff'/%3E%3C/svg%3E") no-repeat;
-                }
-
-                .season-garland {
-                    position: absolute;
-                    left: 0;
-                    right: 0;
-                    bottom: -12px;
-                    height: 12px;
-                    pointer-events: none;
-                    background:
-                        radial-gradient(ellipse 3px 4px at 8px 7px, #B3261E 95%, transparent) 0 0 / 64px 12px repeat-x,
-                        radial-gradient(ellipse 3px 4px at 24px 7px, #D4A017 95%, transparent) 0 0 / 64px 12px repeat-x,
-                        radial-gradient(ellipse 3px 4px at 40px 7px, #2E9E5B 95%, transparent) 0 0 / 64px 12px repeat-x,
-                        radial-gradient(ellipse 3px 4px at 56px 7px, #5DADE2 95%, transparent) 0 0 / 64px 12px repeat-x,
-                        linear-gradient(#4A6072, #4A6072) 0 2px / 100% 1px no-repeat;
-                }
-
-                .season-snow .topbar::before {
-                    content: "";
-                    position: absolute;
-                    top: -24px;
-                    left: 0;
-                    right: 0;
-                    bottom: 0;
-                    pointer-events: none;
-                    opacity: 0.6;
-                    background:
-                        radial-gradient(circle at 10px 6px, #FFFFFF 1px, transparent 1.5px) 0 0 / 90px 24px,
-                        radial-gradient(circle at 55px 18px, #FFFFFF 1.2px, transparent 1.7px) 0 0 / 90px 24px,
-                        radial-gradient(circle at 75px 10px, #FFFFFF 0.8px, transparent 1.3px) 0 0 / 90px 24px;
-                    animation: season-snowfall 6s linear infinite;
-                    will-change: transform;
-                }
-
-                @keyframes season-snowfall {
-                    to {
-                        transform: translateY(24px);
-                    }
-                }
-            }
-
-            @media (prefers-reduced-motion: reduce) {
-                .season-snow .topbar::before {
-                    animation: none;
-                }
-            }
-        </style>
-    <?php endif; ?>
 </head>
 
-<body<?= $bodyClasses === '' ? '' : ' class="' . esc($bodyClasses, 'attr') . '"' ?>>
+<body>
     <div class="wrapper">
         <div class="topbar">
             <div class="container">
@@ -156,13 +65,7 @@ $request = Services::request();
                 </div>
 
                 <div class="navbar-center" style="text-align: center;">
-                    <?php if ($season === 'christmas'): ?>
-                        <svg class="season-star" aria-hidden="true" width="12" height="14" viewBox="0 0 14 16"><path d="M7 0l4 5H9l4 5H9.5L13 14H1l3.5-4H1l4-5H3z" fill="#D4A017"></path><rect x="6" y="14" width="2" height="2" fill="#D4A017"></rect></svg>
-                    <?php endif; ?>
                     <strong><?= esc($config['company']) ?></strong>
-                    <?php if ($season === 'christmas'): ?>
-                        <span class="hidden-xs">&nbsp;·&nbsp;<?= lang('Config.seasonal_greeting') ?></span>
-                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -193,9 +96,6 @@ $request = Services::request();
                     </ul>
                 </div>
             </div>
-            <?php if ($season === 'christmas'): ?>
-                <div class="season-garland" aria-hidden="true"></div>
-            <?php endif; ?>
         </div>
 
         <div class="container">
