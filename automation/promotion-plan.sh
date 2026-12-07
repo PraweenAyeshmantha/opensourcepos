@@ -20,11 +20,13 @@ tag=$(awk -F= '$1 == "tag" {print $2}' "$record")
 [[ "$image" =~ ^sha256:[a-f0-9]{64}$ && "$base" =~ ^sha256:[a-f0-9]{64}$ && "$tag" == "ospos-toolkit:candidate-$id" ]] || fail 'Invalid release record.'
 [[ $(awk -F= '$1 == "deployed_image" {value=$2} END {print value}' "$record") == "$image" && $(docker inspect -f '{{.Image}}' stable-test-ospos) == "$image" ]] || fail 'The exact image is not currently deployed to test.'
 [[ $(awk -F= '$1 == "store_smoke_target" {value=$2} END {print value}' "$record") == nandana-stores && $(awk -F= '$1 == "store_smoke_image" {value=$2} END {print value}' "$record") == "$image" ]] || fail 'The exact candidate has not passed the isolated store snapshot rehearsal.'
+store_base=$(awk -F= '$1 == "store_smoke_base" {value=$2} END {print value}' "$record")
+[[ "$store_base" =~ ^sha256:[a-f0-9]{64}$ ]] || fail 'Store rehearsal image identity is missing.'
 exec 9>"$root/.lock"
 flock -n 9 || fail 'Another toolkit operation holds the lock.'
 container=$(docker inspect -f '{{.Id}}' "$service")
 [[ "$container" =~ ^[a-f0-9]{64}$ ]] || fail 'Store container not found.'
-[[ $(docker inspect -f '{{.Image}}' "$container") == "$base" ]] || fail 'Store image differs from the candidate base; a separate upgrade rehearsal is required.'
+[[ $(docker inspect -f '{{.Image}}' "$container") == "$store_base" ]] || fail 'Store image differs from the rehearsed store image.'
 [[ $(docker image inspect -f '{{.Id}}' "$tag") == "$image" ]] || fail 'Candidate tag no longer identifies the tested image.'
 [[ $(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$container") == "$project" ]] || fail 'Unexpected store project.'
 [[ $(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$container") == "$compose_file" ]] || fail 'Unexpected store Compose file.'
@@ -52,7 +54,7 @@ current_hash=$(sudo -n sha256sum "$compose_file" | awk '{print $1}')
 [[ $(docker inspect -f '{{.Id}}' "$service") == "$container" ]] || fail 'Store container changed during planning.'
 plan="$releases/$id-nandana-stores.plan"
 [[ ! -e "$plan" ]] || fail 'A plan already exists for this release; retain it and build a new candidate.'
-{ printf 'image=%s\nbase_image=%s\ncontainer=%s\ncompose_sha256=%s\nplanned_at=%s\n' "$image" "$base" "$container" "$current_hash" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > "$plan"
+{ printf 'image=%s\nbase_image=%s\nstore_base=%s\ncontainer=%s\ncompose_sha256=%s\nplanned_at=%s\n' "$image" "$base" "$store_base" "$container" "$current_hash" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > "$plan"
 printf 'Nandana promotion plan verified: %s\n' "$plan"
 
 

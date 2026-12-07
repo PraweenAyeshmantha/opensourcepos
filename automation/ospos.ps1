@@ -172,6 +172,7 @@ try {
                 if ($BackupPath -notmatch '^/home/ubuntu/ospos-toolkit-backups/nandana-stores-[A-Za-z0-9-]+$') { throw 'Supply a valid Nandana -BackupPath.' }
                 $scriptFile = 'smoke-store.sh'
                 $remoteArguments = "$Target $ReleaseId $BackupPath"
+                if ($AcknowledgeCompatibility) { $remoteArguments += ' acknowledged' }
             } else { throw 'This target has no verified smoke configuration.' }
             $serverScript = Get-Content -Raw (Join-Path $PSScriptRoot $scriptFile)
             $serverScript | & plink -batch -load $SshSession -ssh "tr -d '\r' | bash -s -- $remoteArguments" *>> $log

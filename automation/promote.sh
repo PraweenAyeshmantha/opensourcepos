@@ -52,17 +52,23 @@ case "$command" in
     [[ $(awk -F= '$1 == "smoke_image" {v=$2} END {print v}' "$record") == "$image" ]] || fail 'Candidate has not passed isolated smoke testing.'
     [[ $(awk -F= '$1 == "deployed_image" {v=$2} END {print v}' "$record") == "$image" && $(docker inspect -f '{{.Image}}' stable-test-ospos) == "$image" ]] || fail 'The exact candidate is not deployed and running on test.'
     [[ $(awk -F= '$1 == "store_smoke_target" {v=$2} END {print v}' "$record") == nandana-stores && $(awk -F= '$1 == "store_smoke_image" {v=$2} END {print v}' "$record") == "$image" ]] || fail 'The exact candidate has not passed the store snapshot rehearsal.'
+    store_base=$(awk -F= '$1 == "store_smoke_base" {v=$2} END {print v}' "$record")
+    [[ "$store_base" =~ ^sha256:[a-f0-9]{64}$ ]] || fail 'Store rehearsal image identity is missing.'
+    if [[ "$store_base" != "$base" ]]; then
+      [[ "${7:-}" == acknowledged ]] || fail 'Different store base requires explicit compatibility acknowledgement.'
+      [[ $(awk -F= '$1 == "validation_profile" {v=$2} END {print v}' "$record") == full ]] || fail 'A different store base requires full validation.'
+    fi
     store_snapshot=$(awk -F= '$1 == "store_smoke_backup" {v=$2} END {print v}' "$record")
     [[ "$store_snapshot" == "$backup_root"/nandana-stores-* && -d "$store_snapshot" && ! -L "$store_snapshot" && ! -e "$store_snapshot/INCOMPLETE" ]] || fail 'Store rehearsal snapshot is unavailable.'
     (cd "$store_snapshot" && sha256sum -c --quiet SHA256SUMS) || fail 'Store rehearsal snapshot verification failed.'
     [[ $(awk -F= '$1 == "validation_commit" {v=$2} END {print v}' "$record") == "$source_commit" && $(awk -F= '$1 == "validation_base" {v=$2} END {print v}' "$record") == "$base_commit" ]] || fail 'Matching test validation evidence is missing.'
     profile=$(awk -F= '$1 == "validation_profile" {v=$2} END {print v}' "$record")
     [[ "$profile" =~ ^(quick|standard|full)$ ]] || fail 'Validation profile is missing.'
-    [[ $(awk -F= '$1 == "image" {print $2}' "$plan") == "$image" && $(awk -F= '$1 == "base_image" {print $2}' "$plan") == "$base" ]] || fail 'Compose plan does not match the release.'
+    [[ $(awk -F= '$1 == "image" {print $2}' "$plan") == "$image" && $(awk -F= '$1 == "base_image" {print $2}' "$plan") == "$base" && $(awk -F= '$1 == "store_base" {print $2}' "$plan") == "$store_base" ]] || fail 'Compose plan does not match the release.'
     old_id=$(docker inspect -f '{{.Id}}' nandana-ospos)
     db_id=$(docker inspect -f '{{.Id}}' nandana-db)
     [[ "$old_id" =~ ^[a-f0-9]{64}$ && "$db_id" =~ ^[a-f0-9]{64}$ ]] || fail 'Store containers could not be identified.'
-    [[ $(awk -F= '$1 == "container" {print $2}' "$plan") == "$old_id" && $(docker inspect -f '{{.Image}}' "$old_id") == "$base" ]] || fail 'Store container changed since planning.'
+    [[ $(awk -F= '$1 == "container" {print $2}' "$plan") == "$old_id" && $(docker inspect -f '{{.Image}}' "$old_id") == "$store_base" ]] || fail 'Store container changed since planning.'
     [[ $(docker image inspect -f '{{.Id}}' "$tag") == "$image" ]] || fail 'Candidate tag changed since testing.'
     compose_dir=/var/lib/docker/volumes/portainer_data/_data/compose/3
     compose_file="$compose_dir/docker-compose.yml"
@@ -79,7 +85,7 @@ case "$command" in
     [[ "$expected_hash" =~ ^[a-f0-9]{64}$ && $(sudo -n sha256sum "$compose_file" | awk '{print $1}') == "$expected_hash" ]] || fail 'Compose file changed since planning.'
     docker diff "$old_id" | awk '$2 ~ /^\/app\// && $2 !~ /^\/app\/writable(\/|$)/ && $2 !~ /^\/app\/public\/uploads(\/|$)/ && $2 != "/app/.env" {found=1} END {exit found}' || fail 'Store container has application changes outside its image.'
     schema_without_db_name() {
-      docker exec "$1" sh -ec 'test -n "$MARIADB_DATABASE"; test -n "$MARIADB_USER"; test -n "$MARIADB_PASSWORD"; export MYSQL_PWD="$MARIADB_PASSWORD"; exec mariadb-dump --single-transaction --no-data --skip-comments --skip-dump-date --routines --triggers --user="$MARIADB_USER" "$MARIADB_DATABASE"' | sed -E 's/AUTO_INCREMENT=[0-9]+/AUTO_INCREMENT=0/g' | sha256sum | awk '{print $1}'
+      docker exec "$1" sh -ec 'test -n "$MARIADB_DATABASE"; test -n "$MARIADB_USER"; test -n "$MARIADB_PASSWORD"; export MYSQL_PWD="$MARIADB_PASSWORD"; exec mariadb-dump --single-transaction --no-data --skip-comments --skip-dump-date --routines --triggers --user="$MARIADB_USER" "$MARIADB_DATABASE"' | sed -E 's/ AUTO_INCREMENT=[0-9]+//g' | sha256sum | awk '{print $1}'
     }
     test_schema=$(schema_without_db_name stable-test-db)
     store_schema=$(schema_without_db_name "$db_id")

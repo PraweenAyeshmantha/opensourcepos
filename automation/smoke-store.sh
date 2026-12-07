@@ -4,6 +4,7 @@ umask 077
 target=${1:-}
 id=${2:-}
 backup=${3:-}
+compatibility=${4:-not-acknowledged}
 [[ "$target" == nandana-stores ]] || { printf '%s\n' 'Store rehearsal target is not verified.' >&2; exit 1; }
 root="$HOME/ospos-toolkit-backups"
 releases="$HOME/ospos-toolkit-releases"
@@ -19,14 +20,19 @@ base=$(awk -F= '$1 == "base_image" {print $2}' "$record")
 [[ "$image" =~ ^sha256:[a-f0-9]{64}$ && "$base" =~ ^sha256:[a-f0-9]{64}$ ]] || fail 'Invalid release image IDs.'
 [[ $(awk -F= '$1 == "deployed_image" {v=$2} END {print v}' "$record") == "$image" ]] || fail 'Candidate has not been deployed to test.'
 [[ $(docker inspect -f '{{.Image}}' stable-test-ospos) == "$image" ]] || fail 'The tested candidate is no longer running on test.'
-[[ $(docker inspect -f '{{.Image}}' nandana-ospos) == "$base" ]] || fail 'Store image differs from the candidate base; manual upgrade rehearsal is required.'
+store_base=$(docker inspect -f '{{.Image}}' nandana-ospos)
+[[ "$store_base" =~ ^sha256:[a-f0-9]{64}$ ]] || fail 'Invalid store image ID.'
+if [[ "$store_base" != "$base" ]]; then
+  [[ "$compatibility" == acknowledged ]] || fail 'Different store base requires explicit compatibility acknowledgement.'
+  [[ $(awk -F= '$1 == "validation_profile" {v=$2} END {print v}' "$record") == full ]] || fail 'A different store base requires full test validation.'
+fi
 [[ $(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' nandana-ospos) == nandana-stores-ospos && $(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' nandana-ospos) == /var/lib/docker/volumes/portainer_data/_data/compose/3/docker-compose.yml ]] || fail 'Store Compose identity changed.'
 [[ $(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/.env"}}{{.Source}}{{end}}{{end}}' nandana-ospos) == /opt/docker/ospos/nandana-stores/.env ]] || fail 'Store configuration mount changed.'
 [[ $(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/public/uploads"}}{{.Source}}{{end}}{{end}}' nandana-ospos) == /var/lib/docker/volumes/nandana-stores-ospos_nandana_uploads/_data ]] || fail 'Store uploads mount changed.'
 [[ $(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/writable/logs"}}{{.Source}}{{end}}{{end}}' nandana-ospos) == /var/lib/docker/volumes/nandana-stores-ospos_nandana_logs/_data ]] || fail 'Store logs mount changed.'
 docker exec nandana-ospos sh -c 'test "$MYSQL_HOST_NAME" = nandana-db' || fail 'Store database host is unexpected.'
 read -r _ backup_image < "$backup/image.txt"
-[[ "$backup_image" == "$base" ]] || fail 'Snapshot and candidate base image differ.'
+[[ "$backup_image" == "$store_base" ]] || fail 'Snapshot and current store image differ.'
 exec 9>"$root/.lock"
 flock -n 9 || fail 'Another toolkit operation holds the lock.'
 (cd "$backup" && sha256sum -c --quiet SHA256SUMS)
@@ -44,9 +50,9 @@ app="ospos-store-smoke-app-$id"
 log="$releases/$id-store-smoke.log"
 cleanup() {
   local failed=0
-  if [[ "${app_created:-}" == yes ]]; then docker rm -fv "$app" >/dev/null 2>&1 || failed=1; fi
-  if [[ "${db_created:-}" == yes ]]; then docker rm -fv "$db" >/dev/null 2>&1 || failed=1; fi
-  if [[ "${network_created:-}" == yes ]]; then docker network rm "$network" >/dev/null 2>&1 || failed=1; fi
+  if [[ "${app_created:-}" == yes ]] && docker inspect "$app" >/dev/null 2>&1; then docker rm -fv "$app" >/dev/null 2>&1 || failed=1; fi
+  if [[ "${db_created:-}" == yes ]] && docker inspect "$db" >/dev/null 2>&1; then docker rm -fv "$db" >/dev/null 2>&1 || failed=1; fi
+  if [[ "${network_created:-}" == yes ]] && docker network inspect "$network" >/dev/null 2>&1; then docker network rm "$network" >/dev/null 2>&1 || failed=1; fi
   if ! rm -rf "$scratch"; then failed=1; fi
   if (( failed )); then printf 'Smoke cleanup failed; inspect %s, %s, %s and %s.\n' "$app" "$db" "$network" "$scratch" >&2; exit 1; fi
 }
@@ -96,7 +102,8 @@ awk -F '|' '
 ' "$scratch/migration-status" || fail 'Migration status is missing, unreadable or has pending entries; a manual migration plan is required.'
 cleanup
 trap - EXIT
-{ printf 'store_smoke_target=%s\nstore_smoke_image=%s\nstore_smoke_backup=%s\nstore_smoke_at=%s\n' "$target" "$image" "$backup" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } >> "$record"
+[[ $(docker inspect -f '{{.Image}}' nandana-ospos) == "$store_base" && $(docker inspect -f '{{.Image}}' stable-test-ospos) == "$image" ]] || fail 'Store or test image changed during the rehearsal.'
+{ printf 'store_smoke_target=%s\nstore_smoke_image=%s\nstore_smoke_base=%s\nstore_smoke_backup=%s\nstore_smoke_at=%s\n' "$target" "$image" "$store_base" "$backup" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } >> "$record"
 printf 'Isolated store candidate smoke passed for %s; release %s.\n' "$target" "$id"
 
 
