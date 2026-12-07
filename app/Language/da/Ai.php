@@ -8,6 +8,7 @@ return [
     'greeting' => '',
     'invalid_message' => '',
     'message' => '',
+    'no_access' => '',
     'notice' => '',
     'placeholder' => '',
     'quota' => '',

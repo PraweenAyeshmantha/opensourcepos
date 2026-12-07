@@ -8,6 +8,7 @@ return [
     'greeting' => 'Hello! How can I help you today?',
     'invalid_message' => 'Please enter a valid message of at most 4,000 characters.',
     'message' => 'Message',
+    'no_access' => 'Your account does not have access to that screen or report, so I cannot help with it. Ask an administrator if you need access.',
     'notice' => 'Messages are sent to Google and may be used to improve its products on the free tier. Do not enter confidential information. This assistant cannot access store data or change records.',
     'placeholder' => 'Type a message...',
     'quota' => 'The request limit has been reached. Please try again later.',

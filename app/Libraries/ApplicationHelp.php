@@ -22,10 +22,11 @@ class ApplicationHelp
             'pattern'    => '/\b(promotions?|offers?|campaigns?|discounts?)\b/i',
             'files'      => ['app/Views/items/manage.php', 'app/Views/promotions/manage.php', 'app/Views/promotions/details.php', 'app/Views/promotions/preview.php', 'app/Controllers/Promotions.php', 'app/Language/en/Promotions.php'],
         ],
+        // Not the controller or language file: they name every report, while the access notes list only those the employee can open.
         'reports' => [
             'permission' => 'reports',
             'pattern'    => '/\b(reports?|analytics|summaries|summary|graphs?|charts?)\b/i',
-            'files'      => ['app/Views/reports/listing.php', 'app/Views/reports/date_input.php', 'app/Controllers/Reports.php', 'app/Language/en/Reports.php'],
+            'files'      => ['app/Views/reports/listing.php', 'app/Views/reports/date_input.php'],
         ],
         'customers' => [
             'permission' => 'customers',
@@ -72,8 +73,47 @@ class ApplicationHelp
             'pattern'    => '/\b(gift\s*cards?)\b/i',
             'files'      => ['app/Views/giftcards/manage.php', 'app/Views/giftcards/form.php', 'app/Controllers/Giftcards.php', 'app/Language/en/Giftcards.php'],
         ],
+        'item_kits' => [
+            'permission' => 'item_kits',
+            'pattern'    => '/\b(item\s*kits?|kits?|bundles?)\b/i',
+            'files'      => [],
+        ],
+        'attributes' => [
+            'permission' => 'attributes',
+            'pattern'    => '/\b(attributes?|custom\s+fields?)\b/i',
+            'files'      => [],
+        ],
+        'messages' => [
+            'permission' => 'messages',
+            'pattern'    => '/\b(sms|text\s+messages?|send\s+(?:an?\s+)?messages?)\b/i',
+            'files'      => [],
+        ],
+        'expenses_categories' => [
+            'permission' => 'expenses_categories',
+            'pattern'    => '/\bexpenses?\s+categor(?:y|ies)\b/i',
+            'files'      => [],
+        ],
     ];
-    private const STOP_WORDS = ['the', 'and', 'for', 'how', 'what', 'where', 'can', 'you', 'does', 'this', 'that', 'with', 'from', 'into', 'use', 'using', 'please', 'tell', 'help', 'function', 'works', 'work', 'ospos'];
+
+    // Ordered so that compound names ("sales tax", "item sales") are claimed before their single words.
+    private const REPORT_SUBJECTS = [
+        '/\bsales?\s+tax(?:es)?\b/i'               => 'reports_sales_taxes',
+        '/\b(?:detailed\s+)?items?\s+sales?\b/i'   => 'reports_sales',
+        '/\bexpenses?(?:\s+categor(?:y|ies))?\b/i' => 'reports_expenses_categories',
+        '/\b(?:low\s+)?(?:inventory|stock)\b/i'    => 'reports_inventory',
+        '/\bcategor(?:y|ies)\b/i'                  => 'reports_categories',
+        '/\b(?:customers?|clients?)\b/i'           => 'reports_customers',
+        '/\bdiscounts?\b/i'                        => 'reports_discounts',
+        '/\b(?:employees?|staff|cashiers?)\b/i'    => 'reports_employees',
+        '/\b(?:items?|products?)\b/i'              => 'reports_items',
+        '/\b(?:payments?|tenders?)\b/i'            => 'reports_payments',
+        '/\b(?:receivings?|purchases?)\b/i'        => 'reports_receivings',
+        '/\b(?:sales?|transactions?|revenue)\b/i'  => 'reports_sales',
+        '/\b(?:suppliers?|vendors?)\b/i'           => 'reports_suppliers',
+        '/\b(?:tax(?:es)?|vat|gst)\b/i'            => 'reports_taxes',
+    ];
+    private const MENU_MODULES = ['home', 'office'];
+    private const STOP_WORDS   = ['the', 'and', 'for', 'how', 'what', 'where', 'can', 'you', 'does', 'this', 'that', 'with', 'from', 'into', 'use', 'using', 'please', 'tell', 'help', 'function', 'works', 'work', 'ospos'];
 
     private Closure $translate;
 
@@ -192,6 +232,101 @@ class ApplicationHelp
         }
 
         return $result;
+    }
+
+    /**
+     * True when the question is only about screens or reports the employee cannot open, so it is refused without asking the model.
+     * A question that also concerns a module the employee can open is left to the model, which receives the access notes.
+     *
+     * @param array<string, string> $modules           Menu group keyed by each module the employee can open
+     * @param list<string>          $reportPermissions Report grants (such as reports_sales) of the employee
+     */
+    public function isRestricted(string $question, array $modules, array $reportPermissions): bool
+    {
+        if ($this->deniedReports($question, $reportPermissions) !== []) {
+            return true;
+        }
+
+        return $this->deniedModules($question, $modules) !== [] && $this->matchGroups($question, $modules) === [];
+    }
+
+    /**
+     * Tells the model what the employee may open, so it never explains other screens or reports.
+     *
+     * @param array<string, string> $modules           Menu group keyed by each module the employee can open
+     * @param list<string>          $reportPermissions Report grants (such as reports_sales) of the employee
+     *
+     * @return list<string>
+     */
+    public function access(string $question, array $modules, array $reportPermissions): array
+    {
+        $labels = array_values(array_map(fn (string $module): string => ($this->translate)("Module.{$module}"), array_diff(array_keys($modules), self::MENU_MODULES)));
+        $notes  = [$labels === []
+            ? 'This user cannot open any module.'
+            : 'This user can open only these modules: "' . implode('", "', $labels) . '".'];
+
+        if (isset($modules['reports']) && preg_match(self::GROUPS['reports']['pattern'], $question) === 1) {
+            $reports = array_unique(array_map(fn (string $permission): string => $this->reportLabel($permission), $reportPermissions));
+            $notes[] = $reports === []
+                ? 'This user cannot open any report.'
+                : 'In "' . ($this->translate)('Module.reports') . '", this user can open only these reports: "' . implode('", "', $reports) . '".';
+        }
+
+        $denied = array_unique(array_merge($this->deniedModules($question, $modules), $this->deniedReports($question, $reportPermissions)));
+        if ($denied !== []) {
+            $notes[] = 'This user cannot open "' . implode('", "', $denied) . '": do not explain or describe them.';
+        }
+
+        return $notes;
+    }
+
+    /**
+     * @return list<string> On-screen names of the modules the question mentions that the employee cannot open
+     */
+    private function deniedModules(string $question, array $modules): array
+    {
+        $denied = [];
+
+        foreach (self::GROUPS as $group) {
+            if (! isset($modules[$group['permission']]) && preg_match($group['pattern'], $question) === 1) {
+                $denied[] = ($this->translate)("Module.{$group['permission']}");
+            }
+        }
+
+        return array_values(array_unique($denied));
+    }
+
+    /**
+     * @return list<string> On-screen names of the reports the question mentions that the employee cannot open
+     */
+    private function deniedReports(string $question, array $reportPermissions): array
+    {
+        if (preg_match(self::GROUPS['reports']['pattern'], $question) !== 1) {
+            return [];
+        }
+        if ($reportPermissions === []) {
+            return [($this->translate)('Module.reports')];
+        }
+        $denied = [];
+
+        foreach (self::REPORT_SUBJECTS as $pattern => $permission) {
+            if (preg_match($pattern, $question) !== 1) {
+                continue;
+            }
+            $question = (string) preg_replace($pattern, ' ', $question);
+            if (! in_array($permission, $reportPermissions, true)) {
+                $denied[] = $this->reportLabel($permission);
+            }
+        }
+
+        return array_values(array_unique($denied));
+    }
+
+    private function reportLabel(string $permission): string
+    {
+        $name = substr($permission, strlen('reports_'));
+
+        return ($this->translate)("Reports.{$name}") . ($name === 'sales' ? ' (sales)' : '');
     }
 
     private function matchGroups(string $question, array $modules): array

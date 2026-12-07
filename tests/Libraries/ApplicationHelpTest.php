@@ -150,6 +150,76 @@ class ApplicationHelpTest extends CIUnitTestCase
         }
     }
 
+    public function testSearch_RejectsReportNamesFromUngrantedSources(): void
+    {
+        $files = array_column((new ApplicationHelp())->search('How do I run a sales report?', self::ALL_MODULES), 'file');
+        $this->assertNotContains('app/Controllers/Reports.php', $files);
+        $this->assertNotContains('app/Language/en/Reports.php', $files);
+    }
+
+    public function testIsRestricted_RejectsReportWithoutGrant(): void
+    {
+        $this->assertTrue((new ApplicationHelp())->isRestricted('How do I see the low inventory report?', self::ALL_MODULES, ['reports_sales']));
+    }
+
+    public function testIsRestricted_RejectsReportsWithoutReportsModule(): void
+    {
+        $this->assertTrue((new ApplicationHelp())->isRestricted('Where is the sales report?', ['sales' => 'home'], []));
+    }
+
+    public function testIsRestricted_RejectsMixedReportRequestWithOneUngrantedReport(): void
+    {
+        $this->assertTrue((new ApplicationHelp())->isRestricted('Show me the sales and supplier reports', self::ALL_MODULES, ['reports_sales']));
+    }
+
+    public function testIsRestricted_AcceptsGrantedReport(): void
+    {
+        $this->assertFalse((new ApplicationHelp())->isRestricted('How do I open the sales summary report?', self::ALL_MODULES, ['reports_sales']));
+    }
+
+    public function testIsRestricted_AcceptsCompoundReportNamesWithTheirOwnGrant(): void
+    {
+        $help = new ApplicationHelp();
+        $this->assertFalse($help->isRestricted('Where is the sales tax report?', self::ALL_MODULES, ['reports_sales_taxes']));
+        $this->assertFalse($help->isRestricted('Where is the detailed item sales report?', self::ALL_MODULES, ['reports_sales']));
+    }
+
+    public function testIsRestricted_RejectsScreenWithoutPermission(): void
+    {
+        $this->assertTrue((new ApplicationHelp())->isRestricted(self::EMPLOYEE_QUESTION, ['sales' => 'home'], []));
+        $this->assertTrue((new ApplicationHelp())->isRestricted('How do I create an item kit?', ['sales' => 'home'], []));
+    }
+
+    public function testIsRestricted_AcceptsQuestionAboutPermittedScreen(): void
+    {
+        $this->assertFalse((new ApplicationHelp())->isRestricted('How do I give a discount on a sale?', ['sales' => 'home'], []));
+    }
+
+    public function testIsRestricted_AcceptsGeneralQuestions(): void
+    {
+        $this->assertFalse((new ApplicationHelp())->isRestricted('What is the weather?', ['sales' => 'home'], []));
+    }
+
+    public function testAccess_RequiresOnlyPermittedModulesAndReports(): void
+    {
+        $notes = (new ApplicationHelp())->access('Which report shows my sales?', ['home' => 'home', 'sales' => 'home', 'reports' => 'home'], ['reports_sales', 'reports_items']);
+        $this->assertSame([
+            'This user can open only these modules: "Sales", "Reports".',
+            'In "Reports", this user can open only these reports: "Transactions (sales)", "Items".',
+        ], $notes);
+    }
+
+    public function testAccess_RejectsMentionedUnpermittedScreens(): void
+    {
+        $notes = (new ApplicationHelp())->access('How do I sell an item and add an employee?', ['sales' => 'home'], []);
+        $this->assertContains('This user cannot open "Items", "Employees": do not explain or describe them.', $notes);
+    }
+
+    public function testAccess_RejectsAllModulesWhenNoneArePermitted(): void
+    {
+        $this->assertSame(['This user cannot open any module.'], (new ApplicationHelp())->access('Hello', ['home' => 'home'], []));
+    }
+
     public function testSearch_RequiresValidApplicationRoot(): void
     {
         $this->assertSame([], (new ApplicationHelp('/nonexistent-ospos-root'))->search('Where are promotions?', self::ALL_MODULES));

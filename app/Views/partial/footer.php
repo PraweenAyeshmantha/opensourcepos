@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Employee;
 use Config\OSPOS;
 
 ?>
@@ -20,7 +19,7 @@ use Config\OSPOS;
                 </strong>.
             </div>
         </div>
-    <?php if (isset($user_info) && model(Employee::class)->has_module_grant('config', (int) $user_info->person_id)): ?>
+    <?php if (isset($user_info)): ?>
         <link rel="stylesheet" href="<?= base_url('css/ai_chat.css?v=2') ?>">
         <div class="ai-chat-widget">
             <div class="ai-chat-popover" id="ai-chat-popover" hidden>

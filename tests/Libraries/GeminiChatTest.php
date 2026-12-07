@@ -40,6 +40,38 @@ class GeminiChatTest extends CIUnitTestCase
         $this->assertSame('Hello', $chat->send([], [['file' => 'app/Views/items/manage.php', 'line' => 95, 'text' => 'promotions']], ['"Items" is opened by clicking its icon.']));
     }
 
+    public function testSend_RequiresAccessRulesInInstruction(): void
+    {
+        $response = $this->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn('{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}');
+        $client = $this->createMock(CURLRequest::class);
+        $client->expects($this->once())->method('post')->with(
+            $this->anything(),
+            $this->callback(static function (array $options): bool {
+                $instruction = $options['json']['systemInstruction']['parts'][0]['text'];
+                return str_contains($instruction, "Access rules for this user:\n- This user can open only these modules: \"Sales\".")
+                    && str_contains($instruction, 'does not have access to it');
+            })
+        )->willReturn($response);
+        $chat = new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite');
+        $this->assertSame('Hello', $chat->send([], [], [], ['This user can open only these modules: "Sales".']));
+    }
+
+    public function testSend_RejectsAllModulesWithoutAccessRules(): void
+    {
+        $response = $this->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('getBody')->willReturn('{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}');
+        $client = $this->createMock(CURLRequest::class);
+        $client->expects($this->once())->method('post')->with(
+            $this->anything(),
+            $this->callback(static fn (array $options): bool => str_contains($options['json']['systemInstruction']['parts'][0]['text'], "Access rules for this user:\n- This user cannot open any module."))
+        )->willReturn($response);
+        $chat = new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite');
+        $this->assertSame('Hello', $chat->send([]));
+    }
+
     public function testSend_RejectsSourceFileReferencesInInstruction(): void
     {
         $response = $this->createMock(ResponseInterface::class);

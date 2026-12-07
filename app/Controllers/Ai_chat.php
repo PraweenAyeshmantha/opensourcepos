@@ -12,7 +12,8 @@ class Ai_chat extends Secure_Controller
 {
     public function __construct()
     {
-        parent::__construct('config');
+        // Every employee may chat; answers are limited to the modules and reports they can open.
+        parent::__construct();
     }
 
     public function getIndex(): string
@@ -50,12 +51,16 @@ class Ai_chat extends Secure_Controller
         if (count($messages) >= 3 && str_word_count($question) < 5) {
             $question = $messages[count($messages) - 3]['text'] . ' ' . $question;
         }
-        $modules = $this->getMenuLocations($personId);
-        $help    = new ApplicationHelp();
-        $client  = new GeminiChat(Services::curlrequest(), (string) env('gemini.apiKey', ''), (string) env('gemini.model', 'gemini-3.1-flash-lite'));
+        $modules           = $this->getMenuLocations($personId);
+        $reportPermissions = $this->getReportPermissions($personId, $modules);
+        $help              = new ApplicationHelp();
+        if ($help->isRestricted($question, $modules, $reportPermissions)) {
+            return $this->response->setJSON(['reply' => lang('Ai.no_access')]);
+        }
+        $client = new GeminiChat(Services::curlrequest(), (string) env('gemini.apiKey', ''), (string) env('gemini.model', 'gemini-3.1-flash-lite'));
 
         try {
-            $reply = $client->send($contents, $help->search($question, $modules), $help->navigation($question, $modules));
+            $reply = $client->send($contents, $help->search($question, $modules), $help->navigation($question, $modules), $help->access($question, $modules, $reportPermissions));
         } catch (RuntimeException $exception) {
             $key = match ($exception->getMessage()) {
                 'configuration'  => 'configuration',
@@ -86,5 +91,20 @@ class Ai_chat extends Secure_Controller
         }
 
         return $locations;
+    }
+
+    /**
+     * @param array<string, string> $modules
+     *
+     * @return list<string>
+     */
+    private function getReportPermissions(int $personId, array $modules): array
+    {
+        if (! isset($modules['reports'])) {
+            return [];
+        }
+        $permissions = array_column($this->employee->get_employee_grants($personId), 'permission_id');
+
+        return array_values(array_filter($permissions, static fn (string $permission): bool => str_starts_with($permission, 'reports_')));
     }
 }
