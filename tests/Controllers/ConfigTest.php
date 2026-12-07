@@ -401,6 +401,60 @@ class ConfigTest extends CIUnitTestCase
         $this->assertStringContainsString('theme', strtolower($result['message']));
     }
 
+    public function testPostSaveGeneral_AcceptsChristmasSeasonalTheme(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_theme'  => 'christmas',
+            'seasonal_period' => 'always',
+            'seasonal_snow'   => 'seasonal_snow',
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertTrue($result['success']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_theme', 'value' => 'christmas']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_period', 'value' => 'always']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_snow', 'value' => '1']);
+    }
+
+    public function testPostSaveGeneral_AcceptsMissingSeasonalSettingsAsOff(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload());
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertTrue($result['success']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_theme', 'value' => 'off']);
+        $this->seeInDatabase('app_config', ['key' => 'seasonal_period', 'value' => 'auto']);
+    }
+
+    public function testPostSaveGeneral_RejectsUnknownSeasonalTheme(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_theme' => '"><script>alert(1)</script>',
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+    }
+
+    public function testPostSaveGeneral_RejectsUnknownSeasonalPeriod(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload([
+            'seasonal_theme'  => 'christmas',
+            'seasonal_period' => 'forever',
+        ]));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+    }
+
     // ========== postSaveTax: negative default tax rate ==========
 
     public function testSaveTax_RejectsNegativeDefaultTaxRate(): void

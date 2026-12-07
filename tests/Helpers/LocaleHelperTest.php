@@ -5,6 +5,7 @@ namespace Tests\Helpers;
 use CodeIgniter\Config\Factories;
 use CodeIgniter\Test\CIUnitTestCase;
 use Config\OSPOS;
+use DateTimeImmutable;
 
 class LocaleHelperTest extends CIUnitTestCase
 {
@@ -63,5 +64,40 @@ class LocaleHelperTest extends CIUnitTestCase
     public function testPartialDateReturnsFalse(): void
     {
         $this->assertFalse(isValidDate('2024-06'));
+    }
+
+    public function testActiveSeasonalTheme_RejectsMissingSetting(): void
+    {
+        $this->assertSame('', activeSeasonalTheme([], new DateTimeImmutable('2026-12-25')));
+    }
+
+    public function testActiveSeasonalTheme_RejectsOffSetting(): void
+    {
+        $this->assertSame('', activeSeasonalTheme(['seasonal_theme' => 'off'], new DateTimeImmutable('2026-12-25')));
+    }
+
+    public function testActiveSeasonalTheme_AcceptsFirstOfDecember(): void
+    {
+        $this->assertSame('christmas', activeSeasonalTheme(['seasonal_theme' => 'christmas'], new DateTimeImmutable('2026-12-01')));
+    }
+
+    public function testActiveSeasonalTheme_AcceptsSixthOfJanuary(): void
+    {
+        $this->assertSame('christmas', activeSeasonalTheme(['seasonal_theme' => 'christmas', 'seasonal_period' => 'auto'], new DateTimeImmutable('2027-01-06')));
+    }
+
+    public function testActiveSeasonalTheme_RejectsThirtiethOfNovember(): void
+    {
+        $this->assertSame('', activeSeasonalTheme(['seasonal_theme' => 'christmas'], new DateTimeImmutable('2026-11-30')));
+    }
+
+    public function testActiveSeasonalTheme_RejectsSeventhOfJanuary(): void
+    {
+        $this->assertSame('', activeSeasonalTheme(['seasonal_theme' => 'christmas'], new DateTimeImmutable('2027-01-07')));
+    }
+
+    public function testActiveSeasonalTheme_AcceptsAnyDateWhenAlways(): void
+    {
+        $this->assertSame('christmas', activeSeasonalTheme(['seasonal_theme' => 'christmas', 'seasonal_period' => 'always'], new DateTimeImmutable('2026-07-15')));
     }
 }

@@ -6,6 +6,7 @@ use CodeIgniter\Database\Config;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
+use App\Models\Appconfig;
 use App\Models\Employee;
 use RuntimeException;
 
@@ -557,5 +558,31 @@ class HomeTest extends CIUnitTestCase
 
         $response->assertRedirect();
         $this->assertStringContainsString('no_access', $response->getRedirectUrl());
+    }
+
+    public function testGetIndex_RequiresSeasonalSettingForDecorations(): void
+    {
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'off', 'seasonal_period' => 'always']);
+
+        $response = $this->withSession(['person_id' => 1, 'menu_group' => 'home'])->get('/home');
+
+        $response->assertStatus(200);
+        $this->assertStringNotContainsString('season-', $response->getBody());
+    }
+
+    public function testGetIndex_AcceptsChristmasDecorationsWhenEnabled(): void
+    {
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'christmas', 'seasonal_period' => 'always', 'seasonal_snow' => true]);
+
+        $response = $this->withSession(['person_id' => 1, 'menu_group' => 'home'])->get('/home');
+
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'off']);
+
+        $response->assertStatus(200);
+        $body = $response->getBody();
+        $this->assertStringContainsString('<body class="season-christmas season-snow">', $body);
+        $this->assertStringContainsString('class="season-garland" aria-hidden="true"', $body);
+        $this->assertStringContainsString('@media screen', $body);
+        $this->assertStringContainsString('prefers-reduced-motion', $body);
     }
 }

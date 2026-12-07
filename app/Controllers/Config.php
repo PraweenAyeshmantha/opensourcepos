@@ -386,7 +386,15 @@ class Config extends Secure_Controller
     public function postSaveGeneral(): ResponseInterface
     {
         $rules = [
-            'theme' => 'permit_empty|themeExists',
+            'theme'           => 'permit_empty|themeExists',
+            'seasonal_theme'  => [
+                'label' => lang('Config.seasonal_theme'),
+                'rules' => 'permit_empty|in_list[' . implode(',', SEASONAL_THEMES) . ']',
+            ],
+            'seasonal_period' => [
+                'label' => lang('Config.seasonal_period'),
+                'rules' => 'permit_empty|in_list[' . implode(',', SEASONAL_PERIODS) . ']',
+            ],
         ];
         if (!$this->validate($rules)) {
             $errors = $this->validator->getErrors();
@@ -396,6 +404,9 @@ class Config extends Secure_Controller
         $batchSaveData = [
             'sale_item_editor'                  => $this->request->getPost('sale_item_editor') != null,
             'theme'                             => $this->request->getPost('theme'),
+            'seasonal_theme'                    => $this->request->getPost('seasonal_theme') ?: 'off',
+            'seasonal_period'                   => $this->request->getPost('seasonal_period') ?: 'auto',
+            'seasonal_snow'                     => $this->request->getPost('seasonal_snow') != null,
             'login_form'                        => $this->request->getPost('login_form'),
             'default_sales_discount_type'       => $this->request->getPost('default_sales_discount_type') != null,
             'default_sales_discount'            => parse_decimals($this->request->getPost('default_sales_discount')),

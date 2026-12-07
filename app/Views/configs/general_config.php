@@ -43,6 +43,59 @@
                 </div>
             </div>
 
+            <?php $seasonalTheme = $config['seasonal_theme'] ?? 'off'; ?>
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.seasonal_theme'), 'seasonal_theme', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-5 col-sm-4 col-md-3 col-lg-2">
+                    <?= form_dropdown(
+                        'seasonal_theme',
+                        [
+                            'off'       => lang('Config.seasonal_theme_off'),
+                            'christmas' => lang('Config.seasonal_theme_christmas')
+                        ],
+                        $seasonalTheme,
+                        'class="form-control input-sm" id="seasonal_theme"'
+                    ) ?>
+                </div>
+                <div class="col-xs-1">
+                    <span class="glyphicon glyphicon-info-sign" data-toggle="tooltip" data-placement="right" title="<?= lang('Config.seasonal_theme_tooltip') ?>"></span>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm seasonal-option<?= $seasonalTheme === 'off' ? ' hidden' : '' ?>">
+                <?= form_label(lang('Config.seasonal_period'), 'seasonal_period', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9">
+                    <label class="radio-inline">
+                        <?= form_radio([
+                            'name'    => 'seasonal_period',
+                            'value'   => 'auto',
+                            'checked' => ($config['seasonal_period'] ?? 'auto') !== 'always'
+                        ]) ?>
+                        <?= lang('Config.seasonal_period_auto') ?>
+                    </label>
+                    <label class="radio-inline">
+                        <?= form_radio([
+                            'name'    => 'seasonal_period',
+                            'value'   => 'always',
+                            'checked' => ($config['seasonal_period'] ?? 'auto') === 'always'
+                        ]) ?>
+                        <?= lang('Config.seasonal_period_always') ?>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm seasonal-option<?= $seasonalTheme === 'off' ? ' hidden' : '' ?>">
+                <?= form_label(lang('Config.seasonal_snow'), 'seasonal_snow', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9">
+                    <?= form_checkbox([
+                        'name'    => 'seasonal_snow',
+                        'id'      => 'seasonal_snow',
+                        'value'   => 'seasonal_snow',
+                        'checked' => !empty($config['seasonal_snow'])
+                    ]) ?>
+                </div>
+            </div>
+
             <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.login_form'), 'login_form', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
                 <div class="col-xs-9 col-sm-4 col-md-3 col-lg-2">
@@ -475,6 +528,10 @@
         })();
 
         $("#gcaptcha_enable").change(enable_disable_gcaptcha_enable);
+
+        $("#seasonal_theme").change(function() {
+            $(".seasonal-option").toggleClass("hidden", $(this).val() === "off");
+        });
 
         $('#general_config_form').validate($.extend(form_support.handler, {
 

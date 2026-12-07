@@ -3,6 +3,9 @@
 use App\Models\Employee;
 use Config\OSPOS;
 
+const SEASONAL_THEMES = ['off', 'christmas'];
+const SEASONAL_PERIODS = ['auto', 'always'];
+
 /**
  * Returns the currently configured language code.
  *
@@ -659,6 +662,25 @@ function isValidDate(string $candidate): bool
     $config = config(OSPOS::class)->settings;
     $parsed = DateTime::createFromFormat($config['dateformat'], $candidate);
     return $parsed !== false && $parsed->format($config['dateformat']) === $candidate;
+}
+
+/**
+ * Returns the seasonal theme to show today, or an empty string when none applies.
+ * In automatic mode Christmas runs from 1 December to 6 January inclusive.
+ */
+function activeSeasonalTheme(array $settings, ?DateTimeInterface $today = null): string
+{
+    if (($settings['seasonal_theme'] ?? 'off') !== 'christmas') {
+        return '';
+    }
+
+    if (($settings['seasonal_period'] ?? 'auto') === 'always') {
+        return 'christmas';
+    }
+
+    $monthDay = (int) ($today ?? new DateTimeImmutable())->format('md');
+
+    return ($monthDay >= 1201 || $monthDay <= 106) ? 'christmas' : '';
 }
 
 /**
