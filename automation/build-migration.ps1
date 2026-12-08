@@ -63,8 +63,12 @@ try {
     & pscp -q -batch -load $SshSession $archive $manifestFile (Join-Path $PSScriptRoot 'candidate_build.py') (Join-Path $PSScriptRoot 'release_manifest.py') "$($hostName):ospos-toolkit-incoming/$id/" *>> $log
     if ($LASTEXITCODE -ne 0) { throw 'Cannot transfer candidate files.' }
     $remote = "`$HOME/ospos-toolkit-incoming/$id"
-    & plink -batch -load $SshSession -ssh "umask 077; mkdir -p `$HOME/ospos-toolkit-backups; PYTHONDONTWRITEBYTECODE=1 flock -n `$HOME/ospos-toolkit-backups/.lock python3 $remote/candidate_build.py --manifest $remote/$id.json --archive $remote/$id.tar --releases `$HOME/ospos-toolkit-releases --token $id" *>> $log
-    if ($LASTEXITCODE -ne 0) { throw 'Candidate build failed.' }
+    & plink -batch -load $SshSession -ssh "umask 077; mkdir -p `$HOME/ospos-toolkit-backups; PYTHONDONTWRITEBYTECODE=1 flock -n -E 75 `$HOME/ospos-toolkit-backups/.lock python3 $remote/candidate_build.py --manifest $remote/$id.json --archive $remote/$id.tar --releases `$HOME/ospos-toolkit-releases --token $id" *>> $log
+    if ($LASTEXITCODE -eq 75) { throw 'Another toolkit operation (for example a backup) holds the server lock. Run toolkit commands one at a time and retry when it finishes.' }
+    if ($LASTEXITCODE -ne 0) {
+        $reason = @(Get-Content $log | Select-String '^Candidate build refused:' | ForEach-Object { $_.Line }) | Select-Object -Last 1
+        throw "Candidate build failed. $reason".TrimEnd()
+    }
     Get-Content $log | Select-String '^Candidate image:' | ForEach-Object { $_.Line }
     Write-Host "Release ID: $id. Candidate requires migration rehearsal and validation."
 } catch {

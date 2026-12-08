@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0, Mandatory = $true)]
-    [ValidateSet('status', 'metrics', 'prepare', 'prepare-rollback', 'promotion-check', 'promotion-plan', 'validate', 'health', 'compare', 'build', 'build-migration', 'smoke', 'plan', 'migration-plan', 'migration-cutover', 'enable-migration', 'preflight', 'backup', 'verify', 'rehearse', 'rehearse-migration', 'release', 'promote', 'rollback')]
+    [ValidateSet('status', 'metrics', 'prepare', 'prepare-rollback', 'promotion-check', 'promotion-plan', 'validate', 'health', 'compare', 'build', 'build-migration', 'smoke', 'plan', 'migration-plan', 'migration-cutover', 'enable-migration', 'enable-release', 'preflight', 'backup', 'verify', 'rehearse', 'rehearse-migration', 'release', 'promote', 'rollback')]
     [string]$Command,
     [ValidateSet('quick', 'standard', 'full')]
     [string]$Profile = 'standard',
@@ -185,6 +185,11 @@ try {
             & (Join-Path $PSScriptRoot 'enable-migration.ps1') -TestSnapshot $BackupPath -SshSession $SshSession
             if ($LASTEXITCODE -ne 0) { throw 'Migration bundle rehearsal failed; inspect the fixture log.' }
         }
+        'enable-release' {
+            if (!$BackupPath) { throw 'Supply a verified test snapshot with -BackupPath.' }
+            & (Join-Path $PSScriptRoot 'enable-release.ps1') -TestSnapshot $BackupPath -SshSession $SshSession
+            if ($LASTEXITCODE -ne 0) { throw 'Release script rehearsal failed; inspect the fixture log.' }
+        }
         'migration-cutover' {
             if ($Target -notin @('test', 'nandana-stores') -or !$ReleaseId -or !$AcknowledgeMigration) { throw 'Supply the target, release ID and explicit migration acknowledgement.' }
             if ($Target -eq 'nandana-stores' -and !$ApproveProduction) { throw 'Nandana migration requires explicit production approval.' }
@@ -217,9 +222,9 @@ try {
             if ($Target -ne 'test') { throw 'Only the test target is supported.' }
             if ($SshSession -notmatch '^[a-zA-Z0-9_.-]+$') { throw 'Invalid PuTTY session name.' }
             if ($SourceRef -notmatch '^[a-zA-Z0-9][a-zA-Z0-9._/-]*$' -or $SourceRef.Contains('..')) { throw 'Supply a valid -SourceRef.' }
-            if ($File.Count -eq 0) { throw 'Supply one or more explicit -File paths under app/.' }
+            if ($File.Count -eq 0) { throw 'Supply one or more explicit -File paths under app/, public/js/ or public/css/.' }
             foreach ($path in $File) {
-                if ($path -notmatch '^app/[a-zA-Z0-9_./-]+$' -or $path.Contains('..') -or $path.EndsWith('/')) { throw "Invalid app path: $path" }
+                if ($path -notmatch '^(app/[a-zA-Z0-9_./-]+|public/js/[a-zA-Z0-9_./-]+\.js|public/css/[a-zA-Z0-9_./-]+\.css)$' -or $path.Contains('..') -or $path.EndsWith('/')) { throw "Invalid application path: $path" }
                 $expected = @(& git rev-parse --verify "$($SourceRef):$path" 2>> $log)
                 if ($LASTEXITCODE -ne 0 -or $expected.Count -ne 1 -or $expected[0] -notmatch '^[a-f0-9]{40}$') { throw "Could not resolve source file $path; see $log" }
                 $remote = "set -o pipefail; docker exec stable-test-ospos cat /app/$path | tr -d '\r' | git hash-object --stdin"
@@ -248,6 +253,10 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'Could not assess release risk.' }
                 if ($Profile -ne 'full' -and @($riskFiles | Where-Object { $_ -match '^app/(Database/Migrations/|Controllers/(Sales|Items|Employees|Login)|Models/(Sale|Item|Employee)|Libraries/(Sale_lib|Tax_lib)|Config/(Database|Filters|Routes))' }).Count -gt 0) { throw 'Sensitive changes require the full validation profile.' }
                 $Base = $validationBase[0]
+            }
+            if ($DockerTests) {
+                & docker version --format '{{.Server.Version}}' *>> $log
+                if ($LASTEXITCODE -ne 0) { throw 'The local Docker engine is not reachable. Start Docker Desktop and retry.' }
             }
             Invoke-Logged 'git' @('diff', '--check', $Base)
             $changed = @(& git diff --name-only --diff-filter=ACMR $Base -- '*.php')
