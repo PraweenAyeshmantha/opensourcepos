@@ -4,7 +4,7 @@ The toolkit supports snapshots, limited ARM64 overlay builds, isolated testing, 
 
 ## Setup
 
-Use PowerShell 7, Git, PuTTY (`plink` and `pscp`) and the existing saved session `instance-20260828-2220`; `-SshSession` selects another verified session. Server commands require Docker, Docker Compose, Python 3 with PyYAML, `flock`, gzip, and the existing non-interactive sudo access. Validation requires locked Composer dependencies and PHP/Composer, or `-DockerTests` with locally available PHP runtime and MariaDB images; override these with `-RuntimeImage` and `-DatabaseImage`. No credentials are stored in this repository.
+Use PowerShell 7, Git, PuTTY (`plink` and `pscp`) and the existing saved session `instance-20260828-2220`; `-SshSession` selects another verified session. Set the session's keepalive (PuTTY: Connection > Seconds between keepalives, for example 30): fixture and build commands can run for minutes without output, and without keepalives an idle connection can drop and leave `plink` waiting. Server commands require Docker, Docker Compose, Python 3 with PyYAML, `flock`, gzip, and the existing non-interactive sudo access. Validation requires locked Composer dependencies and PHP/Composer, or `-DockerTests` with locally available PHP runtime and MariaDB images; override these with `-RuntimeImage` and `-DatabaseImage`. No credentials are stored in this repository.
 
 Run commands from the relevant source worktree using `automation/ospos.ps1`. The toolkit worktree starts at `origin/master`, which is substantially different from the customized deployment branch. Do not deploy it as an application release. Check `docs/customization-index.md` for branch-specific paths.
 
