@@ -24,6 +24,8 @@ $dbCreated = $false
 try {
     if ($SingleProcess -and $Profile -ne 'full') { throw '-SingleProcess is supported only for the full profile.' }
     if (!(Test-Path -LiteralPath 'vendor/autoload.php')) { throw 'Install locked Composer dependencies before running Docker tests.' }
+    & docker version --format '{{.Server.Version}}' *>> $log
+    if ($LASTEXITCODE -ne 0) { throw 'The local Docker engine is not reachable. Start Docker Desktop and retry.' }
     foreach ($image in @($RuntimeImage, $DatabaseImage)) {
         & docker image inspect $image *> $null
         if ($LASTEXITCODE -ne 0) { throw "Required local image is unavailable: $image" }

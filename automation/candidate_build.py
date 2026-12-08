@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import pathlib
@@ -15,11 +16,95 @@ import tempfile
 from release_manifest import ManifestError, validate_manifest, verify_archive
 
 
+# BuildKit cannot mount much more than ~488 layers ("mount options is too long"), and every release adds a layer per file.
+FLATTEN_LAYER_THRESHOLD = 100
+DIGEST_PRUNE = ('/proc', '/sys', '/dev', '/etc/hostname', '/etc/hosts', '/etc/resolv.conf', '/.dockerenv')
+
+
+def command_error(args, stderr):
+    lines = [line.strip() for line in stderr.decode('utf-8', 'replace').splitlines() if line.strip()]
+    detail = ' | '.join(lines[-3:])[-600:]
+    return f'Command failed: {args[0]} {args[1]}' + (f': {detail}' if detail else '')
+
+
 def run(*args, input_bytes=None):
     result = subprocess.run(args, input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
     if result.returncode:
-        raise ManifestError(f'Command failed: {args[0]} {args[1]}')
+        raise ManifestError(command_error(args, result.stderr))
     return result.stdout
+
+
+def layer_count(image):
+    value = run('docker', 'image', 'inspect', '-f', '{{len .RootFS.Layers}}', image).decode().strip()
+    if not value.isdigit():
+        raise ManifestError('Cannot count image layers')
+    return int(value)
+
+
+def filesystem_digest(image):
+    prune = ' -o '.join(f'-path {path}' for path in DIGEST_PRUNE)
+    walk = f'find / -xdev \\( {prune} \\) -prune -o'
+    # A directory's size reflects its block allocation history, not its contents, so it is left out.
+    script = (f'set -eu; {walk} -type d -printf "%p\\t%y\\t%m\\t%U\\t%G\\n" -o -printf "%p\\t%y\\t%m\\t%U\\t%G\\t%s\\t%l\\n" | LC_ALL=C sort | sha256sum; '
+              f'{walk} -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum')
+    output = run('docker', 'run', '--rm', '--network', 'none', '--user', '0:0', '--entrypoint', 'sh', image, '-c', script).decode().split()
+    if len(output) != 4 or not all(re.fullmatch(r'[0-9a-f]{64}', value) for value in output[0::2]):
+        raise ManifestError('Cannot fingerprint image filesystem')
+    return output[0] + output[2]
+
+
+def image_identity(image):
+    data = json.loads(run('docker', 'image', 'inspect', '-f', '{{json .}}', image))
+    return {'config': data.get('Config'), 'os': data.get('Os'), 'architecture': data.get('Architecture'), 'variant': data.get('Variant', ''), 'created': data.get('Created')}
+
+
+def flatten(image, tag, workdir):
+    """Re-create image as one layer with its exact runtime configuration, then prove the filesystem is unchanged."""
+    source = image_identity(image)
+    container = run('docker', 'create', '--network', 'none', '--entrypoint', 'true', image).decode().strip()
+    layer = pathlib.Path(workdir) / 'layer.tar'
+    try:
+        digest = hashlib.sha256()
+        with layer.open('wb') as output:
+            export = subprocess.Popen(('docker', 'export', container), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            while chunk := export.stdout.read(1024 * 1024):
+                digest.update(chunk)
+                output.write(chunk)
+            stderr = export.stderr.read()
+            if export.wait():
+                raise ManifestError(command_error(('docker', 'export'), stderr))
+    finally:
+        subprocess.run(('docker', 'rm', '-f', container), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    diff_id = 'sha256:' + digest.hexdigest()
+    config = {'architecture': source['architecture'], 'os': source['os'], 'config': source['config'], 'created': source['created'],
+              'rootfs': {'type': 'layers', 'diff_ids': [diff_id]},
+              'history': [{'created_by': f'ospos-toolkit flatten of {image}'}]}
+    if source['variant']:
+        config['variant'] = source['variant']
+    config_bytes = json.dumps(config, sort_keys=True, separators=(',', ':')).encode('utf-8')
+    config_name = hashlib.sha256(config_bytes).hexdigest() + '.json'
+    manifest_bytes = json.dumps([{'Config': config_name, 'RepoTags': [tag], 'Layers': ['layer/layer.tar']}]).encode('utf-8')
+    archive = pathlib.Path(workdir) / 'image.tar'
+    with tarfile.open(archive, 'w') as tar:
+        for name, data in ((config_name, config_bytes), ('manifest.json', manifest_bytes)):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            info.mode = 0o600
+            tar.addfile(info, io.BytesIO(data))
+        tar.add(layer, arcname='layer/layer.tar')
+    layer.unlink()
+    with archive.open('rb') as stream:
+        result = subprocess.run(('docker', 'load', '--quiet'), stdin=stream, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+    archive.unlink()
+    if result.returncode:
+        raise ManifestError(command_error(('docker', 'load'), result.stderr))
+    loaded = image_identity(tag)
+    if {**loaded, 'created': None} != {**source, 'created': None}:
+        raise ManifestError('Flattened image configuration differs from the baseline')
+    if layer_count(tag) != 1:
+        raise ManifestError('Flattened image is not a single layer')
+    if filesystem_digest(tag) != filesystem_digest(image):
+        raise ManifestError('Flattened image filesystem differs from the baseline')
 
 
 def blob_hash(data):
@@ -86,16 +171,25 @@ def build(manifest_path, archive, releases, token):
         check_file(image, container, change)
     tag = f'ospos-toolkit:candidate-{token}'
     base_tag = f'ospos-toolkit:migration-base-{token}'
-    for checked_tag in (tag, base_tag):
+    flat_tag = f'ospos-toolkit:flat-base-{token}'
+    for checked_tag in (tag, base_tag, flat_tag):
         if subprocess.run(('docker', 'image', 'inspect', checked_tag), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
             raise ManifestError('Candidate or temporary base tag already exists')
+    flatten_base = layer_count(image) + len(manifest['changes']) > FLATTEN_LAYER_THRESHOLD
     built = False
     manifest_created = False
     record_created = False
     base_tag_created = False
+    flat_tag_created = False
     try:
         run('docker', 'tag', image, base_tag)
         base_tag_created = True
+        build_base = base_tag
+        if flatten_base:
+            flat_tag_created = True
+            with tempfile.TemporaryDirectory(prefix='flatten-', dir=releases) as name:
+                flatten(base_tag, flat_tag, name)
+            build_base = flat_tag
         with tempfile.TemporaryDirectory(prefix='migration-build-', dir=releases) as name:
             scratch = pathlib.Path(name)
             with tarfile.open(archive, 'r:') as tar:
@@ -108,7 +202,7 @@ def build(manifest_path, archive, releases, token):
                         while chunk := source.read(1024 * 1024):
                             destination.write(chunk)
                     path.chmod(0o644)
-            dockerfile = [f'FROM {base_tag}']
+            dockerfile = [f'FROM {build_base}']
             for change in manifest['changes']:
                 path = change['path']
                 if change['new'] is None:
@@ -133,7 +227,7 @@ def build(manifest_path, archive, releases, token):
         migration = any(change['kind'] == 'migration' for change in manifest['changes'])
         manifest_bytes = json.dumps(manifest, sort_keys=True, separators=(',', ':')).encode('utf-8')
         manifest_hash = hashlib.sha256(manifest_bytes).hexdigest()
-        lines = [f'image={candidate}', f'base_image={image}', f'base_commit={manifest["base_commit"]}', f'source_commit={manifest["source_commit"]}', f'tag={tag}', f'migration_required={str(migration).lower()}', f'manifest_sha256={manifest_hash}']
+        lines = [f'image={candidate}', f'base_image={image}', f'base_commit={manifest["base_commit"]}', f'source_commit={manifest["source_commit"]}', f'tag={tag}', f'migration_required={str(migration).lower()}', f'manifest_sha256={manifest_hash}', f'base_flattened={str(flatten_base).lower()}']
         fd = os.open(saved_manifest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         manifest_created = True
         with os.fdopen(fd, 'wb') as output:
@@ -152,6 +246,8 @@ def build(manifest_path, archive, releases, token):
             subprocess.run(('docker', 'image', 'rm', tag), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         raise
     finally:
+        if flat_tag_created:
+            subprocess.run(('docker', 'image', 'rm', flat_tag), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if base_tag_created:
             subprocess.run(('docker', 'image', 'rm', base_tag), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
