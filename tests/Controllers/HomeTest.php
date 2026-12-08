@@ -8,6 +8,8 @@ use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use App\Models\Appconfig;
 use App\Models\Employee;
+use DateTimeImmutable;
+use DateTimeZone;
 use RuntimeException;
 
 /**
@@ -601,7 +603,9 @@ class HomeTest extends CIUnitTestCase
 
     public function testGetIndex_AcceptsScheduledThemeCoveringToday(): void
     {
-        $today = date('Y-m-d');
+        // The request switches PHP to the store timezone, so "today" must be taken there too.
+        $timezone = model(Appconfig::class)->get_value('timezone', date_default_timezone_get());
+        $today    = (new DateTimeImmutable('now', new DateTimeZone($timezone)))->format('Y-m-d');
         $schedule = ['seasonal_period' => 'dates', 'seasonal_theme' => 'off'];
         foreach (SEASONAL_THEMES as $theme) {
             $schedule["seasonal_{$theme}_enabled"] = $theme === 'vesak';
