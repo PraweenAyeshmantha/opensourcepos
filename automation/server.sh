@@ -433,7 +433,7 @@ PY
     docker run -d --name "$name" --network none --env-file "$scratch/env" "$image" > /dev/null
     ready=no
     for _ in {1..90}; do
-      if docker exec "$name" sh -c 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; mariadb -uroot -N -e "SELECT 1"' > /dev/null 2>&1; then ready=yes; break; fi
+      if docker exec "$name" sh -c 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; mariadb --protocol=tcp -h 127.0.0.1 -uroot -N -e "SELECT 1"' > /dev/null 2>&1; then ready=yes; break; fi
       sleep 1
     done
     [[ "$ready" == yes ]] || fail 'Disposable database did not become ready.'
