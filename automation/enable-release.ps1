@@ -36,7 +36,7 @@ p=pathlib.Path(sys.argv[1])
 parts=[(p/n).read_bytes().replace(b'\r',b'') for n in ['server.sh','compose-image.py','compose-check.py']]
 def bundle_hash(): return hashlib.sha256(parts[0]+b'\n--compose-image--\n'+parts[1]+b'\n--compose-check--\n'+parts[2]).hexdigest()
 '@
-    $verifyCode = $hashCode + @'
+    $verifyCode = $hashCode + "`n" + @'
 if bundle_hash()!=sys.argv[2]: raise SystemExit('Release bundle differs from local files')
 fixture=(p/'cutover-fixture.sh').read_bytes().replace(b'\r',b'')
 if hashlib.sha256(fixture).hexdigest()!=sys.argv[3]: raise SystemExit('Cutover fixture differs from local file')
@@ -51,7 +51,7 @@ for n,part in zip(['server.sh','compose-image.py','compose-check.py'],parts): (p
         & plink -batch -load $SshSession -ssh "bash $remote/$fixtureName $TestSnapshot $remote $mode" *>> $log
         if ($LASTEXITCODE -ne 0) { throw "Isolated cutover fixture failed: $mode." }
     }
-    $enableCode = $hashCode + @'
+    $enableCode = $hashCode + "`n" + @'
 import os
 actual=bundle_hash()
 if actual!=sys.argv[2]: raise SystemExit('Rehearsed bundle changed')
