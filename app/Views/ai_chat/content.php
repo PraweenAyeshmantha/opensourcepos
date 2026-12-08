@@ -22,6 +22,7 @@
             </button>
         </div>
     </div>
+    <p class="ai-chat-notice" data-ai-notice><?= esc(lang('Ai.notice')) ?> <?= esc(lang('Ai.retention')) ?></p>
     <div class="ai-chat-messages" role="log" aria-live="polite" data-ai-messages>
         <div class="ai-chat-message ai-chat-message-assistant" data-ai-welcome><?= esc(lang('Ai.greeting')) ?></div>
     </div>
@@ -41,7 +42,6 @@
                 </button>
             </div>
             <div class="ai-chat-actions">
-                <p class="ai-chat-notice" data-ai-notice><?= esc(lang('Ai.notice')) ?> <?= esc(lang('Ai.retention')) ?></p>
                 <div class="ai-chat-action-buttons">
                     <button type="button" class="ai-chat-link-button" data-ai-stop hidden><?= esc(lang('Ai.stop')) ?></button>
                     <button type="button" class="ai-chat-link-button" data-ai-retry hidden><?= esc(lang('Ai.retry')) ?></button>

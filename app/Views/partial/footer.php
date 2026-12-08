@@ -21,7 +21,7 @@ use Config\OSPOS;
             </div>
         </div>
     <?php if (isset($user_info)): ?>
-        <link rel="stylesheet" href="<?= base_url('css/ai_chat.css?v=4') ?>">
+        <link rel="stylesheet" href="<?= base_url('css/ai_chat.css?v=5') ?>">
         <div class="ai-chat-widget">
             <div class="ai-chat-popover" id="ai-chat-popover" hidden>
                 <?= view('ai_chat/content', ['chatId' => 'widget', 'floating' => true]) ?>

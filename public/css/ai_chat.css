@@ -69,7 +69,8 @@
 .ai-chat-send svg { width: 18px; height: 18px; stroke-width: 2.4; }
 .ai-chat-send:disabled { opacity: .55; }
 .ai-chat-actions { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 8px; }
-.ai-chat-notice { flex: 1; margin: 0; color: var(--ai-muted); font-size: 12px; line-height: 1.45; }
+.ai-chat-notice { flex-shrink: 0; margin: 0; padding: 14px 22px 0; background: #f8fafb; color: var(--ai-muted); font-size: 12px; line-height: 1.45; text-align: center; }
+.ai-chat-notice:not([hidden]) + .ai-chat-messages { padding-top: 14px; }
 .ai-chat-action-buttons { display: flex; gap: 14px; margin-left: auto; }
 .ai-chat-link-button { padding: 0; border: 0; background: transparent; color: var(--ai-muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .ai-chat-link-button:hover { color: var(--ai-ink); }
@@ -94,7 +95,8 @@
 .ai-chat-popover .ai-chat-bottom { padding: 10px 14px 12px; }
 .ai-chat-popover .ai-chat-prompts button { min-height: 32px; padding: 3px 12px; font-size: 12px; }
 .ai-chat-popover .ai-chat-composer textarea { height: 40px; min-height: 0; }
-.ai-chat-popover .ai-chat-notice { font-size: 11.5px; }
+.ai-chat-popover .ai-chat-notice { padding: 12px 14px 0; font-size: 11.5px; }
+.ai-chat-popover .ai-chat-notice:not([hidden]) + .ai-chat-messages { padding-top: 12px; }
 
 @media (max-width: 600px) {
     .ai-chat-widget { right: 16px; bottom: 16px; }
