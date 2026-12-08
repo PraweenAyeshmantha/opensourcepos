@@ -20,7 +20,7 @@ source "$scratch/schema-objects.sh"
 docker run -d --name "$database" --network none --tmpfs /var/lib/mysql:rw,size=268435456 -e MARIADB_ROOT_PASSWORD=fixture -e MARIADB_DATABASE=fixture "$db_image" >/dev/null
 ready=no
 for _ in {1..60}; do
-  if docker exec "$database" sh -c 'MYSQL_PWD=fixture mariadb -uroot -N -e "SELECT 1"' >/dev/null 2>&1; then ready=yes; break; fi
+  if docker exec "$database" sh -c 'MYSQL_PWD=fixture mariadb --protocol=tcp -h 127.0.0.1 -uroot -N -e "SELECT 1"' >/dev/null 2>&1; then ready=yes; break; fi
   sleep 1
 done
 [[ "$ready" == yes ]] || { echo 'Fixture database failed to start.' >&2; exit 1; }
@@ -34,7 +34,7 @@ snapshot_schema_objects "$database" "$scratch/views" "$scratch/before" capture
 docker run -d --name "$database_copy" --network none --tmpfs /var/lib/mysql:rw,size=268435456 -e MARIADB_ROOT_PASSWORD=fixture -e MARIADB_DATABASE=fixture "$db_image" >/dev/null
 ready=no
 for _ in {1..60}; do
-  if docker exec "$database_copy" sh -c 'MYSQL_PWD=fixture mariadb -uroot -N -e "SELECT 1"' >/dev/null 2>&1; then ready=yes; break; fi
+  if docker exec "$database_copy" sh -c 'MYSQL_PWD=fixture mariadb --protocol=tcp -h 127.0.0.1 -uroot -N -e "SELECT 1"' >/dev/null 2>&1; then ready=yes; break; fi
   sleep 1
 done
 [[ "$ready" == yes ]] || { echo 'Copied fixture database failed to start.' >&2; exit 1; }

@@ -62,7 +62,7 @@ with open(path,'w',encoding='utf-8') as f: yaml.safe_dump(config,f,sort_keys=Fal
 PY
 docker compose -p "$project" -f "$compose_file" up -d "$db" >> "$log" 2>&1
 ready=no
-for _ in {1..60}; do if docker exec "$db" sh -c 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; mariadb -uroot -N -e "SELECT 1"' >/dev/null 2>&1; then ready=yes; break; fi; sleep 1; done
+for _ in {1..60}; do if docker exec "$db" sh -c 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; mariadb --protocol=tcp -h 127.0.0.1 -uroot -N -e "SELECT 1"' >/dev/null 2>&1; then ready=yes; break; fi; sleep 1; done
 [[ "$ready" == yes ]] || { echo 'Fixture database did not start.' >&2; exit 1; }
 gzip -cd "$snapshot/database.sql.gz" | docker exec -i "$db" sh -c 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; mariadb -uroot' >> "$log" 2>&1
 docker exec "$db" sh -c 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; mariadb -uroot "$MARIADB_DATABASE" -e "CREATE TABLE ospos_toolkit_probe (id INT PRIMARY KEY) ENGINE=InnoDB"' >> "$log" 2>&1
