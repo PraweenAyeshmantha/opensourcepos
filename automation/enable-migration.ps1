@@ -10,8 +10,8 @@ $log = Join-Path $logDir ("migration-enable-$([guid]::NewGuid().ToString('N')).l
 [IO.File]::WriteAllText($log, [string]::Empty)
 $stageId = 'migration-enable-' + [guid]::NewGuid().ToString('N')
 $remoteCreated = $false
-$bundleNames = @('migration-cutover.sh', 'server.sh', 'backup-store.sh', 'compose-image.py', 'compose-check.py', 'migration_status.py', 'release_manifest.py', 'rehearse-migration.sh', 'uploads_fingerprint.py', 'migration-plan.sh', 'candidate_build.py')
-$fixtureNames = @('migration-fixture.sh', 'migration-cutover-fixture.sh', 'migration-store-cutover-fixture.sh')
+$bundleNames = @('migration-cutover.sh', 'server.sh', 'backup-store.sh', 'compose-image.py', 'compose-check.py', 'migration_status.py', 'release_manifest.py', 'rehearse-migration.sh', 'uploads_fingerprint.py', 'schema-objects.sh', 'migration-plan.sh', 'candidate_build.py')
+$fixtureNames = @('migration-fixture.sh', 'migration-cutover-fixture.sh', 'migration-store-cutover-fixture.sh', 'schema-objects-test.sh')
 try {
     if ($TestSnapshot -notmatch '^/home/ubuntu/ospos-toolkit-backups/test-[A-Za-z0-9-]+$' -or $SshSession -notmatch '^[a-zA-Z0-9_.-]+$') { throw 'Invalid test snapshot or SSH session.' }
     $session = Get-ItemProperty -LiteralPath "HKCU:\Software\SimonTatham\PuTTY\Sessions\$SshSession"
@@ -34,11 +34,11 @@ try {
     $verifyCode = @'
 import hashlib,pathlib,sys
 p=pathlib.Path(sys.argv[1])
-names=['migration-cutover.sh','server.sh','backup-store.sh','compose-image.py','compose-check.py','migration_status.py','release_manifest.py','rehearse-migration.sh','uploads_fingerprint.py','migration-plan.sh','candidate_build.py']
+names=['migration-cutover.sh','server.sh','backup-store.sh','compose-image.py','compose-check.py','migration_status.py','release_manifest.py','rehearse-migration.sh','uploads_fingerprint.py','schema-objects.sh','migration-plan.sh','candidate_build.py']
 parts=[(p/n).read_bytes().replace(b'\r',b'') for n in names]
 data=b''.join(n.encode()+b'\n'+part+b'\n' for n,part in zip(names,parts))
 if hashlib.sha256(data).hexdigest()!=sys.argv[2]: raise SystemExit('Fixture bundle differs from local files')
-fixtures=['migration-fixture.sh','migration-cutover-fixture.sh','migration-store-cutover-fixture.sh']
+fixtures=['migration-fixture.sh','migration-cutover-fixture.sh','migration-store-cutover-fixture.sh','schema-objects-test.sh']
 fixture_parts=[(p/n).read_bytes().replace(b'\r',b'') for n in fixtures]
 fixture_data=b''.join(n.encode()+b'\n'+part+b'\n' for n,part in zip(fixtures,fixture_parts))
 if hashlib.sha256(fixture_data).hexdigest()!=sys.argv[3]: raise SystemExit('Fixture tests differ from local files')
@@ -47,6 +47,9 @@ for n,part in zip(names,parts): (p/n).write_bytes(part)
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($verifyCode))
     & plink -batch -load $SshSession -ssh "python3 -c `"import base64;exec(base64.b64decode('$encoded'))`" $remote $hash $fixtureHash" *>> $log
     if ($LASTEXITCODE -ne 0) { throw 'Transferred bundle verification failed.' }
+    Write-Host 'Running isolated database object guards...'
+    & plink -batch -load $SshSession -ssh "db_image=`$(docker inspect -f '{{.Image}}' stable-test-db) && tr -d '\r' < $remote/schema-objects-test.sh | SCHEMA_OBJECTS_HELPER=$remote/schema-objects.sh TEST_DB_IMAGE=`$db_image bash -s" *>> $log
+    if ($LASTEXITCODE -ne 0) { throw 'Isolated database object guard fixture failed.' }
     $runs = @(
         @('migration-fixture.sh','success'), @('migration-fixture.sh','mutate'), @('migration-fixture.sh','schema'),
         @('migration-cutover-fixture.sh','success'), @('migration-cutover-fixture.sh','before-migration'),
@@ -61,7 +64,7 @@ for n,part in zip(names,parts): (p/n).write_bytes(part)
     $enableCode = @'
 import hashlib,os,pathlib,sys
 p=pathlib.Path(sys.argv[1])
-names=['migration-cutover.sh','server.sh','backup-store.sh','compose-image.py','compose-check.py','migration_status.py','release_manifest.py','rehearse-migration.sh','uploads_fingerprint.py','migration-plan.sh','candidate_build.py']
+names=['migration-cutover.sh','server.sh','backup-store.sh','compose-image.py','compose-check.py','migration_status.py','release_manifest.py','rehearse-migration.sh','uploads_fingerprint.py','schema-objects.sh','migration-plan.sh','candidate_build.py']
 parts=[(p/n).read_bytes().replace(b'\r',b'') for n in names]
 data=b''.join(n.encode()+b'\n'+part+b'\n' for n,part in zip(names,parts))
 actual=hashlib.sha256(data).hexdigest()

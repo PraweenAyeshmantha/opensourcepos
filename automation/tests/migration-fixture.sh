@@ -12,11 +12,11 @@ stage="$HOME/ospos-toolkit-incoming/$id"
 mkdir "$stage"
 cleanup() {
   docker image rm "ospos-toolkit:candidate-$id" >/dev/null 2>&1 || true
-  rm -f "$HOME/ospos-toolkit-releases/$id.record" "$HOME/ospos-toolkit-releases/$id.manifest.json" "$HOME/ospos-toolkit-releases/$id-test-migration.evidence" "$stage/fixture.tar" "$stage/fixture.json" "$stage/output" "$stage/release_manifest.py" "$stage/migration_status.py" "$stage/candidate_build.py" "$stage/rehearse-migration.sh" "$stage/uploads_fingerprint.py"
+  rm -f "$HOME/ospos-toolkit-releases/$id.record" "$HOME/ospos-toolkit-releases/$id.manifest.json" "$HOME/ospos-toolkit-releases/$id-test-migration.evidence" "$stage/fixture.tar" "$stage/fixture.json" "$stage/output" "$stage/release_manifest.py" "$stage/migration_status.py" "$stage/candidate_build.py" "$stage/rehearse-migration.sh" "$stage/uploads_fingerprint.py" "$stage/schema-objects.sh"
   rmdir "$stage" || true
 }
 trap cleanup EXIT
-for file in release_manifest.py migration_status.py candidate_build.py rehearse-migration.sh uploads_fingerprint.py; do tr -d '\r' < "$helpers/$file" > "$stage/$file"; done
+for file in release_manifest.py migration_status.py candidate_build.py rehearse-migration.sh uploads_fingerprint.py schema-objects.sh; do tr -d '\r' < "$helpers/$file" > "$stage/$file"; done
 PYTHONDONTWRITEBYTECODE=1 python3 - "$stage" "$mode" <<'PY'
 import hashlib,io,json,pathlib,sys,tarfile
 p=pathlib.Path(sys.argv[1]); mode=sys.argv[2]

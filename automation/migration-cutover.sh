@@ -8,6 +8,8 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 [[ "$migration_ack" == acknowledged ]] || fail 'Explicit migration and recovery acknowledgement is required.'
 marker="$releases/.migration-cutover-enabled"
 [[ -f "$marker" && ! -L "$marker" && $(cat "$marker") == "$bundle_hash" ]] || fail 'Migration cutover bundle has not passed the required rehearsal.'
+[[ -f "$helpers/schema-objects.sh" && ! -L "$helpers/schema-objects.sh" ]] || fail 'Schema-object helper is missing.'
+source "$helpers/schema-objects.sh"
 case "$target" in
  test) app=stable-test-ospos; db=stable-test-db; project=ospos-stable-test; compose_dir=/var/lib/docker/volumes/portainer_data/_data/compose/5; env_path=/opt/docker/stable-test/config/.env; uploads=/opt/docker/stable-test/uploads; network=ospos-stable-test_stable_test_internal; port=8090; prefix=test ;;
  nandana-stores) [[ "$approval" == approved ]] || fail 'Explicit production approval is required.'; app=nandana-ospos; db=nandana-db; project=nandana-stores-ospos; compose_dir=/var/lib/docker/volumes/portainer_data/_data/compose/3; env_path=/opt/docker/ospos/nandana-stores/.env; uploads=/var/lib/docker/volumes/nandana-stores-ospos_nandana_uploads/_data; network=nandana-stores-ospos_nandana_internal; port=8082; prefix=nandana-stores ;;
@@ -174,6 +176,8 @@ table_checksums > "$scratch/before.checksums"
 awk 'NF != 2 || $2 !~ /^[0-9]+$/ {exit 1} END {if (NR == 0) exit 1}' "$scratch/before.checksums" || fail 'Existing table checksums unavailable.'
 table_schema "$scratch/before.tables" > "$scratch/before.schema"
 [[ $(wc -l < "$scratch/before.schema") == $(wc -l < "$scratch/before.tables") ]] || fail 'Existing table schema output is incomplete.'
+snapshot_schema_objects "$db_id" "$scratch/before.views" "$scratch/before.objects" capture || fail 'Could not inspect existing database objects.'
+[[ $(field "$evidence" before_objects) =~ ^[a-f0-9]{64}$ && $(sha256sum "$scratch/before.objects" | awk '{print $1}') == "$(field "$evidence" before_objects)" ]] || fail 'Live database objects differ from rehearsal.'
 [[ $(sha256sum "$scratch/before.schema" | awk '{print $1}') == "$(field "$evidence" before_schema)" ]] || fail 'Live schema differs from rehearsal.'
 [[ $(docker inspect -f '{{.Id}}' "$app") == "$old_id" && $(docker inspect -f '{{.Id}}' "$db") == "$db_id" && $(sudo -n sha256sum "$compose_file" | awk '{print $1}') == "$compose_hash" ]] || fail 'Target changed before migration.'
 phase=migration
@@ -186,6 +190,9 @@ table_checksums > "$scratch/after.checksums"
 cmp -s "$scratch/before.checksums" "$scratch/after.checksums" || fail 'Existing table data changed.'
 table_schema "$scratch/before.tables" > "$scratch/after.schema"
 cmp -s "$scratch/before.schema" "$scratch/after.schema" || fail 'Existing table schema changed.'
+snapshot_schema_objects "$db_id" "$scratch/before.views" "$scratch/after.objects" compare || fail 'Existing database objects changed or could not be inspected.'
+cmp -s "$scratch/before.objects" "$scratch/after.objects" || fail 'Existing database objects changed during migration.'
+[[ $(field "$evidence" after_objects) =~ ^[a-f0-9]{64}$ && $(sha256sum "$scratch/after.objects" | awk '{print $1}') == "$(field "$evidence" after_objects)" ]] || fail 'Post-migration database objects differ from rehearsal.'
 docker exec "$db_id" sh -ec 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; mariadb -uroot -N "$MARIADB_DATABASE" -e "SHOW FULL TABLES WHERE Table_type = 0x42415345205441424C45"' | awk '{print $1}' | sort > "$scratch/all-after.tables"
 table_schema "$scratch/all-after.tables" > "$scratch/all-after.schema"
 [[ $(wc -l < "$scratch/all-after.schema") == $(wc -l < "$scratch/all-after.tables") ]] || fail 'Post-migration schema output is incomplete.'

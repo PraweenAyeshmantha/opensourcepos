@@ -50,7 +50,7 @@ docker compose -p "$project" -f "$compose" up -d --no-deps "$app" >> "$log" 2>&1
 ready=no
 for _ in {1..30}; do if docker exec "$app" sh -c 'curl -fsS --max-time 5 http://127.0.0.1/login -o /tmp/fixture-login && grep -Eiq "<html" /tmp/fixture-login && grep -Eiq "login|sign.in" /tmp/fixture-login' >/dev/null 2>&1; then ready=yes; break; fi; sleep 1; done
 [[ "$ready" == yes ]] || { echo 'Fixture app did not start.' >&2; exit 1; }
-for name in release_manifest.py migration_status.py uploads_fingerprint.py compose-image.py compose-check.py; do tr -d '\r' < "$helpers/$name" > "$stage/$name"; done
+for name in release_manifest.py migration_status.py uploads_fingerprint.py schema-objects.sh compose-image.py compose-check.py; do tr -d '\r' < "$helpers/$name" > "$stage/$name"; done
 python3 - "$helpers" "$stage" "$app" "$test_app" "$db" "$project" "$compose_dir" "$fixture" "$network" "$mode" <<'PY'
 import pathlib,sys
 src,dst,app,test,db,project,compose,root,network,mode=sys.argv[1:]

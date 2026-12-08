@@ -74,7 +74,9 @@ def flatten(image, tag, workdir):
             if export.wait():
                 raise ManifestError(command_error(('docker', 'export'), stderr))
     finally:
-        subprocess.run(('docker', 'rm', '-f', container), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        cleanup = subprocess.run(('docker', 'rm', '-fv', container), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        if cleanup.returncode:
+            raise ManifestError('Could not remove the temporary flattening container and its anonymous volumes')
     diff_id = 'sha256:' + digest.hexdigest()
     config = {'architecture': source['architecture'], 'os': source['os'], 'config': source['config'], 'created': source['created'],
               'rootfs': {'type': 'layers', 'diff_ids': [diff_id]},

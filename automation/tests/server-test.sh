@@ -19,6 +19,21 @@ printf 'compose\n' > "$backup/compose.yml"
 printf 'config\n' > "$backup/app.env"
 (cd "$backup" && sha256sum image.txt compose.yml app.env uploads.tar.gz database.sql.gz > SHA256SUMS)
 bash "$script" verify test "$backup" >/dev/null
+cp "$backup/SHA256SUMS" "$fixture/original-checksums"
+grep -v '  app.env$' "$fixture/original-checksums" > "$backup/SHA256SUMS"
+printf 'changed\n' > "$backup/app.env"
+if bash "$script" verify test "$backup" >/dev/null 2>&1; then
+  printf '%s\n' 'Backup with a missing configuration checksum was accepted.' >&2
+  exit 1
+fi
+printf 'config\n' > "$backup/app.env"
+cp "$fixture/original-checksums" "$backup/SHA256SUMS"
+cat "$fixture/original-checksums" >> "$backup/SHA256SUMS"
+if bash "$script" verify test "$backup" >/dev/null 2>&1; then
+  printf '%s\n' 'Backup with duplicate required checksums was accepted.' >&2
+  exit 1
+fi
+cp "$fixture/original-checksums" "$backup/SHA256SUMS"
 printf 'corruption' >> "$backup/database.sql.gz"
 if bash "$script" verify test "$backup" >/dev/null 2>&1; then
   printf '%s\n' 'Corrupt backup was accepted.' >&2

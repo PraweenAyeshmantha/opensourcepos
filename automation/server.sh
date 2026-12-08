@@ -448,14 +448,19 @@ PY
     dir=${3:-}
     [[ "$dir" == "$backup_root"/test-* && -d "$dir" && ! -L "$dir" ]] || fail 'Supply a test backup directory under the toolkit backup root.'
     [[ ! -e "$dir/INCOMPLETE" ]] || fail 'Backup is marked incomplete.'
+    [[ -f "$dir/SHA256SUMS" && ! -L "$dir/SHA256SUMS" ]] || fail 'Snapshot checksums are missing or are a link.'
     exec 9>"$backup_root/.lock"
     flock -n 9 || fail 'Another toolkit operation holds the backup lock.'
+    for file in image.txt compose.yml app.env uploads.tar.gz database.sql.gz; do
+      [[ -f "$dir/$file" && ! -L "$dir/$file" ]] || fail 'Required snapshot file is missing or is a link.'
+      [[ $(grep -Ec "^[a-f0-9]{64}  ${file//./\.}$" "$dir/SHA256SUMS" || true) == 1 ]] || fail 'Required snapshot checksum is missing or duplicated.'
+    done
     (cd "$dir" && sha256sum -c --quiet SHA256SUMS)
     gzip -t "$dir/database.sql.gz"
     gzip -cd "$dir/database.sql.gz" | awk '/CREATE TABLE/ {found=1} END {exit !found}'
     tar -tzf "$dir/uploads.tar.gz" >/dev/null
     if [[ -f "$dir/application-image.tar.gz" ]]; then
-      grep -Eq '^[a-f0-9]{64}  application-image\.tar\.gz$' "$dir/SHA256SUMS" || fail 'Image archive is missing from backup checksums.'
+      [[ ! -L "$dir/application-image.tar.gz" && $(grep -Ec '^[a-f0-9]{64}  application-image\.tar\.gz$' "$dir/SHA256SUMS" || true) == 1 ]] || fail 'Image archive checksum is missing or duplicated.'
       read -r _ image_id < "$dir/image.txt"
       [[ "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]] || fail 'Invalid saved image ID.'
       tar -tzf "$dir/application-image.tar.gz" >/dev/null

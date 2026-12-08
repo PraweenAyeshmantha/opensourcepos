@@ -99,10 +99,10 @@ class CandidateBuildTest(unittest.TestCase):
     def test_run_reports_command_error_detail(self):
         with patch('candidate_build.subprocess.run') as process:
             process.return_value = unittest.mock.Mock(returncode=1, stdout=b'', stderr=b'step 1\nERROR: mount options is too long\n')
-            with self.assertRaisesRegex(candidate_build.ManifestError, 'docker build: step 1 \| ERROR: mount options is too long'):
+            with self.assertRaisesRegex(candidate_build.ManifestError, r'docker build: step 1 \| ERROR: mount options is too long'):
                 candidate_build.run('docker', 'build', '.')
 
-    def flatten_with(self, digests, loaded_config=None):
+    def flatten_with(self, digests, loaded_config=None, cleanup_returncode=0):
         source = {'config': {'Env': ['A=1'], 'StopSignal': 'SIGWINCH'}, 'os': 'linux', 'architecture': 'arm64', 'variant': '', 'created': '2026-12-08T07:16:49+05:30'}
         loaded = dict(source, config=loaded_config or source['config'], created='2026-12-08T01:46:49Z')
         export = unittest.mock.Mock()
@@ -116,6 +116,7 @@ class CandidateBuildTest(unittest.TestCase):
                 patch('candidate_build.image_identity', side_effect=[source, loaded]), \
                 patch('candidate_build.layer_count', return_value=1), \
                 patch('candidate_build.filesystem_digest', side_effect=digests):
+            process.side_effect = lambda args, **kwargs: unittest.mock.Mock(returncode=cleanup_returncode if args[:2] == ('docker', 'rm') else 0, stderr=b'')
             candidate_build.flatten('base', 'flat', name)
             self.assertEqual([], list(pathlib.Path(name).iterdir()))
             return process
@@ -123,6 +124,7 @@ class CandidateBuildTest(unittest.TestCase):
     def test_flatten_accepts_identical_filesystem_and_config(self):
         process = self.flatten_with(['x', 'x'])
         self.assertIn(('docker', 'load', '--quiet'), [call.args[0] for call in process.call_args_list])
+        self.assertIn(('docker', 'rm', '-fv', 'f' * 64), [call.args[0] for call in process.call_args_list])
 
     def test_flatten_rejects_changed_filesystem(self):
         with self.assertRaisesRegex(candidate_build.ManifestError, 'filesystem differs'):
@@ -131,6 +133,10 @@ class CandidateBuildTest(unittest.TestCase):
     def test_flatten_rejects_changed_configuration(self):
         with self.assertRaisesRegex(candidate_build.ManifestError, 'configuration differs'):
             self.flatten_with(['x', 'x'], loaded_config={'Env': ['A=2'], 'StopSignal': 'SIGWINCH'})
+
+    def test_flatten_reports_container_cleanup_failure(self):
+        with self.assertRaisesRegex(candidate_build.ManifestError, 'temporary flattening container'):
+            self.flatten_with(['x', 'x'], cleanup_returncode=1)
 
 
 if __name__ == '__main__':

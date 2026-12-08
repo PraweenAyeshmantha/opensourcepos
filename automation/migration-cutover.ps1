@@ -13,7 +13,7 @@ New-Item -ItemType Directory -Force $logDir | Out-Null
 $log = Join-Path $logDir ("migration-cutover-$([guid]::NewGuid().ToString('N')).log")
 [IO.File]::WriteAllText($log, [string]::Empty)
 $remoteCreated = $false
-$names = @('migration-cutover.sh', 'server.sh', 'backup-store.sh', 'compose-image.py', 'compose-check.py', 'migration_status.py', 'release_manifest.py', 'rehearse-migration.sh', 'uploads_fingerprint.py', 'migration-plan.sh', 'candidate_build.py')
+$names = @('migration-cutover.sh', 'server.sh', 'backup-store.sh', 'compose-image.py', 'compose-check.py', 'migration_status.py', 'release_manifest.py', 'rehearse-migration.sh', 'uploads_fingerprint.py', 'schema-objects.sh', 'migration-plan.sh', 'candidate_build.py')
 try {
     if (!$AcknowledgeMigration) { throw 'Migration cutover requires explicit acknowledgement of the migration and recovery plan.' }
     if ($Target -eq 'nandana-stores' -and !$ApproveProduction) { throw 'Nandana cutover requires explicit production approval.' }
@@ -33,7 +33,7 @@ try {
     $verifyCode = @'
 import hashlib,pathlib,sys
 p=pathlib.Path(sys.argv[1])
-names=['migration-cutover.sh','server.sh','backup-store.sh','compose-image.py','compose-check.py','migration_status.py','release_manifest.py','rehearse-migration.sh','uploads_fingerprint.py','migration-plan.sh','candidate_build.py']
+names=['migration-cutover.sh','server.sh','backup-store.sh','compose-image.py','compose-check.py','migration_status.py','release_manifest.py','rehearse-migration.sh','uploads_fingerprint.py','schema-objects.sh','migration-plan.sh','candidate_build.py']
 parts=[(p/n).read_bytes().replace(b'\r',b'') for n in names]
 data=b''.join(n.encode()+b'\n'+part+b'\n' for n,part in zip(names,parts))
 if hashlib.sha256(data).hexdigest()!=sys.argv[2]: raise SystemExit('Cutover bundle differs from local files')

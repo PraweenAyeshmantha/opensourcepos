@@ -6,6 +6,8 @@ root="$HOME/ospos-toolkit-backups"
 releases="$HOME/ospos-toolkit-releases"
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 [[ "$id" =~ ^[a-f0-9]{32}$ && "$helpers" == "$HOME/ospos-toolkit-incoming/$id" && -d "$helpers" && ! -L "$helpers" ]] || fail 'Invalid rehearsal identifier or helper directory.'
+[[ -f "$helpers/schema-objects.sh" && ! -L "$helpers/schema-objects.sh" ]] || fail 'Schema-object helper is missing.'
+source "$helpers/schema-objects.sh"
 case "$target" in
   test) live_app=stable-test-ospos; live_db=stable-test-db; prefix=test ;;
   nandana-stores) live_app=nandana-ospos; live_db=nandana-db; prefix=nandana-stores ;;
@@ -97,6 +99,7 @@ table_checksums > "$scratch/before.checksums"
 awk 'NF != 2 || $2 !~ /^[0-9]+$/ {exit 1} END {if (NR == 0) exit 1}' "$scratch/before.checksums" || fail 'Existing table checksums are unavailable.'
 table_schema "$scratch/before.tables" > "$scratch/before.schema"
 [[ $(wc -l < "$scratch/before.schema") == $(wc -l < "$scratch/before.tables") ]] || fail 'Existing table schema output is incomplete.'
+snapshot_schema_objects "$db" "$scratch/before.views" "$scratch/before.objects" capture || fail 'Could not inspect existing database objects.'
 docker exec "$app" php spark migrate --all --no-ansi -n > "$scratch/migration.out" 2>> "$log" || fail 'Migration command failed on the isolated copy.'
 if grep -Eiq 'exception|fatal error|critical|error:' "$scratch/migration.out"; then fail 'Migration command reported an error on the isolated copy.'; fi
 docker exec "$app" php spark migrate:status --no-ansi > "$scratch/after.status" 2>> "$log" || fail 'Could not read migration status after rehearsal.'
@@ -106,6 +109,8 @@ awk 'NF != 2 || $2 !~ /^[0-9]+$/ {exit 1} END {if (NR == 0) exit 1}' "$scratch/a
 cmp -s "$scratch/before.checksums" "$scratch/after.checksums" || fail 'Existing table data changed during migration; manual review is required.'
 table_schema "$scratch/before.tables" > "$scratch/after.schema"
 cmp -s "$scratch/before.schema" "$scratch/after.schema" || fail 'Existing table schema changed during migration; manual review is required.'
+snapshot_schema_objects "$db" "$scratch/before.views" "$scratch/after.objects" compare || fail 'Existing database objects changed or could not be inspected.'
+cmp -s "$scratch/before.objects" "$scratch/after.objects" || fail 'Existing database objects changed during migration; manual review is required.'
 docker exec "$db" sh -ec 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; mariadb -uroot -N "$MARIADB_DATABASE" -e "SHOW FULL TABLES WHERE Table_type = 0x42415345205441424C45"' | awk '{print $1}' | sort > "$scratch/all-after.tables"
 table_schema "$scratch/all-after.tables" > "$scratch/all-after.schema"
 [[ $(wc -l < "$scratch/all-after.schema") == $(wc -l < "$scratch/all-after.tables") ]] || fail 'Post-migration schema output is incomplete.'
@@ -121,6 +126,8 @@ before_hash=$(PYTHONDONTWRITEBYTECODE=1 python3 "$helpers/migration_status.py" -
 after_hash=$(PYTHONDONTWRITEBYTECODE=1 python3 "$helpers/migration_status.py" --manifest "$manifest" --before "$scratch/before.status" --after "$scratch/after.status" --fingerprint after)
 before_schema=$(sha256sum "$scratch/before.schema" | awk '{print $1}')
 after_schema=$(sha256sum "$scratch/all-after.schema" | awk '{print $1}')
+before_objects=$(sha256sum "$scratch/before.objects" | awk '{print $1}')
+after_objects=$(sha256sum "$scratch/after.objects" | awk '{print $1}')
 snapshot_hash=$(sha256sum "$backup/SHA256SUMS" | awk '{print $1}')
 [[ "$before_hash" =~ ^[a-f0-9]{64}$ && "$after_hash" =~ ^[a-f0-9]{64}$ ]] || fail 'Could not fingerprint migration status.'
 if [[ "$target" == nandana-stores ]]; then
@@ -132,7 +139,7 @@ cleanup; trap - EXIT
 [[ $(docker inspect -f '{{.Image}}' "$live_app") == "$live_image" ]] || fail 'Target image changed during rehearsal.'
 evidence="$releases/$id-$prefix-migration.evidence"
 temporary=$(mktemp "$releases/.$id-$prefix-evidence-XXXXXX")
-{ printf 'target=%s\nimage=%s\nbase=%s\nbackup=%s\nbackup_sha256=%s\nmanifest_sha256=%s\nbefore_status=%s\nafter_status=%s\nbefore_schema=%s\nafter_schema=%s\nrehearsed_at=%s\n' "$target" "$image" "$live_image" "$backup" "$snapshot_hash" "$manifest_hash" "$before_hash" "$after_hash" "$before_schema" "$after_schema" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > "$temporary"
+{ printf 'target=%s\nimage=%s\nbase=%s\nbackup=%s\nbackup_sha256=%s\nmanifest_sha256=%s\nbefore_status=%s\nafter_status=%s\nbefore_schema=%s\nafter_schema=%s\nbefore_objects=%s\nafter_objects=%s\nrehearsed_at=%s\n' "$target" "$image" "$live_image" "$backup" "$snapshot_hash" "$manifest_hash" "$before_hash" "$after_hash" "$before_schema" "$after_schema" "$before_objects" "$after_objects" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > "$temporary"
 mv -fT -- "$temporary" "$evidence"
 printf 'Isolated migration rehearsal passed for %s; release %s.\n' "$target" "$id"
 
