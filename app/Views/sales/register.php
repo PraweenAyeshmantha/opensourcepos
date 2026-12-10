@@ -317,6 +317,35 @@ use App\Models\Employee;
     color: var(--pm-navy-hover);
 }
 
+/* Menu items must out-rank the link colour above, or the selected item turns navy on navy. */
+#sales-register .dropdown-menu > li > a {
+    color: var(--pm-ink);
+    background: transparent;
+}
+
+#sales-register .dropdown-menu > li > a:hover,
+#sales-register .dropdown-menu > li > a:focus {
+    color: var(--pm-ink);
+    background: var(--pm-blue-tint);
+}
+
+#sales-register .dropdown-menu > .active > a,
+#sales-register .dropdown-menu > .active > a:hover,
+#sales-register .dropdown-menu > .active > a:focus,
+#sales-register .dropdown-menu > .selected > a,
+#sales-register .dropdown-menu > .selected > a:hover,
+#sales-register .dropdown-menu > .selected > a:focus {
+    color: var(--pm-on-navy);
+    background: var(--pm-navy);
+}
+
+#sales-register .dropdown-menu > .disabled > a,
+#sales-register .dropdown-menu > .disabled > a:hover,
+#sales-register .dropdown-menu > .disabled > a:focus {
+    color: var(--pm-muted);
+    background: transparent;
+}
+
 /* Line tables: the cart is a card; the payments list inside the sale panel shares the head and row styles. */
 #sales-register #register {
     background: var(--pm-surface);
