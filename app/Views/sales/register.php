@@ -50,6 +50,145 @@ use App\Models\Employee;
 <div id="sales-register">
 
 <style>
+/* Traditional sales register, using the modern POS palette and component styles. */
+#sales-register {
+    --traditional-ink: #1e2b38;
+    --traditional-muted: #5b6b7b;
+    --traditional-line: #d5dce3;
+    --traditional-surface: #f5f7f9;
+    color: var(--traditional-ink);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px;
+}
+
+#sales-register .panel {
+    background: #fff;
+    border: 1px solid var(--traditional-line);
+    border-radius: 14px;
+    box-shadow: none;
+}
+
+#sales-register #mode_form,
+#sales-register #add_item_form {
+    margin-bottom: 12px;
+}
+
+#sales-register #mode_form .panel-body,
+#sales-register #add_item_form .panel-body {
+    padding: 12px 16px;
+}
+
+#sales-register #mode_form li,
+#sales-register #add_item_form li {
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+#sales-register .control-label,
+#sales-register #register th {
+    color: var(--traditional-muted);
+    font-weight: 600;
+}
+
+#sales-register .form-control,
+#sales-register input:not([type="checkbox"]):not([type="radio"]),
+#sales-register select,
+#sales-register textarea {
+    border: 1px solid var(--traditional-line);
+    border-radius: 10px;
+    box-shadow: none;
+    color: var(--traditional-ink);
+}
+
+#sales-register .form-control:focus,
+#sales-register input:focus,
+#sales-register select:focus,
+#sales-register textarea:focus {
+    border-color: #2c3e50;
+    box-shadow: 0 0 0 3px rgba(44, 62, 80, .15);
+    outline: none;
+}
+
+#sales-register .btn {
+    border-radius: 8px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+#sales-register .btn-default {
+    color: var(--traditional-ink);
+    background: #fff;
+    border-color: var(--traditional-line);
+}
+
+#sales-register .btn-primary,
+#sales-register .btn-info,
+#sales-register #add_payment_button {
+    color: #fff;
+    background: #2c3e50;
+    border-color: #2c3e50;
+}
+
+#sales-register .btn-primary:hover,
+#sales-register .btn-info:hover,
+#sales-register #add_payment_button:hover {
+    background: #3b5268;
+    border-color: #3b5268;
+}
+
+#sales-register #finish_sale_button {
+    color: #fff;
+    background: #0e7c66;
+    border-color: #0e7c66;
+}
+
+#sales-register #register {
+    background: #fff;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+#sales-register #register th {
+    background: var(--traditional-surface);
+    border-bottom: 1px solid var(--traditional-line);
+    padding: 10px 5px;
+    font-size: 12px;
+}
+
+#sales-register #register td {
+    border-bottom: 1px solid #edf1f4;
+}
+
+#sales-register #overall_sale {
+    padding: 16px;
+    text-align: left;
+}
+
+#sales-register #sale_totals,
+#sales-register #payment_totals,
+#sales-register #payment_details {
+    border-color: var(--traditional-line);
+}
+
+#sales-register #sale_totals td,
+#sales-register #sale_totals th,
+#sales-register #payment_totals td,
+#sales-register #payment_totals th {
+    padding: 6px 0;
+}
+
+#sales-register #sale_total,
+#sales-register #sale_amount_due {
+    color: var(--traditional-ink);
+    font-weight: 700;
+}
+
+#sales-register .modal-content {
+    border: 1px solid var(--traditional-line);
+    border-radius: 14px;
+    box-shadow: none;
+}
+
     .sales-item-suggestions { max-height: min(50vh, 320px); overflow-y: auto; overflow-x: hidden; }
     #register tr.register-item-row > td { vertical-align: top; }
     #register tr.register-item-row > td.register-row-text { padding-top: 9px; }
