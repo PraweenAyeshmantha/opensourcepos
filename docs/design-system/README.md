@@ -10,13 +10,11 @@ This folder is the reference for anyone extending the register or building a new
 
 When the code and these docs disagree, the code wins. Fix the docs.
 
-Files here: [behaviour.md](behaviour.md) (focus, scanning, keyboard), [engineering.md](engineering.md) (backend contract, files, release), [components.md](components.md) (every building block), [tokens.json](tokens.json) (all values), [screens/](screens/) (screenshots). A browsable copy with live component previews is the Claude design-system artifact at https://claude.ai/artifact/DPvxGUAVt9WGSFKYxqbTs6; this folder is the copy every coding agent can read.
+Files here: [behaviour.md](behaviour.md) (focus, scanning, keyboard), [engineering.md](engineering.md) (backend contract, files, release), [components.md](components.md) (every building block), [tokens.json](tokens.json) (all values). A browsable copy with screenshots and live component previews is the Claude design-system artifact at https://claude.ai/artifact/DPvxGUAVt9WGSFKYxqbTs6; this folder is the copy every coding agent can read.
 
 ## The three screens
 
-Taken at 1366 × 768, the smallest size the register is designed for: [touch](screens/touch-register.png), [scanner](screens/scanner-register.png), [checkout](screens/checkout.png).
-
-![Touch register](screens/touch-register.png)
+Design for 1366 × 768, the smallest size the register supports. Screenshots of all three screens are in the design-system artifact linked above; the repository ignores `*.png`, so none are kept here.
 
 **Touch (layout A).** For counters with a touchscreen or a mouse.
 
