@@ -50,20 +50,49 @@ use App\Models\Employee;
 <div id="sales-register">
 
 <style>
-/* Traditional sales register, using the modern POS palette and component styles. */
+/* Traditional register in the modern POS design system: docs/design-system/tokens.json values, scoped to this page. */
 #sales-register {
-    --traditional-ink: #1e2b38;
-    --traditional-muted: #5b6b7b;
-    --traditional-line: #d5dce3;
-    --traditional-surface: #f5f7f9;
-    color: var(--traditional-ink);
-    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-    font-size: 14px;
+    --pm-navy: #2c3e50;
+    --pm-navy-hover: #1a2633;
+    --pm-navy-raised: #3E5770;
+    --pm-on-navy: #ffffff;
+    --pm-accent: #0E7C66;
+    --pm-accent-ink: #0E5C4C;
+    --pm-danger: #B42318;
+    --pm-danger-line: #F1C2C2;
+    --pm-ink: #1E2B38;
+    --pm-muted: #5B6B7B;
+    --pm-line: #D5DCE3;
+    --pm-line-card: #DCE2E8;
+    --pm-line-soft: #E1E6EB;
+    --pm-line-faint: #EEF1F4;
+    --pm-surface: #ffffff;
+    --pm-surface-sunken: #F3F6F9;
+    --pm-surface-head: #F7F9FB;
+    --pm-blue-tint: #E7EEF5;
+    --pm-focus-ring: 0 0 0 3px rgba(44, 62, 80, .12);
+    color: var(--pm-ink);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
+#sales-register #register_wrapper,
+#sales-register #overall_sale {
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+#sales-register #register_wrapper {
+    padding-right: 12px;
+}
+
+#sales-register > .alert {
+    border-radius: 10px;
+}
+
+/* Cards */
 #sales-register .panel {
-    background: #fff;
-    border: 1px solid var(--traditional-line);
+    background: var(--pm-surface);
+    border: 1px solid var(--pm-line-card);
     border-radius: 14px;
     box-shadow: none;
 }
@@ -84,107 +113,338 @@ use App\Models\Employee;
     margin-bottom: 4px;
 }
 
-#sales-register .control-label,
-#sales-register #register th {
-    color: var(--traditional-muted);
+#sales-register .control-label {
+    color: var(--pm-muted);
+    font-size: 13px;
     font-weight: 600;
 }
 
-#sales-register .form-control,
-#sales-register input:not([type="checkbox"]):not([type="radio"]),
-#sales-register select,
-#sales-register textarea {
-    border: 1px solid var(--traditional-line);
-    border-radius: 10px;
-    box-shadow: none;
-    color: var(--traditional-ink);
+#sales-register #overall_sale {
+    margin-left: 0;
+    padding: 16px 0;
+    text-align: left;
 }
 
-#sales-register .form-control:focus,
-#sales-register input:focus,
-#sales-register select:focus,
-#sales-register textarea:focus {
-    border-color: #2c3e50;
-    box-shadow: 0 0 0 3px rgba(44, 62, 80, .15);
+#sales-register #overall_sale > .panel-body {
+    padding: 0 16px;
+}
+
+/* Fields */
+#sales-register .form-control {
+    border: 1px solid var(--pm-line);
+    border-radius: 10px;
+    box-shadow: none;
+    color: var(--pm-ink);
+}
+
+#sales-register .form-control::placeholder {
+    color: var(--pm-muted);
+}
+
+#sales-register .form-control:focus {
+    border-color: var(--pm-navy);
+    box-shadow: var(--pm-focus-ring);
     outline: none;
 }
 
+#sales-register .form-control[disabled],
+#sales-register .form-control[readonly] {
+    background: var(--pm-surface-sunken);
+}
+
+#sales-register #item {
+    height: 38px;
+    font-size: 15px;
+    border-radius: 12px;
+}
+
+#sales-register #add_item_form .control-label {
+    padding-top: 10px;
+}
+
+/* An input and its toggle read as one joined control. */
+#sales-register .input-group .form-control:first-child {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+#sales-register .input-group-btn:last-child > .btn {
+    border-radius: 0 10px 10px 0;
+}
+
+/* Buttons: white by default, navy for other actions, one green money action, Cancel outlined in red. */
 #sales-register .btn {
     border-radius: 8px;
     font-weight: 600;
     box-shadow: none;
 }
 
+#sales-register .btn:focus-visible {
+    outline: 2px solid var(--pm-navy);
+    outline-offset: 2px;
+}
+
 #sales-register .btn-default {
-    color: var(--traditional-ink);
-    background: #fff;
-    border-color: var(--traditional-line);
+    color: var(--pm-ink);
+    background: var(--pm-surface);
+    border-color: var(--pm-line);
+}
+
+#sales-register .btn-default:hover,
+#sales-register .btn-default:focus,
+#sales-register .btn-default:active,
+#sales-register .open > .btn-default.dropdown-toggle {
+    color: var(--pm-ink);
+    background: var(--pm-surface-head);
+    border-color: var(--pm-line);
 }
 
 #sales-register .btn-primary,
 #sales-register .btn-info,
 #sales-register #add_payment_button {
-    color: #fff;
-    background: #2c3e50;
-    border-color: #2c3e50;
+    color: var(--pm-on-navy);
+    background: var(--pm-navy);
+    border-color: var(--pm-navy);
 }
 
 #sales-register .btn-primary:hover,
+#sales-register .btn-primary:focus,
 #sales-register .btn-info:hover,
-#sales-register #add_payment_button:hover {
-    background: #3b5268;
-    border-color: #3b5268;
+#sales-register .btn-info:focus,
+#sales-register #add_payment_button:hover,
+#sales-register #add_payment_button:focus {
+    color: var(--pm-on-navy);
+    background: var(--pm-navy-raised);
+    border-color: var(--pm-navy-raised);
+}
+
+#sales-register #finish_sale_button,
+#sales-register #finish_invoice_quote_button {
+    color: var(--pm-on-navy);
+    background: var(--pm-accent);
+    border-color: var(--pm-accent);
+}
+
+#sales-register #finish_sale_button:hover,
+#sales-register #finish_sale_button:focus,
+#sales-register #finish_invoice_quote_button:hover,
+#sales-register #finish_invoice_quote_button:focus {
+    color: var(--pm-on-navy);
+    background: var(--pm-accent-ink);
+    border-color: var(--pm-accent-ink);
+}
+
+#sales-register .btn-danger {
+    color: var(--pm-danger);
+    background: var(--pm-surface);
+    border-color: var(--pm-danger-line);
+}
+
+#sales-register .btn-danger:hover,
+#sales-register .btn-danger:focus,
+#sales-register .btn-danger:active {
+    color: var(--pm-danger);
+    background: var(--pm-surface);
+    border-color: var(--pm-danger);
+}
+
+#sales-register #add_payment_button,
+#sales-register #finish_sale_button {
+    width: 100%;
+    margin-top: 12px;
+}
+
+#sales-register #add_payment_button {
+    min-height: 44px;
+    padding: 11px 16px;
+    font-size: 15px;
+    border-radius: 12px;
 }
 
 #sales-register #finish_sale_button {
-    color: #fff;
-    background: #0e7c66;
-    border-color: #0e7c66;
+    min-height: 52px;
+    padding: 14px 16px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+    border-radius: 14px;
 }
 
+#sales-register #buttons_sale .btn {
+    min-height: 44px;
+    padding: 11px 16px;
+    border-radius: 10px;
+}
+
+/* Discount toggles: selected side is navy, like every other selected state. */
+#sales-register .toggle .toggle-group > .btn {
+    border-radius: 0;
+}
+
+#sales-register .toggle .toggle-on {
+    color: var(--pm-on-navy);
+    background: var(--pm-navy);
+    border-color: var(--pm-navy);
+}
+
+#sales-register .toggle .toggle-off {
+    color: var(--pm-ink);
+    background: var(--pm-surface-sunken);
+    border-color: var(--pm-line);
+}
+
+#sales-register .toggle .toggle-handle {
+    background: var(--pm-surface);
+    border: 1px solid var(--pm-line);
+    border-radius: 6px;
+}
+
+#sales-register .toggle.btn {
+    border-color: var(--pm-line);
+}
+
+#sales-register .dropdown-menu {
+    border: 1px solid var(--pm-line);
+    border-radius: 10px;
+}
+
+#sales-register a:not(.btn) {
+    color: var(--pm-navy);
+}
+
+#sales-register a:not(.btn):hover,
+#sales-register a:not(.btn):focus {
+    color: var(--pm-navy-hover);
+}
+
+/* Line tables: the cart is a card; the payments list inside the sale panel shares the head and row styles. */
 #sales-register #register {
-    background: #fff;
+    background: var(--pm-surface);
     border-collapse: separate;
     border-spacing: 0;
 }
 
 #sales-register #register th {
-    background: var(--traditional-surface);
-    border-bottom: 1px solid var(--traditional-line);
-    padding: 10px 5px;
+    background: var(--pm-surface-head);
+    border-bottom: 1px solid var(--pm-line-soft);
+    color: var(--pm-muted);
     font-size: 12px;
+    font-weight: 500;
+    padding: 10px 5px;
 }
 
 #sales-register #register td {
-    border-bottom: 1px solid #edf1f4;
+    border-bottom: 0;
 }
 
-#sales-register #overall_sale {
-    padding: 16px;
-    text-align: left;
+#sales-register #register_wrapper > #register .form-control {
+    font-size: 13px;
 }
 
+#sales-register #register_wrapper > #register {
+    border: 1px solid var(--pm-line-card);
+    border-radius: 14px;
+}
+
+#sales-register #register_wrapper > #register th:first-child {
+    border-top-left-radius: 13px;
+}
+
+#sales-register #register_wrapper > #register th:last-child {
+    border-top-right-radius: 13px;
+}
+
+#sales-register #register_wrapper > #register tbody > tr:first-child > td {
+    padding-top: 11px;
+}
+
+#sales-register #register_wrapper > #register tbody > tr.register-item-row:first-child > td.register-row-text {
+    padding-top: 17px;
+}
+
+#sales-register #register tr.register-item-details > td {
+    color: var(--pm-muted);
+    font-size: 13px;
+}
+
+#sales-register #register tr.register-item-spacer > td {
+    border-bottom: 1px solid var(--pm-line-faint);
+}
+
+#sales-register #register tr.register-item-spacer:last-child > td {
+    border-bottom: 0;
+}
+
+#sales-register #register tr.register-item-spacer + tr.register-item-row > td {
+    padding-top: 11px;
+}
+
+#sales-register #register tr.register-item-spacer + tr.register-item-row > td.register-row-text {
+    padding-top: 17px;
+}
+
+#sales-register #payment_details #register td {
+    border-bottom: 1px solid var(--pm-line-faint);
+    padding: 8px 5px;
+}
+
+#sales-register #register a:not(.btn) {
+    color: var(--pm-muted);
+}
+
+#sales-register #register a[href*="/delete"]:hover,
+#sales-register #register a[href*="/delete"]:focus {
+    color: var(--pm-danger);
+}
+
+#sales-register #register a.update-cart-item:hover,
+#sales-register #register a.update-cart-item:focus {
+    color: var(--pm-navy);
+}
+
+#sales-register #cart_contents .alert-info {
+    margin: 8px;
+    color: var(--pm-muted);
+    background: var(--pm-surface-sunken);
+    border: 0;
+    border-radius: 10px;
+}
+
+/* Totals: labels stay small, amounts are the loudest thing in the panel. */
 #sales-register #sale_totals,
 #sales-register #payment_totals,
 #sales-register #payment_details {
-    border-color: var(--traditional-line);
+    border-color: var(--pm-line-soft);
 }
 
-#sales-register #sale_totals td,
 #sales-register #sale_totals th,
-#sales-register #payment_totals td,
 #sales-register #payment_totals th {
     padding: 6px 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
 }
 
 #sales-register #sale_total,
 #sales-register #sale_amount_due {
-    color: var(--traditional-ink);
+    color: var(--pm-ink);
     font-weight: 700;
+    line-height: 1.1;
+}
+
+#sales-register #sale_total {
+    font-size: 30px;
+}
+
+#sales-register #sale_amount_due {
+    font-size: 24px;
+}
+
+#sales-register #payment_details {
+    padding: 12px 0;
 }
 
 #sales-register .modal-content {
-    border: 1px solid var(--traditional-line);
+    border: 1px solid var(--pm-line-card);
     border-radius: 14px;
     box-shadow: none;
 }
