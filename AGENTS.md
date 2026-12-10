@@ -56,6 +56,12 @@ This document provides guidance for AI agents working on the Open Source Point o
 - Use `'` to encapsulate key and string values. If the value contains `'` then it should be escaped as `\'`
 - Align the `=>` of a newly inserted key with the `=>` column already used by the rest of the file, if that file pads keys to a fixed column (not all do — some files have no padding at all). If the new key is longer than the widest existing key and would push the alignment column further right, reformat the whole file to the new wider column rather than leaving only the new line at a different width
 
+## Sales and POS UI
+
+- The modern register (Touch, Scanner and Checkout) is the UI design every sales screen follows. Before changing `app/Views/sales/register_modern.php`, `app/Views/sales/modern/`, `public/css/pos_modern.css` or `public/js/pos_modern.js`, or before building a new sales screen, read `docs/design-system/README.md`, then `behaviour.md`, `engineering.md` and `components.md` beside it, and use the values in `docs/design-system/tokens.json`
+- Keep the traditional register (`app/Views/sales/register.php`) unchanged; the modern UI uses the same `sales/*` endpoints and field names
+- When a UI change alters a value, component or rule, update `docs/design-system/` in the same change
+
 ## Security
 
 - Never commit secrets, credentials, or `.env` files

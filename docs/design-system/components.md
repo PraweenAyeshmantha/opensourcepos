@@ -1,0 +1,160 @@
+# Components
+
+The building blocks of the modern register. Every class starts with `pm-` and lives inside the `.pm` root, which defines the `--pm-*` variables; the styles are in `public/css/pos_modern.css`, the markup in `app/Views/sales/modern/`, the behaviour in `public/js/pos_modern.js`. Token names refer to [tokens.json](tokens.json).
+
+## Actions
+
+### Button
+
+The register's secondary buttons, in four sizes on white with a 1px `pm-line` border; money actions use **MoneyAction** instead.
+
+| Class | Height | Radius | Use |
+| --- | --- | --- | --- |
+| `pm-btn` | 48px | `radius-xl` | Toolbar: mode / location / table menus (with ▾), Suspended · N |
+| `pm-btn pm-btn-dark` | 48px | `radius-xl` | The one dark toolbar action, + New Item (`pm-navy`, 600) |
+| `pm-btn-md` | 44px | `radius-lg` | Sale-panel row: Bill discount, Suspend, Cancel |
+| `pm-btn-md pm-btn-danger` | 44px | `radius-lg` | Cancel sale only: `pm-danger` text, `pm-danger-line` border |
+| `pm-btn-sm` | 36px | `radius-md` | Inline actions in a box: Change customer |
+| `pm-btn-xs` | 32px | `radius-md` | Card-head actions: Remove, + New Customer |
+| `pm-icon-btn` | 44 × 44px | `radius-lg` | Icon-only, with an `aria-label`: the ⋯ sale menu |
+| `pm-kbd` | — | `radius-sm` | A shortcut hint inside a field, e.g. F1 |
+
+Disabled buttons drop to 50% opacity with a not-allowed cursor; disable rather than hide an action that does not apply yet (Suspend and Cancel with an empty cart). A button that opens a menu is a Bootstrap `dropdown` toggle; its list takes `dropdown-menu pm-menu` (rounded 10px, active item in `pm-navy`). A button that opens an OSPOS dialog adds `modal-dlg` and a `data-href`.
+
+### FunctionKeys
+
+The scanner layout's footer strip: one 44px button per function key, a navy cap (`pm-key-cap`) then the action name.
+
+The strip is the visible legend for the keyboard (see [behaviour.md](behaviour.md#keyboard)) and every button also works by click. Order: F1 Find item, F2 Customer, F3 New Customer, F4 Bill discount, F6 Suspend, F7 Suspended (N), F8 Cancel, F9 Comments, F12 Pay, then Shortcuts. Keys that do not apply are disabled, not removed, so the strip never shifts. The strip's right padding (96px) leaves room for the chat launcher.
+
+### MoneyAction
+
+The single green button on each screen that moves money forward: **Charge** (touch cart), **Pay** (scanner cart) and **Complete** (checkout).
+
+- `pm-charge`: 60px, `radius-2xl`, 18px/700, label "Charge" + the total.
+- `pm-pay`: 64px, `radius-2xl`, label left, an F12 cap right (`pm-pay-key`, white at 18%).
+- `pm-complete`: 68px, `radius-3xl`, 19px/700, label "Complete · " + the total (or the mode's label for quotes, invoices and work orders).
+
+All three are `pm-accent` with `pm-on-navy` text. One per screen, at the bottom of the right-hand column, full width of that column. Disabled until the action is possible: an empty cart, or (Complete) a sale the backend would refuse. Never use `pm-accent` for any other button.
+
+## Inputs
+
+### CategoryChips
+
+Pill filters above the product grid: **All**, each item category, then **Item kits** when kits exist.
+
+40px pills (`radius-pill`), white with a `pm-line` border; the selected chip is `pm-navy` with white 600 text and `aria-selected="true"`. They wrap onto a second row rather than scroll sideways. A chip combines with the search text, resets paging, and returns focus to the search on desktop. Built by `renderCatalog()` from `sales/catalog`; the consumer supplies nothing.
+
+### ItemSearch
+
+The item search, `#item` inside `#pm-add-form`: where every scan, search and `3*` multiplier goes. It owns the keyboard (see [behaviour.md](behaviour.md#rule-1--focus-returns-to-the-item-search)).
+
+- **Touch** `pm-search`: 48px, `radius-xl`, search icon, 15px text, an F1 `pm-kbd` hint. Typing filters the product grid below after 250ms; Enter adds.
+- **Scanner** `pm-scan`: 64px, `radius-2xl`, a 2px `pm-navy` border, barcode icon, 20px text and the **Scanner ready** indicator, whose dot is `pm-accent` while the field has focus and `pm-rail-icon` when it does not. A tip line under it explains `3*`. Typing opens the suggestion list (`pm-suggestions`).
+
+Focus: a `pm-navy` border and the `focus-ring` shadow. Keep the id `item`, the form `pm-add-form` posting `item` to `sales/add`, and a visually hidden label. When a term matches several items it stays here, selected, while the matches show below.
+
+## Catalog and cart
+
+### CartLines
+
+The touch layout's cart: one row per line with name, a sub line, a −/+ stepper and the line total.
+
+- Columns: Item, Qty, Total (12px/500 `pm-muted` heads). Cells have 12px outer padding; rows divide on `pm-line-faint`.
+- Name: a 14px/600 button that opens the line editor. Sub line 12px: "N% off · price each" in `pm-accent` when discounted, else `pm-muted`; serial numbers show here too.
+- Stepper (`pm-stepper`): 26 × 28px − and + around the quantity, disabled for serialized items.
+- States: `is-new` (`pm-line-new`) for the line just added; `is-selected` (`pm-line-selected` plus a 3px inset `pm-navy` marker on the first cell) for the line chosen with ↑/↓ or a tap.
+
+Each row carries `data-line` and a `data-item` JSON (line, itemId, price, quantity, discount, discountType, serial, temp, amountEntry…) that the line editor reads. An empty cart shows "There are no Items in the cart." in `pm-empty`.
+
+### CustomerCard
+
+Who the sale is for. Picking a customer posts `sales/selectCustomer`; the backend applies their discount and rewards, and the card redraws.
+
+- **Touch** (`pm-customer`, `pm-surface-sunken`, `radius-xl`): a 40px navy avatar with initials, the name (a link that opens the customer dialog), one meta line (package · points · discount) and a **Change** button that opens the search. A walk-in sale shows a grey person avatar, "Walk-in customer" and the search field (`#customer`) already open.
+- **Scanner** (`pm-card pm-customer-card`): an uppercase eyebrow and **Remove** (or **+ New Customer** when none), the name at 16px/700, tags (`pm-tag-gold` package, `pm-tag-green` points, `pm-tag-blue` discount) and a note line with the customer's total and email.
+
+Keep `#customer` inside `#pm-customer-form`; it autocompletes from `customers/suggest`.
+
+### LinesTable
+
+The scanner layout's cart: a full-width table built for reading at a glance and editing from the keyboard.
+
+- Card `pm-lines-card` (white, `radius-2xl`); the table scrolls inside `pm-lines-scroll` (tabindex -1, so ↑/↓ work there); a hint row at the bottom names the keys.
+- Columns: #, Item # (13px, the mono stack), Item (600, sub line for serial or description), Price, Qty, Disc, Total (600). Numbers right-aligned. Discounts in `pm-accent`, none as a `pm-muted` dash.
+- Head: `pm-surface-head`, 12px/600 `pm-muted`.
+- Same `is-new` and `is-selected` states and the same `data-item` payload as **CartLines**; double-click, Enter or Q opens the line editor.
+
+### ProductTile
+
+One sellable item in the touch layout's grid: tap to add exactly that item.
+
+- Grid: `pm-grid`, `repeat(auto-fill, minmax(168px, 1fr))`, 12px gap; it scrolls, the page does not. Load more is a last tile (`pm-tile-more`).
+- Tile: white, `pm-line-soft` border, `radius-2xl`, 12px padding. Hover and keyboard focus turn the border `pm-navy`.
+- Art: 84px (64px under 820px tall), `radius-lg`, the item's initials at 22px/700 on one of the six `tile-tint-N` / `tile-ink-N` pairs, picked by a hash of the name so an item keeps its colour. No product photos.
+- Name: 14px/600, two lines at most. Foot: price 15px/700 left; stock 12px `pm-muted-2` right, in `pm-danger` at or below the reorder level ("-2 left").
+
+Data comes from `sales/catalog` (value, name, price, stock, low). A kit tile's value is `KIT n`.
+
+### Totals
+
+The sale's numbers, right above the money action.
+
+- **Touch** `pm-totals` at the foot of the sale panel: Subtotal · N items, then Bill discount (`pm-positive`, with a − sign) and one row per tax when present, then **Total** at `amount-md` (30px/700). Bill discount / Suspend / Cancel and Charge follow underneath.
+- **Scanner** `pm-card pm-sum-card`: the same rows, a `pm-rule`, then **Amount Due** at `amount-lg` (36px/700); it reflects payments already taken.
+
+Labels left in `pm-muted`, amounts right. All figures come formatted from the backend (`to_currency`); the UI never computes a total.
+
+## Navigation
+
+### ModuleRail
+
+The touch layout's left edge: a 72px navy column that replaces the app's top navigation while the register is open.
+
+- Top: the "OS" mark on a white 44px square (`radius-xl`), linking home.
+- Middle: one 48px icon link per module the employee may open (from `allowed_modules`), icons from `rail_icons.php` in `pm-rail-icon`; hover and the current module (`is-active`, `aria-current="page"`) use `pm-navy-raised` and white. It scrolls when modules overflow.
+- Foot: the employee's initials in a 40px ring (opens Change password) and Logout.
+
+Every link has an `aria-label` and `title` from the module's language key.
+
+### ScannerHeader
+
+The scanner layout's top bar (`pm-bar`, `pm-navy`): brand, where and who, the register mode, and two exits.
+
+- Left: "OSPOS" (16px/700 white), then location (a menu when there are several), table when dinner tables are on, and the employee's name (opens Change password), in `pm-on-navy-muted` joined by " · ".
+- Right: the mode as segments (`pm-segments`, a radiogroup on `pm-navy-deep`; the current mode is a white 600 segment) — Sales Receipt, Quote, Invoice, Return, Work order, as configured — then **Daily Sales** (with the takings permission) and **Logout** as outlined bar buttons.
+
+Changing the mode posts `sales/changeMode` through the hidden `#pm-mode-form`. The touch layout shows the same choices as toolbar menus.
+
+## Checkout
+
+### AmountCards
+
+The two figures at the top of checkout: what is still due and what has been paid.
+
+- **Amount Due** (`pm-co-card pm-co-due`): `pm-navy` ground, label in `pm-on-navy-muted`, the amount at `amount-xl` (48px/700) white, then "of {total} total". When payments exceed the total it reads **Change Due**.
+- **Paid so far** (`pm-co-card`): white, `pm-line-card` border, the payments total and "N payments" (ICU plural).
+
+Both `radius-3xl`, 20 × 24px padding, side by side and wrapping under 440px. The amounts shrink to 40px under 1280px wide and 36px under 820px tall.
+
+### PaymentMethods
+
+The payment types the store has enabled, as large radio tiles: tap one, then confirm the amount.
+
+- Grid `pm-methods`: `repeat(auto-fill, minmax(140px, 1fr))`. Tile `pm-method`: 84px (68px under 820px tall), `radius-2xl`, name 16px/700, a 12px hint under it.
+- Selected: `aria-checked="true"`, a 2px `pm-navy` border on `pm-blue-tint`.
+- Hints say what the method needs: the amount, "Payment Reference Code" (shows the reference field), "Customer (Required)", "Gift Card Number" (turns the amount field into a gift-card search), "Points Available N".
+
+The list and labels come from the backend's `payment_options`; the chosen key goes in the hidden `payment_type`. Tiles disable once payments cover the total.
+
+### TenderPad
+
+Entering what the customer hands over: the amount field, quick amounts, change, Add Payment, and a keypad beside them.
+
+- Amount `pm-amount` (`#amount_tendered`): 64px, `radius-xl`, `amount-input` (28px/700), prefilled with the due for the chosen method and selected on focus.
+- Quick amounts `pm-quick`: **Exact** plus up to three round amounts above the due (steps of 1, 2, 5 × 10ⁿ), 48px.
+- Change `pm-change`: `pm-accent-tint` box with the change at 24px/700 in `pm-accent-ink`; only for cash above the due.
+- **Add Payment** `pm-add-payment`: 52px `pm-navy`; posts `sales/addPayment` and stays on checkout.
+- Keypad `pm-keypad`: 3 columns, 22px/600 digits, 00 and ⌫, pressed state `pm-blue-tint`. Cents mode: 1 2 3 4 types 12.34.
+
+Gift cards and reference codes swap the field's behaviour as described under PaymentMethods.
