@@ -1,0 +1,3 @@
+# Agent workflow
+
+Follow `AGENTS.md` for repository rules. Focus on the requested behavior, inspect relevant files only, preserve customizations and avoid unrelated changes. Use `docs/customization-index.md` to locate custom work, checking its branch scope. Use `automation/README.md` and available toolkit commands for repetitive checks; read detailed logs only to diagnose failures. Choose a validation profile by risk and add relevant functional, migration and smoke checks. Routine development does not require rereading the full deployment runbook; consult it for operational changes or recovery. Keep final reports concise and identify unverified checks.
