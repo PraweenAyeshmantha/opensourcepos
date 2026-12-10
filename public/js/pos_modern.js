@@ -39,6 +39,7 @@
     const url = (path) => cfg.siteUrl + path;
     const text = (key, ...values) => values.reduce((result, value, index) => result.replace(`{${index}}`, value), cfg.lang[key] ?? '');
     const isTouch = () => cfg.layout === 'touch';
+    const coarsePointer = () => matchMedia('(pointer: coarse)').matches;
     const isEditable = (element) => Boolean(element && element.closest && element.closest('input, textarea, select, [contenteditable="true"]'));
     const notify = (message, type) => $.notify({message: message}, {type: type});
 
@@ -103,10 +104,16 @@
             $('body > .pm-modal').remove();
             // Keep a scan that is being typed while the register is redrawn.
             const typed = $('#item').val() || '';
+            const typing = document.activeElement && document.activeElement.id === 'item';
             $('#sales-register').replaceWith(response.register);
             mount(document.getElementById('sales-register'));
-            if (typed !== '') {
-                $('#item').val(typed);
+            const input = document.getElementById('item');
+            if (input && typed !== '') {
+                input.value = typed;
+            }
+            if (input && typing && document.activeElement !== input) {
+                input.focus({preventScroll: true});
+                input.setSelectionRange(input.value.length, input.value.length);
             }
             deferred.resolve();
         };
@@ -180,7 +187,7 @@
         }
         if (state.screen === 'checkout') {
             const amount = document.getElementById('amount_tendered');
-            if (amount && !amount.disabled && !matchMedia('(pointer: coarse)').matches) {
+            if (amount && !amount.disabled && !coarsePointer()) {
                 amount.focus();
                 amount.select();
             }
@@ -404,8 +411,9 @@
         submitItem(term);
     }
 
-    function focusSearch() {
-        if (state.screen !== 'cart' || $('.modal.in').length) {
+    // Touch devices are not focused automatically so the on-screen keyboard stays closed; scans still reach the search through handleShortcut.
+    function focusSearch(force = false) {
+        if (state.screen !== 'cart' || $('.modal.in').length || (!force && coarsePointer())) {
             return;
         }
         const input = document.getElementById('item');
@@ -433,7 +441,9 @@
             input.autocomplete('search', term);
         }
         focusSearch();
-        input.trigger('select');
+        if (document.activeElement === input[0]) {
+            input.trigger('select');
+        }
     }
 
     function addItem(rawTerm, suggestion = null) {
@@ -1140,7 +1150,7 @@
         }
 
         if (state.screen === 'cart' && !isEditable(event.target) && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey) {
-            focusSearch();
+            focusSearch(true);
             return;
         }
 
@@ -1307,7 +1317,7 @@
         setTimeout(drainQueue, 0);
         if (state.screen === 'checkout') {
             const amount = document.getElementById('amount_tendered');
-            if (amount && !amount.disabled && !matchMedia('(pointer: coarse)').matches) {
+            if (amount && !amount.disabled && !coarsePointer()) {
                 amount.focus();
             }
         } else {
