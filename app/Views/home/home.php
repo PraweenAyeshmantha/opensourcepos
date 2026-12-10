@@ -12,6 +12,10 @@
 
 <h3 class="text-center"><?= lang('Common.welcome_message') ?></h3>
 
+<?php if (model('Employee')->canViewActiveUsers((int) session()->get('person_id'))) { ?>
+    <p><a class="btn btn-info btn-sm" href="<?= site_url('home/activeUsers') ?>"><?= esc(lang('Employees.active_users')) ?></a></p>
+<?php } ?>
+
 <div id="home_module_list">
     <?php foreach($allowed_modules as $module) { ?>
         <div class="module_item" title="<?= lang("Module.$module->module_id" . '_desc') ?>">
