@@ -50,6 +50,13 @@ final class AiChatControllerTest extends CIUnitTestCase
         $this->assertStringContainsString('data-ai-launcher', (string) $response->getBody());
     }
 
+    public function testGetIndex_AcceptsNoticeAsFirstScrollingMessage(): void
+    {
+        $response = $this->get('/ai_chat');
+        $response->assertStatus(200);
+        $this->assertMatchesRegularExpression('/data-ai-messages>\s*<p class="ai-chat-notice" data-ai-notice>/', (string) $response->getBody());
+    }
+
     public function testPostSend_RejectsReportWithoutGrant(): void
     {
         $response = $this->askQuestion('How do I open the inventory summary report?');

@@ -81,11 +81,11 @@
             });
             selector.value = history.active() ?? '';
             const output = chat.querySelector('[data-ai-messages]');
+            const notice = chat.querySelector('[data-ai-notice]');
             const welcome = chat.querySelector('[data-ai-welcome]');
-            chat.querySelector('[data-ai-notice]').hidden = entries.length > 0;
             chat.querySelector('[data-ai-prompts]').hidden = entries.length > 0;
             chat.querySelector('[data-ai-rename]').hidden = !history.active();
-            output.replaceChildren(welcome);
+            output.replaceChildren(notice, welcome);
             entries.forEach((entry) => {
                 append(output, 'user', entry.user);
                 append(output, 'assistant', entry.reply, true);
@@ -232,7 +232,6 @@
             controller = new AbortController();
             let timedOut = false;
             const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 35000);
-            chats.forEach((item) => { item.querySelector('[data-ai-notice]').hidden = true; });
             input.value = '';
             error.textContent = '';
             append(output, 'user', text);

@@ -22,8 +22,8 @@
             </button>
         </div>
     </div>
-    <p class="ai-chat-notice" data-ai-notice><?= esc(lang('Ai.notice')) ?> <?= esc(lang('Ai.retention')) ?></p>
     <div class="ai-chat-messages" role="log" aria-live="polite" data-ai-messages>
+        <p class="ai-chat-notice" data-ai-notice><?= esc(lang('Ai.notice')) ?> <?= esc(lang('Ai.retention')) ?></p>
         <div class="ai-chat-message ai-chat-message-assistant" data-ai-welcome><?= esc(lang('Ai.greeting')) ?></div>
     </div>
     <div class="ai-chat-bottom">
