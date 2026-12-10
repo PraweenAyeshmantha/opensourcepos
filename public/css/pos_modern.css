@@ -572,7 +572,7 @@ html.pm-page #footer {
 .pm-cart {
     flex: 1;
     min-height: 0;
-    padding: 12px 20px;
+    padding: 12px 8px;
     overflow: auto;
     outline: none;
 }
@@ -598,6 +598,16 @@ html.pm-page #footer {
     padding: 12px 0;
     border-bottom: 1px solid var(--pm-line-faint);
     vertical-align: middle;
+}
+
+.pm-cart-table th:first-child,
+.pm-cart-table td:first-child {
+    padding-left: 12px;
+}
+
+.pm-cart-table th:last-child,
+.pm-cart-table td:last-child {
+    padding-right: 12px;
 }
 
 .pm-cart-table tbody tr:last-child td {
