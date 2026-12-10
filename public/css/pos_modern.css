@@ -1,0 +1,356 @@
+/* Modern sales register: a layout over the traditional register markup, selected in Configuration > General. */
+
+#sales-register.pos-modern {
+    --pos-line: rgba(127, 127, 127, 0.25);
+    --pos-soft: rgba(127, 127, 127, 0.1);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 12px;
+    align-items: start;
+    padding: 0 15px 15px;
+    font-size: 14px;
+}
+
+#sales-register.pos-modern #register_wrapper {
+    display: contents;
+}
+
+#sales-register.pos-modern > .alert,
+#sales-register.pos-modern #mode_form,
+#sales-register.pos-modern #add_item_form {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+#sales-register.pos-modern #register_wrapper > form[id^="cart_"] {
+    display: none;
+}
+
+/* Toolbar: mode, table, location, suspended sales, takings */
+
+#sales-register.pos-modern #mode_form,
+#sales-register.pos-modern #add_item_form,
+#sales-register.pos-modern #pos_catalog,
+#sales-register.pos-modern #overall_sale {
+    border-radius: 12px;
+}
+
+#sales-register.pos-modern #mode_form .panel-body,
+#sales-register.pos-modern #add_item_form .panel-body {
+    padding: 10px 12px;
+}
+
+#sales-register.pos-modern #mode_form ul,
+#sales-register.pos-modern #add_item_form ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+#sales-register.pos-modern #mode_form ul li,
+#sales-register.pos-modern #add_item_form ul li {
+    float: none;
+    margin: 0 !important;
+}
+
+#sales-register.pos-modern #mode_form li.pull-left + li.pull-right {
+    margin-left: auto !important;
+}
+
+#sales-register.pos-modern #mode_form .btn,
+#sales-register.pos-modern #add_item_form .btn {
+    min-height: 40px;
+    padding-left: 14px;
+    padding-right: 14px;
+    border-radius: 8px;
+}
+
+/* Search / scan */
+
+#sales-register.pos-modern #add_item_form li:has(#item) {
+    flex: 1 1 280px;
+}
+
+#sales-register.pos-modern #add_item_form label {
+    margin: 0;
+}
+
+#sales-register.pos-modern #item {
+    width: 100%;
+    height: 48px;
+    font-size: 18px;
+    border-radius: 10px;
+}
+
+/* Products */
+
+#sales-register.pos-modern #pos_catalog {
+    grid-column: 1;
+    grid-row: span 2;
+    position: sticky;
+    top: 8px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 16px);
+    margin: 0;
+    padding: 12px;
+}
+
+#sales-register.pos-modern .pos-catalog-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+#sales-register.pos-modern .pos-catalog-head h2 {
+    flex: 1 0 auto;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+#sales-register.pos-modern #pos_catalog_filter {
+    flex: 1 1 160px;
+    width: auto;
+    height: 40px;
+    border-radius: 8px;
+}
+
+#sales-register.pos-modern .pos-catalog-toggle {
+    min-height: 40px;
+    border-radius: 8px;
+}
+
+#sales-register.pos-modern .pos-catalog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    margin-top: 10px;
+}
+
+#sales-register.pos-modern .pos-catalog-body[hidden] {
+    display: none;
+}
+
+#sales-register.pos-modern .pos-catalog-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#sales-register.pos-modern .pos-chip {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+}
+
+#sales-register.pos-modern .pos-catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    min-height: 120px;
+    overflow-y: auto;
+    padding: 2px;
+}
+
+#sales-register.pos-modern .pos-catalog-grid[aria-busy="true"] {
+    opacity: 0.6;
+}
+
+#sales-register.pos-modern .pos-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-height: 132px;
+    padding: 10px;
+    border-radius: 12px;
+    text-align: left;
+    white-space: normal;
+}
+
+#sales-register.pos-modern .pos-tile.is-adding {
+    outline: 3px solid var(--pos-line);
+}
+
+#sales-register.pos-modern .pos-tile-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+    border-radius: 8px;
+    background: var(--pos-soft);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+#sales-register.pos-modern .pos-tile-name {
+    flex: 1;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+#sales-register.pos-modern .pos-tile-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 13px;
+}
+
+#sales-register.pos-modern .pos-tile-price {
+    font-weight: 700;
+}
+
+#sales-register.pos-modern .pos-catalog-empty {
+    grid-column: 1 / -1;
+    margin: 16px 0;
+    text-align: center;
+}
+
+#sales-register.pos-modern .pos-catalog-more {
+    min-height: 44px;
+    border-radius: 8px;
+}
+
+/* Cart */
+
+#sales-register.pos-modern #register_wrapper > table#register {
+    grid-column: 2;
+    border: 1px solid var(--pos-line);
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+#sales-register.pos-modern #register_wrapper > table#register th {
+    padding: 10px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--pos-soft);
+    border-bottom: 1px solid var(--pos-line);
+}
+
+#sales-register.pos-modern #register_wrapper > table#register td {
+    padding: 6px;
+}
+
+#sales-register.pos-modern #register tr.register-item-spacer > td {
+    height: 0;
+    border-bottom: 1px solid var(--pos-line);
+}
+
+#sales-register.pos-modern #register tbody tr:last-child > td {
+    border-bottom: none;
+}
+
+#sales-register.pos-modern #register .form-control.input-sm {
+    min-height: 36px;
+}
+
+#sales-register.pos-modern #register .alert {
+    margin: 8px;
+}
+
+/* Sale summary, payment and completion */
+
+#sales-register.pos-modern #overall_sale {
+    grid-column: 2;
+    float: none;
+    width: auto;
+    margin: 0;
+    padding: 14px 4px;
+    text-align: left;
+    font-size: 14px;
+}
+
+#sales-register.pos-modern #overall_sale .sales_table_100 th,
+#sales-register.pos-modern #overall_sale .sales_table_100 td {
+    padding: 4px 0;
+}
+
+#sales-register.pos-modern #sale_totals,
+#sales-register.pos-modern #payment_totals {
+    margin-top: 10px;
+    border-top: 1px solid var(--pos-line);
+}
+
+#sales-register.pos-modern #sale_total {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+#sales-register.pos-modern #payment_details {
+    float: none;
+    margin-top: 10px;
+    padding: 10px 0 0;
+    border-top: 1px solid var(--pos-line);
+}
+
+#sales-register.pos-modern #payment_details .form-control.input-sm,
+#sales-register.pos-modern #customer {
+    min-height: 40px;
+    font-size: 16px;
+}
+
+#sales-register.pos-modern #finish_sale_button,
+#sales-register.pos-modern #add_payment_button,
+#sales-register.pos-modern #finish_invoice_quote_button {
+    display: block;
+    float: none !important;
+    width: 100%;
+    min-height: 56px;
+    margin: 12px 0 4px;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 40px;
+}
+
+#sales-register.pos-modern #buttons_sale {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+}
+
+#sales-register.pos-modern #buttons_sale .btn {
+    flex: 1 1 140px;
+    float: none !important;
+    min-height: 44px;
+    margin: 4px 0 0;
+    border-radius: 10px;
+    line-height: 30px;
+}
+
+#sales-register.pos-modern #overall_sale .btn-sm {
+    border-radius: 8px;
+}
+
+@media (max-width: 991px) {
+    #sales-register.pos-modern {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 8px 8px;
+    }
+
+    #sales-register.pos-modern #pos_catalog {
+        grid-column: 1;
+        grid-row: auto;
+        order: 1;
+        position: static;
+        max-height: none;
+    }
+
+    #sales-register.pos-modern #register_wrapper > table#register,
+    #sales-register.pos-modern #overall_sale {
+        grid-column: 1;
+    }
+
+    #sales-register.pos-modern .pos-catalog-grid {
+        max-height: 60vh;
+    }
+}

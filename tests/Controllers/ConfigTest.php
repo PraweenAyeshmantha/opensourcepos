@@ -5,6 +5,7 @@ namespace Tests\Controllers;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
+use App\Models\Appconfig;
 use Config\OSPOS;
 use Tests\Support\TaxFixtureTrait;
 
@@ -439,6 +440,58 @@ class ConfigTest extends CIUnitTestCase
         $this->assertTrue($result['success']);
         $this->seeInDatabase('app_config', ['key' => 'seasonal_theme', 'value' => 'christmas']);
         $this->seeInDatabase('app_config', ['key' => 'seasonal_period', 'value' => 'always']);
+    }
+
+    public function testPostSaveGeneral_AcceptsModernPosUi(): void
+    {
+        $this->resetSession();
+
+        try {
+            $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload(['pos_ui' => POS_UI_MODERN]));
+
+            $this->assertTrue(json_decode($response->getJSON(), true)['success']);
+            $this->seeInDatabase('app_config', ['key' => 'pos_ui', 'value' => POS_UI_MODERN]);
+        } finally {
+            model(Appconfig::class)->save(['pos_ui' => POS_UI_TRADITIONAL]);
+        }
+    }
+
+    public function testPostSaveGeneral_AcceptsMissingPosUiAsTraditional(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload());
+
+        $this->assertTrue(json_decode($response->getJSON(), true)['success']);
+        $this->seeInDatabase('app_config', ['key' => 'pos_ui', 'value' => POS_UI_TRADITIONAL]);
+    }
+
+    public function testPostSaveGeneral_RejectsUnknownPosUi(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload(['pos_ui' => '"><script>alert(1)</script>']));
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+        $this->dontSeeInDatabase('app_config', ['key' => 'pos_ui', 'value' => '"><script>alert(1)</script>']);
+    }
+
+    public function testGeneralConfigView_AcceptsPosUiSelection(): void
+    {
+        $view = fn (array $config): string => view('configs/general_config', [
+            'config'                       => $config,
+            'themes'                       => ['flatly' => 'flatly'],
+            'image_allowed_types'          => ['jpg' => 'jpg'],
+            'selected_image_allowed_types' => ['jpg'],
+            'show_office_group'            => false,
+            'controller_name'              => 'config',
+        ]);
+        $withoutSetting = config(OSPOS::class)->settings;
+        unset($withoutSetting['pos_ui']);
+
+        $this->assertStringContainsString('<option value="modern" selected="selected">', $view(['pos_ui' => POS_UI_MODERN] + $withoutSetting));
+        $this->assertStringContainsString('<option value="traditional" selected="selected">', $view($withoutSetting));
     }
 
     public function testGeneralConfigView_AcceptsSeasonalSchedule(): void

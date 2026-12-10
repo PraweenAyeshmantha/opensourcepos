@@ -388,6 +388,10 @@ class Config extends Secure_Controller
     {
         $rules = [
             'theme'           => 'permit_empty|themeExists',
+            'pos_ui'          => [
+                'label' => lang('Config.pos_ui'),
+                'rules' => 'permit_empty|in_list[' . implode(',', POS_UI_OPTIONS) . ']',
+            ],
             'seasonal_theme'  => [
                 'label' => lang('Config.seasonal_theme'),
                 'rules' => 'permit_empty|in_list[off,' . implode(',', SEASONAL_THEMES) . ']',
@@ -411,7 +415,8 @@ class Config extends Secure_Controller
 
         $batchSaveData = [
             'sale_item_editor'                  => $this->request->getPost('sale_item_editor') != null,
-            'theme'                             => $this->request->getPost('theme'),
+            'pos_ui'                            => $this->request->getPost('pos_ui') ?: POS_UI_TRADITIONAL,
+            'theme'                            => $this->request->getPost('theme'),
             'seasonal_theme'                    => $this->request->getPost('seasonal_theme') ?: 'off',
             'seasonal_period'                   => $this->request->getPost('seasonal_period') ?: 'dates',
             'login_form'                        => $this->request->getPost('login_form'),

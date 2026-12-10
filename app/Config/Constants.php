@@ -133,6 +133,10 @@ const PRICE_OPTION_KIT_STOCK = 2;
 
 const NAME_SEPARATOR = ' | ';
 
+const POS_UI_TRADITIONAL = 'traditional';
+const POS_UI_MODERN = 'modern';
+const POS_UI_OPTIONS = [POS_UI_TRADITIONAL, POS_UI_MODERN];
+
 /**
  * Sale Related Constants.
  */

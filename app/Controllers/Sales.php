@@ -31,6 +31,9 @@ use stdClass;
 
 class Sales extends Secure_Controller
 {
+    private const CATALOG_PAGE_SIZE = 48;
+    private const CATALOG_CATEGORY_LIMIT = 100;
+
     protected $helpers = ['file'];
     private Barcode_lib $barcode_lib;
     private Email_lib $email_lib;
@@ -613,6 +616,65 @@ class Sales extends Secure_Controller
             trim((string) $this->request->getGet('term')),
             (string) $this->request->getGet('item_id')
         ));
+    }
+
+    public function getCatalog(): ResponseInterface
+    {
+        $category = trim((string) $this->request->getGet('category'));
+        $term = trim((string) $this->request->getGet('term'));
+        $kits = $this->request->getGet('kits') === '1';
+        $offset = max(0, (int) $this->request->getGet('offset'));
+        $location = (int) $this->sale_lib->get_sale_location();
+        $this->session->close();
+
+        $db = db_connect();
+        $saleable = static fn () => $db->table('items')->where('items.deleted', 0)->whereIn('items.item_type', [ITEM, ITEM_AMOUNT_ENTRY]);
+        $entries = [];
+
+        if ($kits) {
+            $builder = $db->table('item_kits')->select('item_kit_id, name');
+            if ($term !== '') {
+                $builder->like('name', $term);
+            }
+            $rows = $builder->orderBy('name')->orderBy('item_kit_id')->limit(self::CATALOG_PAGE_SIZE + 1, $offset)->get()->getResult();
+            foreach (array_slice($rows, 0, self::CATALOG_PAGE_SIZE) as $row) {
+                $entries[] = ['value' => 'KIT ' . $row->item_kit_id, 'name' => $row->name, 'price' => '', 'stock' => null, 'low' => false];
+            }
+        } else {
+            $builder = $saleable()
+                ->select('items.item_id, items.name, items.pack_name, items.unit_price, items.stock_type, items.reorder_level, item_quantities.quantity')
+                ->join('item_quantities', 'item_quantities.item_id = items.item_id AND item_quantities.location_id = ' . $location, 'left');
+            if ($category !== '') {
+                $builder->where('items.category', $category);
+            }
+            if ($term !== '') {
+                $builder->groupStart()->like('items.name', $term)->orLike('items.item_number', $term)->groupEnd();
+            }
+            $rows = $builder->orderBy('items.name')->orderBy('items.item_id')->limit(self::CATALOG_PAGE_SIZE + 1, $offset)->get()->getResult();
+            foreach (array_slice($rows, 0, self::CATALOG_PAGE_SIZE) as $row) {
+                $tracksStock = (int) $row->stock_type === HAS_STOCK;
+                $quantity = (float) ($row->quantity ?? 0);
+                $entries[] = [
+                    'value' => (string) $row->item_id,
+                    'name'  => $row->name . (!empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $row->pack_name : ''),
+                    'price' => to_currency($row->unit_price),
+                    'stock' => $tracksStock ? to_quantity_decimals($quantity) : null,
+                    'low'   => $tracksStock && $quantity <= (float) $row->reorder_level,
+                ];
+            }
+        }
+
+        $catalog = ['items' => $entries, 'more' => count($rows) > self::CATALOG_PAGE_SIZE];
+        if ($offset === 0) {
+            $catalog['categories'] = array_column(
+                $saleable()->distinct()->select('items.category')->where('items.category !=', '')
+                    ->orderBy('items.category')->limit(self::CATALOG_CATEGORY_LIMIT)->get()->getResultArray(),
+                'category'
+            );
+            $catalog['hasKits'] = $db->table('item_kits')->countAllResults() > 0;
+        }
+
+        return $this->response->setJSON($catalog);
     }
 
     private function findItemMatches(string $term, string $selectedId): array

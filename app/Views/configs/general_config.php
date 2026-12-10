@@ -24,6 +24,21 @@
             </div>
 
             <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.pos_ui'), 'pos_ui', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-5 col-sm-4 col-md-3 col-lg-2">
+                    <?= form_dropdown(
+                        'pos_ui',
+                        [
+                            POS_UI_TRADITIONAL => lang('Config.pos_ui_traditional'),
+                            POS_UI_MODERN      => lang('Config.pos_ui_modern'),
+                        ],
+                        $config['pos_ui'] ?? POS_UI_TRADITIONAL,
+                        ['class' => 'form-control input-sm', 'id' => 'pos_ui']
+                    ) ?>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.theme'), 'theme', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
                 <div class="col-xs-5 col-sm-4 col-md-3 col-lg-2">
                     <?= form_dropdown(

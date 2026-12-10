@@ -2020,4 +2020,205 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertSame([$other], array_column(json_decode($unique->getJSON(), true), 'id'));
     }
 
+    private function withPosUi(?string $posUi, callable $test): void
+    {
+        $config = config(OSPOS::class);
+        $hadSetting = array_key_exists('pos_ui', $config->settings);
+        $previous = $config->settings['pos_ui'] ?? null;
+        if ($posUi === null) {
+            unset($config->settings['pos_ui']);
+        } else {
+            $config->settings['pos_ui'] = $posUi;
+        }
+        try {
+            $test();
+        } finally {
+            if ($hadSetting) {
+                $config->settings['pos_ui'] = $previous;
+            } else {
+                unset($config->settings['pos_ui']);
+            }
+        }
+    }
+
+    private function setStock(int $itemId, string $quantity): void
+    {
+        $db = Database::connect();
+        $db->table('item_quantities')->where('item_id', $itemId)->delete();
+        foreach ($db->table('stock_locations')->select('location_id')->get()->getResult() as $location) {
+            $db->table('item_quantities')->insert(['item_id' => $itemId, 'location_id' => $location->location_id, 'quantity' => $quantity]);
+        }
+    }
+
+    public function testGetIndex_RendersTraditionalRegisterWhenPosUiIsMissing(): void
+    {
+        $this->withPosUi(null, function (): void {
+            $this->loginAs($this->createCashierEmployee());
+
+            $response = $this->get('/sales');
+
+            $response->assertStatus(200);
+            $body = $response->getBody();
+            $this->assertStringContainsString('<div id="sales-register">', $body);
+            $this->assertStringNotContainsString('pos-modern', $body);
+            $this->assertStringNotContainsString('id="pos_catalog"', $body);
+            $this->assertStringNotContainsString('pos_modern.css', $body);
+            $this->assertStringNotContainsString('pos_modern.js', $body);
+        });
+    }
+
+    public function testGetIndex_RendersModernRegisterWithTraditionalControls(): void
+    {
+        $this->withPosUi(POS_UI_MODERN, function (): void {
+            $this->loginAs($this->createCashierEmployee());
+            $this->seedCartLine(1, '5.00', $this->createTestItem(HAS_NO_STOCK));
+
+            $response = $this->get('/sales');
+
+            $response->assertStatus(200);
+            $body = $response->getBody();
+            $this->assertStringContainsString('<div id="sales-register" class="pos-modern">', $body);
+            $this->assertStringContainsString('css/pos_modern.css', $body);
+            $this->assertStringContainsString('js/pos_modern.js', $body);
+            $document = new DOMDocument();
+            @$document->loadHTML($body);
+            $xpath = new DOMXPath($document);
+            $catalog = $xpath->query('//section[@id="pos_catalog"]')->item(0);
+            $this->assertNotNull($catalog);
+            $this->assertSame(site_url('sales/catalog'), $catalog->getAttribute('data-url'));
+            $this->assertSame(lang('Sales.catalog_kits'), json_decode($catalog->getAttribute('data-labels'), true)['kits']);
+            foreach (['mode_form', 'add_item_form', 'item', 'cart_1', 'overall_sale', 'add_payment_form', 'buttons_form', 'suspend_sale_button', 'cancel_sale_button'] as $id) {
+                $this->assertSame(1, $xpath->query('//*[@id="' . $id . '"]')->length, $id);
+            }
+            $this->assertNotNull($xpath->query('//input[@form="cart_1" and @name="quantity"]')->item(0));
+        });
+    }
+
+    public function testGetIndex_RendersModernRegisterFragmentWithoutAssetTags(): void
+    {
+        $this->withPosUi(POS_UI_MODERN, function (): void {
+            $this->loginAs($this->createCashierEmployee());
+
+            $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/sales?register_fragment=1');
+
+            $response->assertStatus(200);
+            $register = json_decode($response->getJSON(), true)['register'];
+            $this->assertStringContainsString('<div id="sales-register" class="pos-modern">', $register);
+            $this->assertStringContainsString('id="pos_catalog"', $register);
+            $this->assertStringContainsString('window.posModern.mount', $register);
+            $this->assertStringNotContainsString('pos_modern.css', $register);
+            $this->assertStringNotContainsString('<script src=', $register);
+        });
+    }
+
+    public function testGetCatalog_ReturnsSaleableItemsWithStockAtSaleLocation(): void
+    {
+        $itemId = $this->createTestItem();
+        $barcode = 'CAT-' . uniqid();
+        Database::connect()->table('items')->where('item_id', $itemId)->update(['item_number' => $barcode, 'name' => 'Catalog <b>Tea</b>', 'reorder_level' => 2]);
+        $this->setStock($itemId, '7');
+        $this->loginAs($this->createCashierEmployee());
+
+        $response = $this->get('/sales/catalog?term=' . rawurlencode($barcode));
+
+        $response->assertStatus(200);
+        $catalog = json_decode($response->getJSON(), true);
+        $this->assertCount(1, $catalog['items']);
+        $item = $catalog['items'][0];
+        $this->assertSame((string) $itemId, $item['value']);
+        $this->assertStringStartsWith('Catalog <b>Tea</b>', $item['name']);
+        $this->assertSame(to_currency(5), $item['price']);
+        $this->assertSame(to_quantity_decimals(7), $item['stock']);
+        $this->assertFalse($item['low']);
+        $this->assertFalse($catalog['more']);
+        $this->assertContains('Test Category', $catalog['categories']);
+        $this->assertIsBool($catalog['hasKits']);
+    }
+
+    public function testGetCatalog_FlagsLowStockAndOmitsStockForNonStockItems(): void
+    {
+        $category = 'Catalog ' . uniqid();
+        $lowId = $this->createTestItem();
+        $serviceId = $this->createTestItem(HAS_NO_STOCK);
+        Database::connect()->table('items')->whereIn('item_id', [$lowId, $serviceId])->update(['category' => $category, 'reorder_level' => 5]);
+        $this->setStock($lowId, '3');
+        $this->loginAs($this->createCashierEmployee());
+
+        $catalog = json_decode($this->get('/sales/catalog?category=' . rawurlencode($category))->getJSON(), true);
+
+        $items = array_column($catalog['items'], null, 'value');
+        $this->assertEqualsCanonicalizing([(string) $lowId, (string) $serviceId], array_keys($items));
+        $this->assertTrue($items[(string) $lowId]['low']);
+        $this->assertNull($items[(string) $serviceId]['stock']);
+        $this->assertFalse($items[(string) $serviceId]['low']);
+    }
+
+    public function testGetCatalog_RejectsDeletedItemsAndOtherCategories(): void
+    {
+        $category = 'Catalog ' . uniqid();
+        $keptId = $this->createTestItem(HAS_NO_STOCK);
+        $deletedId = $this->createTestItem(HAS_NO_STOCK);
+        $otherId = $this->createTestItem(HAS_NO_STOCK);
+        $db = Database::connect();
+        $db->table('items')->whereIn('item_id', [$keptId, $deletedId])->update(['category' => $category]);
+        $db->table('items')->where('item_id', $deletedId)->update(['deleted' => 1]);
+        $this->loginAs($this->createCashierEmployee());
+
+        $catalog = json_decode($this->get('/sales/catalog?category=' . rawurlencode($category))->getJSON(), true);
+
+        $this->assertSame([(string) $keptId], array_column($catalog['items'], 'value'));
+        $this->assertNotContains((string) $otherId, array_column($catalog['items'], 'value'));
+    }
+
+    public function testGetCatalog_AcceptsOffsetForFurtherPages(): void
+    {
+        $category = 'Catalog ' . uniqid();
+        $ids = [];
+        for ($index = 0; $index < 50; $index++) {
+            $ids[] = $this->createTestItem(HAS_NO_STOCK);
+        }
+        Database::connect()->table('items')->whereIn('item_id', $ids)->update(['category' => $category]);
+        $this->loginAs($this->createCashierEmployee());
+
+        $first = json_decode($this->get('/sales/catalog?category=' . rawurlencode($category))->getJSON(), true);
+        $second = json_decode($this->get('/sales/catalog?offset=48&category=' . rawurlencode($category))->getJSON(), true);
+
+        $this->assertCount(48, $first['items']);
+        $this->assertTrue($first['more']);
+        $this->assertCount(2, $second['items']);
+        $this->assertFalse($second['more']);
+        $this->assertArrayNotHasKey('categories', $second);
+        $this->assertEqualsCanonicalizing(array_map('strval', $ids), array_merge(array_column($first['items'], 'value'), array_column($second['items'], 'value')));
+    }
+
+    public function testGetCatalog_ReturnsItemKitsAsKitSuggestions(): void
+    {
+        $db = Database::connect();
+        $name = 'Catalog kit ' . uniqid();
+        $db->table('item_kits')->insert(['name' => $name, 'description' => '', 'item_kit_number' => null]);
+        $kitId = (int) $db->insertID();
+        $this->loginAs($this->createCashierEmployee());
+
+        $catalog = json_decode($this->get('/sales/catalog?kits=1&term=' . rawurlencode($name))->getJSON(), true);
+
+        $this->assertSame([['value' => 'KIT ' . $kitId, 'name' => $name, 'price' => '', 'stock' => null, 'low' => false]], $catalog['items']);
+        $this->assertTrue($catalog['hasKits']);
+    }
+
+    public function testPostAdd_AcceptsCatalogTileSelectionByName(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $name = 'Tile item ' . uniqid();
+        Database::connect()->table('items')->where('item_id', $itemId)->update(['name' => $name]);
+        $this->loginAs($this->createCashierEmployee());
+
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->post('/sales/add', [
+            'item' => $name, 'match_and_add' => '1', 'suggested_item_id' => (string) $itemId, 'register_fragment' => '1',
+        ]);
+
+        $response->assertStatus(200);
+        $cart = array_values(Services::session()->get('sales_cart'));
+        $this->assertCount(1, $cart);
+        $this->assertSame($itemId, (int) $cart[0]['item_id']);
+    }
 }
