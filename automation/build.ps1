@@ -35,7 +35,7 @@ try {
         }
         [void]$runtimePaths.Add($changedPath)
     }
-    $paths = if ($File.Count -eq 0) { @($runtimePaths | Sort-Object) } else { @($File | Sort-Object -Unique) }
+    $paths = @(if ($File.Count -eq 0) { $runtimePaths | Sort-Object } else { $File | Sort-Object -Unique })
     if (!$paths.Count) { throw 'Select at least one application file.' }
     $selectedPaths = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($selectedPath in $paths) { [void]$selectedPaths.Add($selectedPath) }
