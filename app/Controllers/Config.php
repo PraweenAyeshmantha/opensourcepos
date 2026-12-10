@@ -388,7 +388,7 @@ class Config extends Secure_Controller
     {
         $rules = [
             'theme'           => 'permit_empty|themeExists',
-            'pos_ui'          => [
+            'pos_ui' => [
                 'label' => lang('Config.pos_ui'),
                 'rules' => 'permit_empty|in_list[' . implode(',', POS_UI_OPTIONS) . ']',
             ],

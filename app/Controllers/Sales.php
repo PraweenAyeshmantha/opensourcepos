@@ -31,7 +31,7 @@ use stdClass;
 
 class Sales extends Secure_Controller
 {
-    private const CATALOG_PAGE_SIZE = 48;
+    private const CATALOG_PAGE_SIZE      = 48;
     private const CATALOG_CATEGORY_LIMIT = 100;
 
     protected $helpers = ['file'];
@@ -621,15 +621,15 @@ class Sales extends Secure_Controller
     public function getCatalog(): ResponseInterface
     {
         $category = trim((string) $this->request->getGet('category'));
-        $term = trim((string) $this->request->getGet('term'));
-        $kits = $this->request->getGet('kits') === '1';
-        $offset = max(0, (int) $this->request->getGet('offset'));
+        $term     = trim((string) $this->request->getGet('term'));
+        $kits     = $this->request->getGet('kits') === '1';
+        $offset   = max(0, (int) $this->request->getGet('offset'));
         $location = (int) $this->sale_lib->get_sale_location();
         $this->session->close();
 
-        $db = db_connect();
+        $db       = db_connect();
         $saleable = static fn () => $db->table('items')->where('items.deleted', 0)->whereIn('items.item_type', [ITEM, ITEM_AMOUNT_ENTRY]);
-        $entries = [];
+        $entries  = [];
 
         if ($kits) {
             $builder = $db->table('item_kits')->select('item_kit_id, name');
@@ -637,6 +637,7 @@ class Sales extends Secure_Controller
                 $builder->like('name', $term);
             }
             $rows = $builder->orderBy('name')->orderBy('item_kit_id')->limit(self::CATALOG_PAGE_SIZE + 1, $offset)->get()->getResult();
+
             foreach (array_slice($rows, 0, self::CATALOG_PAGE_SIZE) as $row) {
                 $entries[] = ['value' => 'KIT ' . $row->item_kit_id, 'name' => $row->name, 'price' => '', 'stock' => null, 'low' => false];
             }
@@ -651,12 +652,13 @@ class Sales extends Secure_Controller
                 $builder->groupStart()->like('items.name', $term)->orLike('items.item_number', $term)->groupEnd();
             }
             $rows = $builder->orderBy('items.name')->orderBy('items.item_id')->limit(self::CATALOG_PAGE_SIZE + 1, $offset)->get()->getResult();
+
             foreach (array_slice($rows, 0, self::CATALOG_PAGE_SIZE) as $row) {
                 $tracksStock = (int) $row->stock_type === HAS_STOCK;
-                $quantity = (float) ($row->quantity ?? 0);
-                $entries[] = [
+                $quantity    = (float) ($row->quantity ?? 0);
+                $entries[]   = [
                     'value' => (string) $row->item_id,
-                    'name'  => $row->name . (!empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $row->pack_name : ''),
+                    'name'  => $row->name . (! empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $row->pack_name : ''),
                     'price' => to_currency($row->unit_price),
                     'stock' => $tracksStock ? to_quantity_decimals($quantity) : null,
                     'low'   => $tracksStock && $quantity <= (float) $row->reorder_level,
@@ -669,7 +671,7 @@ class Sales extends Secure_Controller
             $catalog['categories'] = array_column(
                 $saleable()->distinct()->select('items.category')->where('items.category !=', '')
                     ->orderBy('items.category')->limit(self::CATALOG_CATEGORY_LIMIT)->get()->getResultArray(),
-                'category'
+                'category',
             );
             $catalog['hasKits'] = $db->table('item_kits')->countAllResults() > 0;
         }
