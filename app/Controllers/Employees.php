@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Models\Module;
-use App\Models\ActiveSession;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -21,15 +20,6 @@ class Employees extends Persons
         parent::__construct('employees');
 
         $this->module = model('Module');
-    }
-
-    public function getActiveUsers(): string
-    {
-        if (!$this->employee->canViewActiveUsers((int) session()->get('person_id'))) {
-            throw new RedirectException('no_access/employees/employees_active_users');
-        }
-
-        return view('employees/active_users', ['sessions' => model(ActiveSession::class)->currentSessions()]);
     }
 
     /**

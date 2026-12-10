@@ -1,7 +1,7 @@
 <?= view('partial/header') ?>
 <h3><?= esc(lang('Employees.active_users')) ?></h3>
 <p><?= esc(lang('Employees.active_users_explanation')) ?></p>
-<p><a class="btn btn-default" href="<?= site_url('employees/activeUsers') ?>"><?= esc(lang('Employees.active_users_refresh')) ?></a></p>
+<p><a class="btn btn-default" href="<?= site_url('home/activeUsers') ?>"><?= esc(lang('Employees.active_users_refresh')) ?></a></p>
 <table class="table table-striped">
     <thead><tr><th><?= esc(lang('Employees.active_users_name')) ?></th><th><?= esc(lang('Employees.active_users_username')) ?></th><th><?= esc(lang('Employees.active_users_signed_in')) ?></th><th><?= esc(lang('Employees.active_users_last_activity')) ?></th><th><?= esc(lang('Employees.active_users_status')) ?></th></tr></thead>
     <tbody>

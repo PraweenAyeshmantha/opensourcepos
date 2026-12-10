@@ -59,6 +59,10 @@ $request = Services::request();
                 </div>
 
                 <div class="navbar-right" style="margin: 0;">
+                    <?php if (model('Employee')->canViewActiveUsers((int) $user_info->person_id)) { ?>
+                        <?= anchor('home/activeUsers', esc(lang('Employees.active_users'))) ?>
+                        <span>&nbsp;|&nbsp;</span>
+                    <?php } ?>
                     <?= anchor("home/changePassword/$user_info->person_id", "$user_info->first_name $user_info->last_name", ['class' => 'modal-dlg', 'data-btn-submit' => lang('Common.submit'), 'title' => lang('Employees.change_password')]) ?>
                     <span>&nbsp;|&nbsp;</span>
                     <?= anchor('home/logout', lang('Login.logout')) ?>

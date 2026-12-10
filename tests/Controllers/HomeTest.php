@@ -9,6 +9,7 @@ use CodeIgniter\Test\FeatureTestTrait;
 use App\Models\Appconfig;
 use App\Models\Employee;
 use RuntimeException;
+use Tests\Support\EmployeeFixtureTrait;
 
 /**
  * Test suite for Home controller password validation
@@ -21,6 +22,7 @@ class HomeTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
     use FeatureTestTrait;
+    use EmployeeFixtureTrait;
 
     protected $migrate     = true;
     protected $migrateOnce = true;
@@ -39,6 +41,20 @@ class HomeTest extends CIUnitTestCase
         }
 
         parent::setUp();
+    }
+
+    public function testGetActiveUsers_RequiresGrantWithoutEmployeeManagement(): void
+    {
+        $personId = $this->createEmployee(
+            first_name: 'Active', last_name: 'Viewer',
+            email: uniqid('viewer') . '@test.com', username: uniqid('viewer'),
+            phone_number: '555-1234', grants: [['permission_id' => 'home', 'menu_group' => 'home']]
+        );
+        $this->withSession(['person_id' => $personId, 'menu_group' => 'home']);
+        $this->get('/home/activeUsers')->assertRedirect();
+        $this->db->table('active_user_grants')->insert(['person_id' => $personId]);
+        $this->withSession(['person_id' => $personId, 'menu_group' => 'home']);
+        $this->get('/home/activeUsers')->assertOK();
     }
 
     /**
