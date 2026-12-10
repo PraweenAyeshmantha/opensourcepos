@@ -2087,7 +2087,7 @@ class SalesControllerTest extends CIUnitTestCase
             $this->assertSame('touch', $config['layout']);
             $this->assertSame(1, $config['cartCount']);
             $this->assertSame(lang('Sales.catalog_kits'), $config['lang']['catalogKits']);
-            foreach (['pm-add-form', 'item', 'customer', 'pm-mode-form', 'pm-buttons-form', 'pm-payment-form', 'amount_tendered', 'finish_sale_button', 'pm-line-editor', 'pm-bill-discount', 'item-selection'] as $id) {
+            foreach (['pm-add-form', 'item', 'customer', 'pm-mode-form', 'pm-buttons-form', 'pm-payment-form', 'amount_tendered', 'finish_sale_button', 'pm-line-editor', 'pm-bill-discount'] as $id) {
                 $this->assertSame(1, $xpath->query('//*[@id="' . $id . '"]')->length, $id);
             }
             $this->assertNotNull($xpath->query('//div[contains(@class, "pm-grid")]')->item(0));

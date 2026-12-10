@@ -2,14 +2,6 @@
 /** Dialogs shared by the modern register layouts. Included by sales/register_modern.php. */
 $canChangePrice = $items_module_allowed && $change_price;
 ?>
-<div id="item-selection" class="modal fade pm-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="item-selection-title">
-    <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
-        <div class="modal-header"><h4 id="item-selection-title" class="modal-title"><?= lang('Sales.item_name') ?></h4></div>
-        <div class="modal-body"><div class="pm-modal-scroll"><table class="table table-hover"><thead><tr><th><?= lang('Sales.item_name') ?></th><th><?= lang('Items.item_number') ?></th><th><?= lang('Sales.price') ?></th><th><?= lang('Sales.stock') ?></th></tr></thead><tbody id="item-selection-rows"></tbody></table></div></div>
-        <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal"><?= lang('Sales.cancel_sale') ?></button><button type="button" class="btn btn-primary" id="item-selection-confirm"><?= lang('Common.submit') ?></button></div>
-    </div></div>
-</div>
-
 <?php if (! empty($config['sale_item_editor'])): ?>
 <div id="sale-item-editor" class="modal fade pm-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sale-item-editor-title">
     <div class="modal-dialog" role="document"><div class="modal-content">

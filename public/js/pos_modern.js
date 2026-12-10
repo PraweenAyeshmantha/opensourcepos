@@ -21,10 +21,11 @@
         lastLine: null,
         suggestion: null,
         searchText: '',
-        selection: {rows: [], index: 0, confirmed: false, term: '', pending: false},
+        lookupPending: false,
         selectedItemId: null,
         editorTerm: '',
         pendingMultiplier: 1,
+        heldMultiplier: 1,
         queue: [],
         catalog: {category: '', kits: false, term: '', items: [], more: false, categories: [], hasKits: false, loaded: false, error: false, location: null, scroll: 0, request: 0},
     };
@@ -38,6 +39,7 @@
     const url = (path) => cfg.siteUrl + path;
     const text = (key, ...values) => values.reduce((result, value, index) => result.replace(`{${index}}`, value), cfg.lang[key] ?? '');
     const isTouch = () => cfg.layout === 'touch';
+    const isEditable = (element) => Boolean(element && element.closest && element.closest('input, textarea, select, [contenteditable="true"]'));
     const notify = (message, type) => $.notify({message: message}, {type: type});
 
     function parseNumber(value) {
@@ -99,8 +101,13 @@
             rememberScroll();
             destroyWidgets();
             $('body > .pm-modal').remove();
+            // Keep a scan that is being typed while the register is redrawn.
+            const typed = $('#item').val() || '';
             $('#sales-register').replaceWith(response.register);
             mount(document.getElementById('sales-register'));
+            if (typed !== '') {
+                $('#item').val(typed);
+            }
             deferred.resolve();
         };
         const open = $('.pm-modal.in');
@@ -177,8 +184,8 @@
                 amount.focus();
                 amount.select();
             }
-        } else if (!matchMedia('(pointer: coarse)').matches) {
-            $('#item').trigger('focus');
+        } else {
+            focusSearch();
         }
     }
 
@@ -356,13 +363,37 @@
         return send('sales/add', {...addPayload(term, matchAndAdd), ...extra})
             .then((response) => {
                 if (response && Array.isArray(response.matches)) {
-                    state.selection.term = term;
-                    showSelection(response.matches);
+                    showMatchesInSearch(term, multiplier);
                     return;
                 }
                 state.suggestion = null;
+                clearFilter();
                 afterAdd(snapshot, multiplier);
             });
+    }
+
+    function clearFilter() {
+        if (!isTouch() || state.catalog.term === '') {
+            return;
+        }
+        const input = $('#item');
+        if (input.val().trim() === state.catalog.term) {
+            input.val('');
+            state.searchText = '';
+        }
+        clearTimeout(catalogTimer);
+        state.catalog.term = '';
+        loadCatalog();
+    }
+
+    function clearSearch() {
+        clearTimeout(catalogTimer);
+        $('#item').val('');
+        state.searchText = '';
+        if (isTouch() && state.catalog.term !== '') {
+            state.catalog.term = '';
+            loadCatalog();
+        }
     }
 
     function continueAdd(term) {
@@ -373,52 +404,47 @@
         submitItem(term);
     }
 
-    function highlightSelection() {
-        const rows = $('#item-selection-rows tr');
-        rows.removeClass('active').attr('aria-selected', 'false');
-        const row = rows.eq(state.selection.index).addClass('active').attr('aria-selected', 'true');
-        if (row[0]) {
-            row[0].scrollIntoView({block: 'nearest'});
-        }
-    }
-
-    function confirmSelection() {
-        const selection = state.selection;
-        if (!selection.rows.length || selection.confirmed) {
+    function focusSearch() {
+        if (state.screen !== 'cart' || $('.modal.in').length) {
             return;
         }
-        selection.confirmed = true;
-        selectedItemField(selection.rows[selection.index].id);
-        $('#item-selection').modal('hide');
+        const input = document.getElementById('item');
+        if (input && document.activeElement !== input) {
+            input.focus({preventScroll: true});
+            input.select();
+        }
     }
 
-    function showSelection(matches) {
-        state.selection.rows = matches;
-        state.selection.index = 0;
-        state.selection.confirmed = false;
-        const body = $('#item-selection-rows').empty();
-        matches.forEach((item, index) => {
-            const row = $('<tr>', {role: 'option', 'aria-selected': 'false'}).appendTo(body);
-            [item.name, item.barcode, item.price, item.stock].forEach((value) => $('<td>').text(value).appendTo(row));
-            row.on('click', () => {
-                state.selection.index = index;
-                highlightSelection();
-            });
-            row.on('dblclick', confirmSelection);
-        });
-        if ($('#item').autocomplete('instance')) {
-            $('#item').autocomplete('close');
+    // A term that matches several items stays in the search so the cashier picks one from the filtered results.
+    function showMatchesInSearch(term, multiplier) {
+        state.suggestion = null;
+        state.heldMultiplier = multiplier;
+        clearTimeout(catalogTimer);
+        const input = $('#item');
+        input.val(multiplier > 1 ? `${formatQuantity(multiplier)}*${term}` : term);
+        state.searchText = term;
+        if (isTouch()) {
+            const catalog = state.catalog;
+            catalog.kits = false;
+            catalog.category = '';
+            catalog.term = term;
+            loadCatalog();
+        } else if (input.autocomplete('instance')) {
+            input.autocomplete('search', term);
         }
-        $('#item-selection').modal({backdrop: 'static', keyboard: true});
+        focusSearch();
+        input.trigger('select');
     }
 
     function addItem(rawTerm, suggestion = null) {
-        if (state.busy || state.selection.pending || $('.pm-modal.in').length) {
+        if (state.busy || state.lookupPending || $('.pm-modal.in').length) {
             return;
         }
         let term = String(rawTerm ?? '').trim();
         const multiplier = /^(\d+(?:[.,]\d+)?)\s*\*\s*(.+)$/.exec(term);
-        state.pendingMultiplier = 1;
+        const picked = suggestion !== null && /^\d+$/.test(String(suggestion));
+        state.pendingMultiplier = picked ? state.heldMultiplier : 1;
+        state.heldMultiplier = 1;
         if (multiplier) {
             state.pendingMultiplier = Math.max(1, parseNumber(multiplier[1]));
             term = multiplier[2].trim();
@@ -427,41 +453,38 @@
             return;
         }
         state.suggestion = suggestion;
-        state.selection.term = term;
         selectedItemField(null);
-        if (suggestion !== null && String(suggestion).startsWith('KIT ')) {
+        if (picked || (suggestion !== null && String(suggestion).startsWith('KIT '))) {
             state.suggestion = null;
+            if (picked) {
+                selectedItemField(suggestion);
+            }
             continueAdd(String(suggestion));
             return;
         }
-        if (!cfg.itemEditor && (suggestion === null || /^\d+$/.test(String(suggestion)))) {
+        if (!cfg.itemEditor) {
             submitItem(term, true);
             return;
         }
-        state.selection.pending = true;
+        state.lookupPending = true;
         $.getJSON(url('sales/itemMatches'), {term: term, item_id: suggestion === null ? '' : suggestion})
             .done((matches) => {
-                if (matches.length === 0 && suggestion !== null && /^\d+$/.test(String(suggestion))) {
-                    state.suggestion = null;
-                    notify(text('unableToAdd'), 'danger');
+                if (matches.length > 1) {
+                    showMatchesInSearch(term, state.pendingMultiplier);
                     return;
                 }
-                if (matches.length <= 1) {
-                    let addTerm = term;
-                    if (matches.length === 1) {
-                        selectedItemField(suggestion === null ? matches[0].id : suggestion);
-                    } else if (suggestion !== null) {
-                        addTerm = String(suggestion);
-                    }
-                    state.suggestion = null;
-                    continueAdd(addTerm);
-                    return;
+                let addTerm = term;
+                if (matches.length === 1) {
+                    selectedItemField(matches[0].id);
+                } else if (suggestion !== null) {
+                    addTerm = String(suggestion);
                 }
-                showSelection(matches);
+                state.suggestion = null;
+                continueAdd(addTerm);
             })
             .fail(() => notify(text('unableToAdd'), 'danger'))
             .always(() => {
-                state.selection.pending = false;
+                state.lookupPending = false;
                 drainQueue();
             });
     }
@@ -472,7 +495,7 @@
     }
 
     function drainQueue() {
-        if (!state.queue.length || state.busy || state.selection.pending || $('.pm-modal.in').length) {
+        if (!state.queue.length || state.busy || state.lookupPending || $('.pm-modal.in').length) {
             return;
         }
         const entry = state.queue.shift();
@@ -494,7 +517,7 @@
                 $('#editor-discount-type').val(String(data.discountType));
                 $('#sale-item-editor').modal({backdrop: 'static', keyboard: true});
             })
-            .fail(() => $('#item').trigger('focus'));
+            .fail(focusSearch);
     }
 
     function confirmItemEditor() {
@@ -664,6 +687,7 @@
             button.addEventListener('click', () => {
                 apply();
                 loadCatalog();
+                focusSearch();
             });
             chips.appendChild(button);
         };
@@ -717,7 +741,10 @@
             more.className = 'pm-tile pm-tile-more';
             more.textContent = text('catalogLoadMore');
             more.disabled = catalog.loading;
-            more.addEventListener('click', () => loadCatalog(true));
+            more.addEventListener('click', () => {
+                loadCatalog(true);
+                focusSearch();
+            });
             grid.appendChild(more);
         }
         if (!catalog.loading && catalog.items.length === 0) {
@@ -1112,6 +1139,11 @@
             return;
         }
 
+        if (state.screen === 'cart' && !isEditable(event.target) && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey) {
+            focusSearch();
+            return;
+        }
+
         if (shortcuts.cancel && code === shortcuts.cancel.code) {
             if ($('.ui-autocomplete:visible').length) {
                 return;
@@ -1163,16 +1195,14 @@
         $(document).on('submit', '#pm-add-form', function (event) {
             event.preventDefault();
             const value = $('#item').val();
-            if (isTouch() && state.catalog.term !== '') {
-                state.catalog.term = '';
-                loadCatalog();
-            }
-            $('#item').val('');
-            queueItem(value, state.suggestion);
+            const suggestion = state.suggestion;
+            clearSearch();
+            queueItem(value, suggestion);
             state.suggestion = null;
         });
         $(document).on('input', '#sales-register #item', function () {
             state.suggestion = null;
+            state.heldMultiplier = 1;
             state.searchText = this.value;
             if (!isTouch()) {
                 return;
@@ -1239,33 +1269,6 @@
             $('#pm-bill-discount').modal('hide');
             send('sales/applyBillDiscount', data);
         });
-        $(document).on('shown.bs.modal', '#item-selection', () => {
-            highlightSelection();
-            $('#item-selection').trigger('focus');
-        });
-        $(document).on('hidden.bs.modal', '#item-selection', () => {
-            if (state.selection.confirmed) {
-                continueAdd(state.selection.term);
-            } else {
-                selectedItemField(null);
-                $('#item').trigger('focus');
-                drainQueue();
-            }
-        });
-        $(document).on('keydown', '#item-selection', (event) => {
-            const selection = state.selection;
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                event.stopPropagation();
-                selection.index = (selection.index + (event.key === 'ArrowDown' ? 1 : -1) + selection.rows.length) % selection.rows.length;
-                highlightSelection();
-            } else if (event.key === 'Enter') {
-                event.preventDefault();
-                event.stopPropagation();
-                confirmSelection();
-            }
-        });
-        $(document).on('click', '#item-selection-confirm', confirmSelection);
         $(document).on('click', '#editor-confirm', confirmItemEditor);
         $(document).on('keydown', '#sale-item-editor', (event) => {
             if (event.key === 'Enter') {
@@ -1274,8 +1277,14 @@
             }
         });
         $(document).on('shown.bs.modal', '#sale-item-editor', () => $('#editor-name').trigger('focus').trigger('select'));
-        $(document).on('hidden.bs.modal', '#sale-item-editor', () => $('#item').trigger('focus'));
         $(document).on('hidden.bs.modal', '.pm-modal', () => setTimeout(drainQueue, 0));
+        const refocus = () => setTimeout(() => {
+            if (!isEditable(document.activeElement)) {
+                focusSearch();
+            }
+        }, 0);
+        $(document).on('hidden.bs.modal', refocus);
+        $(document).on('hidden.bs.dropdown', '#sales-register', refocus);
         $(document).on('keydown', handleShortcut);
     }
 
@@ -1296,15 +1305,13 @@
         markLines();
         initCheckout();
         setTimeout(drainQueue, 0);
-        if (!matchMedia('(pointer: coarse)').matches) {
-            if (state.screen === 'checkout') {
-                const amount = document.getElementById('amount_tendered');
-                if (amount && !amount.disabled) {
-                    amount.focus();
-                }
-            } else {
-                $('#item').trigger('focus');
+        if (state.screen === 'checkout') {
+            const amount = document.getElementById('amount_tendered');
+            if (amount && !amount.disabled && !matchMedia('(pointer: coarse)').matches) {
+                amount.focus();
             }
+        } else {
+            focusSearch();
         }
     }
 
