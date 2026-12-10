@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Company Name is a required field.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Margin Bottom',
     'print_bottom_margin_number'                => 'Margin Left must be a number.',

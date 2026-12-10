@@ -239,6 +239,7 @@ return [
     'phone_required'                            => '公司电话为必填',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Margin Bottom',
     'print_bottom_margin_number'                => 'The default bottom margin must be a number',

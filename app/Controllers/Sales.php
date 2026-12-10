@@ -1727,18 +1727,27 @@ class Sales extends Secure_Controller
             $data['customer_required'] = lang('Sales.customer_optional');
         }
 
+        $registerView = 'sales/register';
+        $posUi = $this->config['pos_ui'] ?? POS_UI_TRADITIONAL;
+        if (in_array($posUi, [POS_UI_MODERN, POS_UI_SCANNER], true)) {
+            $registerView = 'sales/register_modern';
+            $data['posLayout'] = $posUi === POS_UI_SCANNER ? 'scanner' : 'touch';
+            $data['suspended_count'] = count($this->sale->get_all_suspended($this->sale_lib->get_customer()));
+            $data['can_view_takings'] = $this->employee->has_grant('reports_sales', $this->employee->get_logged_in_employee_info()->person_id);
+        }
+
         $registerFragment = $this->request->isAJAX()
             && ($this->request->getPost('register_fragment') === '1' || $this->request->getGet('register_fragment') === '1');
         $data['registerFragment'] = $registerFragment;
         if ($registerFragment) {
             $fragmentResponse = clone $this->response;
-            $fragmentResponse->setBody(view('sales/register', $data));
+            $fragmentResponse->setBody(view($registerView, $data));
             service('honeypot')->attachHoneypot($fragmentResponse);
 
             return $this->response->setJSON(json_encode(['register' => $fragmentResponse->getBody(), 'error' => $data['error'] ?? null], JSON_HEX_TAG | JSON_THROW_ON_ERROR));
         }
 
-        return view("sales/register", $data);
+        return view($registerView, $data);
     }
 
     /**

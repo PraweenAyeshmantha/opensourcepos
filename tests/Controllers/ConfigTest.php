@@ -456,6 +456,20 @@ class ConfigTest extends CIUnitTestCase
         }
     }
 
+    public function testPostSaveGeneral_AcceptsScannerPosUi(): void
+    {
+        $this->resetSession();
+
+        try {
+            $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload(['pos_ui' => POS_UI_SCANNER]));
+
+            $this->assertTrue(json_decode($response->getJSON(), true)['success']);
+            $this->seeInDatabase('app_config', ['key' => 'pos_ui', 'value' => POS_UI_SCANNER]);
+        } finally {
+            model(Appconfig::class)->save(['pos_ui' => POS_UI_TRADITIONAL]);
+        }
+    }
+
     public function testPostSaveGeneral_AcceptsMissingPosUiAsTraditional(): void
     {
         $this->resetSession();
@@ -491,6 +505,7 @@ class ConfigTest extends CIUnitTestCase
         unset($withoutSetting['pos_ui']);
 
         $this->assertStringContainsString('<option value="modern" selected="selected">', $view(['pos_ui' => POS_UI_MODERN] + $withoutSetting));
+        $this->assertStringContainsString('<option value="scanner" selected="selected">', $view(['pos_ui' => POS_UI_SCANNER] + $withoutSetting));
         $this->assertStringContainsString('<option value="traditional" selected="selected">', $view($withoutSetting));
     }
 

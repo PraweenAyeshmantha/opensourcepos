@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Telefoonnummer bedrijf is een vereist veld.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Marge onderkant',
     'print_bottom_margin_number'                => 'Marge onderkant moet een getal zijn.',

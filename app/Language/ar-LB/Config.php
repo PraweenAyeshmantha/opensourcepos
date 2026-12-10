@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'هاتف الشركة مطلوب.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'الهامش السفلي',
     'print_bottom_margin_number'                => 'الهامش السفلي يجب أن يكون رقم.',

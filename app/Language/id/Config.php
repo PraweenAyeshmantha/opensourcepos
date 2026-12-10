@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Telepon Perusahaan wajib diisi.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Margin Bawah',
     'print_bottom_margin_number'                => 'Default margin bawah harus angka.',

@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Namba ya simu ya Kampuni ni kiashiria kinachohitajika.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Pembe ya Chini',
     'print_bottom_margin_number'                => 'Pembe ya Chini lazima iwe nambari.',

@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Телефон організації - обов\'язкове полею',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Верхнє поле',
     'print_bottom_margin_number'                => 'Верхнє поле за замовчуванням повинно бути числом',

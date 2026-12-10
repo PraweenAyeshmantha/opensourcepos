@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'טלפון חברה הינו שדה חובה.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'כפתור שוליים',
     'print_bottom_margin_number'                => 'שדה כפתור שוליים חייב להיות מספר.',

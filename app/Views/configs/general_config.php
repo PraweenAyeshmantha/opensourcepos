@@ -31,6 +31,7 @@
                         [
                             POS_UI_TRADITIONAL => lang('Config.pos_ui_traditional'),
                             POS_UI_MODERN      => lang('Config.pos_ui_modern'),
+                            POS_UI_SCANNER     => lang('Config.pos_ui_scanner'),
                         ],
                         $config['pos_ui'] ?? POS_UI_TRADITIONAL,
                         ['class' => 'form-control input-sm', 'id' => 'pos_ui'],

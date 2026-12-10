@@ -416,7 +416,7 @@ class Config extends Secure_Controller
         $batchSaveData = [
             'sale_item_editor'                  => $this->request->getPost('sale_item_editor') != null,
             'pos_ui'                            => $this->request->getPost('pos_ui') ?: POS_UI_TRADITIONAL,
-            'theme'                            => $this->request->getPost('theme'),
+            'theme'                             => $this->request->getPost('theme'),
             'seasonal_theme'                    => $this->request->getPost('seasonal_theme') ?: 'off',
             'seasonal_period'                   => $this->request->getPost('seasonal_period') ?: 'dates',
             'login_form'                        => $this->request->getPost('login_form'),

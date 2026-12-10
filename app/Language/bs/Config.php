@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Telefon kompanije je obavezno polje.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Donja margina',
     'print_bottom_margin_number'                => 'Donja margina mora biti broj.',

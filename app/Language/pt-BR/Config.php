@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Telefone da Empresa é requerido.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Margem inferior',
     'print_bottom_margin_number'                => 'A margem inferior padrão deve ser um número.',

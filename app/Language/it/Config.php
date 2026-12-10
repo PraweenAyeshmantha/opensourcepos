@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Telefono Aziena è un campo obbligatorio.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Margine Inferiore',
     'print_bottom_margin_number'                => 'Margine Inferiore deve essere un numero.',

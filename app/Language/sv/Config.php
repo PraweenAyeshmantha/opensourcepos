@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Företagets telefon är ett obligatoriskt fält.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Marginal botten',
     'print_bottom_margin_number'                => 'Marginalbotten måste vara ett nummer.',

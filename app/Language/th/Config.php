@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'เบอร์โทรต้องกรอก',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'ขอบล่าง',
     'print_bottom_margin_number'                => 'The default bottom margin must be a number',

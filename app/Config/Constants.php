@@ -135,7 +135,8 @@ const NAME_SEPARATOR = ' | ';
 
 const POS_UI_TRADITIONAL = 'traditional';
 const POS_UI_MODERN      = 'modern';
-const POS_UI_OPTIONS     = [POS_UI_TRADITIONAL, POS_UI_MODERN];
+const POS_UI_SCANNER     = 'scanner';
+const POS_UI_OPTIONS     = [POS_UI_TRADITIONAL, POS_UI_MODERN, POS_UI_SCANNER];
 
 /**
  * Sale Related Constants.

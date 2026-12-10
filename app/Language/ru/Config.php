@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Телефон компании - обязательное поле.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Отступ снизу',
     'print_bottom_margin_number'                => 'Отступ снизу должен быть введен цифрами.',

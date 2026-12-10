@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'خانەی تەلەفوونی کۆمپانیا پێویستە.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'پەراوێزی خوارەوە',
     'print_bottom_margin_number'                => 'پەراوێزی خوارەوە دەبێت ژمارە بێت.',

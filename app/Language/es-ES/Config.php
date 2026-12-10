@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Teléfono del Comercio es requerido.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Margen Inferior',
     'print_bottom_margin_number'                => 'Margen Inferior debe ser un número.',

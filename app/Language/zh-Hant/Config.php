@@ -239,6 +239,7 @@ return [
     'phone_required'                            => '公司電話為必填.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => '保證金底部',
     'print_bottom_margin_number'                => '底部邊距必須是數字。',

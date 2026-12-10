@@ -2060,57 +2060,108 @@ class SalesControllerTest extends CIUnitTestCase
             $response->assertStatus(200);
             $body = $response->getBody();
             $this->assertStringContainsString('<div id="sales-register">', $body);
-            $this->assertStringNotContainsString('pos-modern', $body);
-            $this->assertStringNotContainsString('id="pos_catalog"', $body);
+            $this->assertStringContainsString('id="add_item_form"', $body);
+            $this->assertStringNotContainsString('pm-config', $body);
             $this->assertStringNotContainsString('pos_modern.css', $body);
             $this->assertStringNotContainsString('pos_modern.js', $body);
         });
     }
 
-    public function testGetIndex_RendersModernRegisterWithTraditionalControls(): void
+    public function testGetIndex_RendersTouchRegisterWithCartLineData(): void
     {
         $this->withPosUi(POS_UI_MODERN, function (): void {
             $this->loginAs($this->createCashierEmployee());
-            $this->seedCartLine(1, '5.00', $this->createTestItem(HAS_NO_STOCK));
+            $itemId = $this->createTestItem(HAS_NO_STOCK);
+            $this->seedCartLine(1, '5.00', $itemId);
 
             $response = $this->get('/sales');
 
             $response->assertStatus(200);
             $body = $response->getBody();
-            $this->assertStringContainsString('<div id="sales-register" class="pos-modern">', $body);
+            $this->assertStringContainsString('<div id="sales-register" class="pm pm-touch">', $body);
             $this->assertStringContainsString('css/pos_modern.css', $body);
             $this->assertStringContainsString('js/pos_modern.js', $body);
-            $document = new DOMDocument();
-            @$document->loadHTML($body);
-            $xpath = new DOMXPath($document);
-            $catalog = $xpath->query('//section[@id="pos_catalog"]')->item(0);
-            $this->assertNotNull($catalog);
-            $this->assertSame(site_url('sales/catalog'), $catalog->getAttribute('data-url'));
-            $this->assertSame(lang('Sales.catalog_kits'), json_decode($catalog->getAttribute('data-labels'), true)['kits']);
-            foreach (['mode_form', 'add_item_form', 'item', 'cart_1', 'overall_sale', 'add_payment_form', 'buttons_form', 'suspend_sale_button', 'cancel_sale_button'] as $id) {
+            $this->assertStringNotContainsString('id="add_item_form"', $body);
+            $xpath = $this->registerXpath($body);
+            $config = json_decode($xpath->query('//script[contains(@class, "pm-config")]')->item(0)->textContent, true);
+            $this->assertSame('touch', $config['layout']);
+            $this->assertSame(1, $config['cartCount']);
+            $this->assertSame(lang('Sales.catalog_kits'), $config['lang']['catalogKits']);
+            foreach (['pm-add-form', 'item', 'customer', 'pm-mode-form', 'pm-buttons-form', 'pm-payment-form', 'amount_tendered', 'finish_sale_button', 'pm-line-editor', 'pm-bill-discount', 'item-selection'] as $id) {
                 $this->assertSame(1, $xpath->query('//*[@id="' . $id . '"]')->length, $id);
             }
-            $this->assertNotNull($xpath->query('//input[@form="cart_1" and @name="quantity"]')->item(0));
+            $this->assertNotNull($xpath->query('//div[contains(@class, "pm-grid")]')->item(0));
+            $line = json_decode($xpath->query('//tr[contains(@class, "pm-line") and @data-line="1"]')->item(0)->getAttribute('data-item'), true);
+            $this->assertSame($itemId, (int) $line['itemId']);
+            $this->assertSame(to_currency_no_money('5.00'), $line['price']);
+            $this->assertSame(to_quantity_decimals('1'), $line['quantity']);
+            $this->assertNotNull($xpath->query('//button[@data-pm-action="checkout" and not(@disabled)]')->item(0));
+        });
+    }
+
+    public function testGetIndex_RendersScannerRegisterWithModesAndFunctionKeys(): void
+    {
+        $this->withPosUi(POS_UI_SCANNER, function (): void {
+            $this->loginAs($this->createCashierEmployee());
+
+            $response = $this->get('/sales');
+
+            $response->assertStatus(200);
+            $body = $response->getBody();
+            $this->assertStringContainsString('<div id="sales-register" class="pm pm-scanner">', $body);
+            $xpath = $this->registerXpath($body);
+            $config = json_decode($xpath->query('//script[contains(@class, "pm-config")]')->item(0)->textContent, true);
+            $this->assertSame('scanner', $config['layout']);
+            $modes = array_map(static fn ($node) => $node->getAttribute('data-pm-mode'), iterator_to_array($xpath->query('//div[contains(@class, "pm-segments")]/button')));
+            $this->assertContains('sale', $modes);
+            $this->assertContains('return', $modes);
+            foreach (['F1', 'F4', 'F6', 'F8', 'F12'] as $key) {
+                $this->assertSame(1, $xpath->query('//*[@data-pm-key="' . $key . '"]')->length, $key);
+            }
+            $this->assertNotNull($xpath->query('//button[@data-pm-key="F12" and @disabled]')->item(0));
+        });
+    }
+
+    public function testGetIndex_RendersModernCheckoutWithBackendPaymentOptions(): void
+    {
+        $this->withPosUi(POS_UI_MODERN, function (): void {
+            $this->loginAs($this->createCashierEmployee());
+            $this->seedCartLine(1, '5.00', $this->createTestItem(HAS_NO_STOCK));
+
+            $body = $this->get('/sales')->getBody();
+
+            $xpath = $this->registerXpath($body);
+            $methods = array_map(static fn ($node) => $node->getAttribute('data-pm-method'), iterator_to_array($xpath->query('//button[@data-pm-method]')));
+            $this->assertContains(lang('Sales.cash'), $methods);
+            $this->assertContains(lang('Sales.giftcard'), $methods);
+            $this->assertSame(to_currency_no_money('5.00'), $xpath->query('//input[@id="amount_tendered"]')->item(0)->getAttribute('value'));
+            $this->assertNull($xpath->query('//button[@id="finish_sale_button" and @disabled]')->item(0));
         });
     }
 
     public function testGetIndex_RendersModernRegisterFragmentWithoutAssetTags(): void
     {
-        $this->withPosUi(POS_UI_MODERN, function (): void {
+        $this->withPosUi(POS_UI_SCANNER, function (): void {
             $this->loginAs($this->createCashierEmployee());
 
             $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/sales?register_fragment=1');
 
             $response->assertStatus(200);
             $register = json_decode($response->getJSON(), true)['register'];
-            $this->assertStringContainsString('<div id="sales-register" class="pos-modern">', $register);
-            $this->assertStringContainsString('id="pos_catalog"', $register);
-            $this->assertStringContainsString('window.posModern.mount', $register);
+            $this->assertStringContainsString('<div id="sales-register" class="pm pm-scanner">', $register);
+            $this->assertStringContainsString('pm-config', $register);
             $this->assertStringNotContainsString('pos_modern.css', $register);
             $this->assertStringNotContainsString('<script src=', $register);
         });
     }
 
+    private function registerXpath(string $body): DOMXPath
+    {
+        $document = new DOMDocument();
+        @$document->loadHTML($body);
+
+        return new DOMXPath($document);
+    }
     public function testGetCatalog_ReturnsSaleableItemsWithStockAtSaleLocation(): void
     {
         $itemId = $this->createTestItem();

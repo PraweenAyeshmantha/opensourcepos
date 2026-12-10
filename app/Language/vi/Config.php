@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Trường Điện thoại công ty là bắt buộc.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Lề dưới',
     'print_bottom_margin_number'                => 'Lề dưới phải là dạng số.',

@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Şirket Telefonu zorunlu alandır.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Alt Kenar',
     'print_bottom_margin_number'                => 'Alt Kenar bir sayı olmalıdır.',

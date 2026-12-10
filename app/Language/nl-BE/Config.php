@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'De telefoonnummer van het bedrijf is een verplicht veld.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Marge Beneden',
     'print_bottom_margin_number'                => 'De ondermarge moet een getal zijn.',

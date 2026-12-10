@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Téléphone de l\'entreprise est un champ obligatoire.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Marge Bas',
     'print_bottom_margin_number'                => 'La marge inférieure doit être un nombre.',

@@ -43,16 +43,11 @@ use App\Models\Employee;
 
 ?>
 
-<?php $posModern = $controller_name === 'sales' && ($config['pos_ui'] ?? POS_UI_TRADITIONAL) === POS_UI_MODERN; ?>
 <?php if (empty($registerFragment)): ?>
 <?= view('partial/header') ?>
-<?php if ($posModern): ?>
-<link rel="stylesheet" href="<?= base_url('css/pos_modern.css?v=1') ?>">
-<script src="<?= base_url('js/pos_modern.js?v=1') ?>"></script>
-<?php endif; ?>
 <?php endif; ?>
 
-<div id="sales-register"<?= $posModern ? ' class="pos-modern"' : '' ?>>
+<div id="sales-register">
 
 <style>
     .sales-item-suggestions { max-height: min(50vh, 320px); overflow-y: auto; overflow-x: hidden; }
@@ -181,31 +176,6 @@ helper('url');
         </div>
     <?= form_close() ?>
 
-    <?php if ($posModern): ?>
-        <section id="pos_catalog" class="panel panel-default" aria-labelledby="pos_catalog_title"
-            data-url="<?= esc(site_url('sales/catalog'), 'attr') ?>"
-            data-labels="<?= esc(json_encode([
-                'all'         => lang('Sales.catalog_all'),
-                'empty'       => lang('Sales.catalog_empty'),
-                'hide'        => lang('Sales.catalog_hide'),
-                'kit'         => lang('Sales.catalog_kit'),
-                'kits'        => lang('Sales.catalog_kits'),
-                'show'        => lang('Sales.catalog_show'),
-                'unavailable' => lang('Sales.catalog_unavailable'),
-            ]), 'attr') ?>">
-            <div class="pos-catalog-head">
-                <h2 id="pos_catalog_title"><?= esc(lang('Sales.catalog')) ?></h2>
-                <label for="pos_catalog_filter" class="sr-only"><?= esc(lang('Sales.catalog_filter')) ?></label>
-                <input type="search" id="pos_catalog_filter" class="form-control input-sm" placeholder="<?= esc(lang('Sales.catalog_filter'), 'attr') ?>" autocomplete="off">
-                <button type="button" class="btn btn-default btn-sm pos-catalog-toggle" aria-expanded="true" aria-controls="pos_catalog_body"><?= esc(lang('Sales.catalog_hide')) ?></button>
-            </div>
-            <div id="pos_catalog_body" class="pos-catalog-body">
-                <div class="pos-catalog-categories" role="group" aria-label="<?= esc(lang('Sales.catalog'), 'attr') ?>"></div>
-                <div class="pos-catalog-grid" aria-live="polite" aria-busy="true"></div>
-                <button type="button" class="btn btn-default btn-block pos-catalog-more" hidden><?= esc(lang('Sales.catalog_load_more')) ?></button>
-            </div>
-        </section>
-    <?php endif; ?>
 
     <!-- Sale Items List -->
 
@@ -1277,10 +1247,6 @@ helper('url');
             $('#cart_' + $(this).attr('data-line')).append($(input));
             $('#cart_' + $(this).attr('data-line')).submit();
         });
-        <?php if ($posModern): ?>
-
-        if (window.posModern) window.posModern.mount(document.getElementById('sales-register'));
-        <?php endif; ?>
     });
 
     function check_payment_type() {

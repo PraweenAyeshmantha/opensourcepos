@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'تلفن شرکت یک زمینه ضروری است.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'حاشیه پایین',
     'print_bottom_margin_number'                => 'حاشیه پایین باید یک عدد باشد.',

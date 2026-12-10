@@ -239,6 +239,7 @@ return [
     'phone_required'                            => 'Şirkət Telefonu tələb olunan bir sahədir.',
     'pos_ui'                                    => '',
     'pos_ui_modern'                             => '',
+    'pos_ui_scanner'                            => '',
     'pos_ui_traditional'                        => '',
     'print_bottom_margin'                       => 'Çərçivədki aşağı Sərhəd',
     'print_bottom_margin_number'                => 'Aşağıdaki Sərhəd rəqəm ilə olmalıdır.',
