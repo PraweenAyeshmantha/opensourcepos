@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'active_users'                                           => '',
+    'active_users_explanation'                                           => '',
+    'active_users_idle'                                           => '',
+    'active_users_last_activity'                                           => '',
+    'active_users_name'                                           => '',
+    'active_users_none'                                           => '',
+    'active_users_recent'                                           => '',
+    'active_users_refresh'                                           => '',
+    'active_users_signed_in'                                           => '',
+    'active_users_status'                                           => '',
+    'active_users_username'                                           => '',
     'administrator'                         => '',
     'basic_information'                     => 'Інформація про працівників',
     'cannot_be_deleted'                     => 'Неможливо видалити вибраних працівника(ів), які вже здійснили продажі або ви намагаєтесь видалити свій обліковий запис.',

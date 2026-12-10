@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'active_users'                                           => '',
+    'active_users_explanation'                                           => '',
+    'active_users_idle'                                           => '',
+    'active_users_last_activity'                                           => '',
+    'active_users_name'                                           => '',
+    'active_users_none'                                           => '',
+    'active_users_recent'                                           => '',
+    'active_users_refresh'                                           => '',
+    'active_users_signed_in'                                           => '',
+    'active_users_status'                                           => '',
+    'active_users_username'                                           => '',
     'administrator'                         => 'Amministratore',
     'basic_information'                     => 'Informazioni',
     'cannot_be_deleted'                     => 'Eliminazione dell\'impiegato/i non consentita, uno o più hanno trattato delle vendite o stai cancellando il tuo account.',

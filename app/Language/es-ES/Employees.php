@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'active_users'                                           => '',
+    'active_users_explanation'                                           => '',
+    'active_users_idle'                                           => '',
+    'active_users_last_activity'                                           => '',
+    'active_users_name'                                           => '',
+    'active_users_none'                                           => '',
+    'active_users_recent'                                           => '',
+    'active_users_refresh'                                           => '',
+    'active_users_signed_in'                                           => '',
+    'active_users_status'                                           => '',
+    'active_users_username'                                           => '',
     'administrator'                         => 'Administrador',
     'basic_information'                     => 'Información Básica de Empleados',
     'cannot_be_deleted'                     => 'No se pudieron borrar empleados. Uno o más empleados tiene ventas procesadas o estás tratando de borrarte a tí mismo(a).',

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Module;
+use App\Models\ActiveSession;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -20,6 +21,15 @@ class Employees extends Persons
         parent::__construct('employees');
 
         $this->module = model('Module');
+    }
+
+    public function getActiveUsers(): string
+    {
+        if (!$this->employee->canViewActiveUsers((int) session()->get('person_id'))) {
+            throw new RedirectException('no_access/employees/employees_active_users');
+        }
+
+        return view('employees/active_users', ['sessions' => model(ActiveSession::class)->currentSessions()]);
     }
 
     /**
@@ -88,6 +98,9 @@ class Employees extends Persons
         }
         $data['person_info'] = $person_info;
         $data['employee_id'] = $employee_id;
+        $data['canManageActiveUsersGrant'] = $this->employee->isAdmin((int) $current_user->person_id)
+            || $this->employee->canViewActiveUsers((int) $current_user->person_id);
+        $data['activeUsersGranted'] = $employee_id !== NEW_ENTRY && $this->employee->canViewActiveUsers($employee_id);
 
         $modules = [];
         foreach ($this->module->get_all_modules()->getResult() as $module) {
@@ -154,6 +167,18 @@ class Employees extends Persons
 
         $grantsArray = [];
         $isAdmin = $this->employee->isAdmin($currentUser->person_id);
+        $canManageActiveUsersGrant = $isAdmin || $this->employee->canViewActiveUsers((int) $currentUser->person_id);
+        $activeUsersGrant = $canManageActiveUsersGrant && $this->request->getPost('active_users_permission_present') === '1'
+            ? $this->request->getPost('grant_active_users') === '1' : null;
+
+        if ($activeUsersGrant !== null && filter_var(getenv('DISALLOW_GRANT_CHANGE'), FILTER_VALIDATE_BOOLEAN)
+            && $activeUsersGrant !== ($employeeId !== NEW_ENTRY && $this->employee->canViewActiveUsers($employeeId))) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => lang('Employees.error_grant_change_disallowed'),
+                'id' => $employeeId
+            ]);
+        }
 
         foreach ($this->module->get_all_permissions()->getResult() as $permission) {
             $grants = [];
@@ -226,7 +251,7 @@ class Employees extends Persons
             }
         }
 
-        if ($this->employee->save_employee($personData, $employeeData, $grantsArray, $employeeId)) {
+        if ($this->employee->save_employee($personData, $employeeData, $grantsArray, $employeeId, $activeUsersGrant)) {
             // New employee
             if ($employeeId == NEW_ENTRY) {
                 return $this->response->setJSON([

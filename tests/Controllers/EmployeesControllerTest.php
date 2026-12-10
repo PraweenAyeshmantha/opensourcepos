@@ -84,6 +84,23 @@ class EmployeesControllerTest extends CIUnitTestCase
         $this->withSession(['person_id' => $personId, 'menu_group' => 'home']);
     }
 
+    public function testGetActiveUsers_RejectsEmployeeWithoutGrant(): void
+    {
+        $personId = $this->createNonAdminEmployee();
+        $this->loginAsNonAdmin($personId);
+        $response = $this->get('/employees/activeUsers');
+        $response->assertRedirect();
+        $this->assertStringContainsString('no_access', $response->getRedirectUrl());
+    }
+
+    public function testGetActiveUsers_AcceptsEmployeeWithGrant(): void
+    {
+        $personId = $this->createNonAdminEmployee();
+        $this->db->table('active_user_grants')->insert(['person_id' => $personId]);
+        $this->loginAsNonAdmin($personId);
+        $this->get('/employees/activeUsers')->assertOK();
+    }
+
     public function testNonAdminCannotViewAdminAccount(): void
     {
         $nonAdminId = $this->createNonAdminEmployee();

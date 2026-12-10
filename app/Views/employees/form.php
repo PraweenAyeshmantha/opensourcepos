@@ -112,6 +112,11 @@
             <fieldset>
                 <p><?= lang('Employees.permission_desc') ?></p>
 
+                <?php if ($canManageActiveUsersGrant) { ?>
+                    <?= form_hidden('active_users_permission_present', '1') ?>
+                    <p><?= form_checkbox('grant_active_users', '1', $activeUsersGranted) ?> <?= esc(lang('Employees.active_users')) ?></p>
+                <?php } ?>
+
                 <ul id="permission_list">
                     <?= form_hidden('module_validation', '1', 'class="module"') ?>
                     <?php foreach ($all_modules as $module) { ?>
