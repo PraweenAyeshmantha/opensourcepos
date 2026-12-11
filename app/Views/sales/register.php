@@ -129,6 +129,27 @@ use App\Models\Employee;
     padding: 0 16px;
 }
 
+#sales-register #select_customer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 8px;
+    margin: 0 0 12px;
+}
+
+#sales-register #select_customer > .control-label,
+#sales-register #select_customer > .form-control {
+    flex: 0 0 100%;
+}
+
+#sales-register #select_customer > .control-label {
+    text-align: left;
+}
+
+#sales-register #select_customer > .btn {
+    margin: 8px 0 0;
+}
+
 /* Fields */
 #sales-register .form-control {
     border: 1px solid var(--pm-line);
