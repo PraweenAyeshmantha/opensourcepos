@@ -333,7 +333,7 @@ class Config extends Secure_Controller
             'selling' => [
                 'register' => ['general_tab', [lang('Config.pos_ui_' . $posUi), ucfirst((string) ($config['theme'] ?? ''))]],
                 'tax'      => ['tax_tab', [
-                    to_tax_decimals($config['default_tax_1_rate'] ?? 0) . '%',
+                    is_numeric($config['default_tax_1_rate'] ?? null) ? to_tax_decimals($config['default_tax_1_rate']) . '%' : '',
                     lang(empty($config['tax_included']) ? 'Config.settings_tax_excluded' : 'Config.settings_tax_included'),
                 ]],
                 'rewards' => ['reward_tab', empty($config['customer_reward_enable'])

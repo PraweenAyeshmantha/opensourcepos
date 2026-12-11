@@ -16,6 +16,15 @@ $tints        = [
 ];
 $tileIndex = 0;
 ?>
+<div id="cfg-system-panes">
+    <div class="tab-pane" id="system_tabs"><?= view('configs/system_info') ?></div>
+    <div class="tab-pane" id="email_tabs"><?= view('configs/email_config') ?></div>
+    <div class="tab-pane" id="message_tabs"><?= view('configs/message_config') ?></div>
+    <div class="tab-pane" id="integrations_tabs"><?= view('configs/integrations_config') ?></div>
+    <div class="tab-pane" id="license_tabs"><?= view('configs/license_config') ?></div>
+</div>
+
+<div class="cfg" id="cfg" data-view="home" hidden>
 <style>
     .cfg { --navy: #2c3e50; --navy-hover: #1a2633; --ink: #1E2B38; --muted: #5B6B7B; --line: #D5DCE3; --line-card: #DCE2E8; --line-soft: #E1E6EB; --line-faint: #EEF1F4; --page: #EEF1F4; --sunken: #F3F6F9; --danger: #B42318; --gold-tint: #FDF3DC; --gold-ink: #6B4E06; --blue-tint: #E7EEF5; --focus: 0 0 0 3px rgba(44, 62, 80, .12);
         margin: 16px 0 24px; padding: 24px; background: var(--page); border-radius: 16px; color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.4; }
@@ -111,16 +120,6 @@ $tileIndex = 0;
         .cfg-savebar { padding-right: 20px; }
     }
 </style>
-
-<div id="cfg-system-panes">
-    <div class="tab-pane" id="system_tabs"><?= view('configs/system_info') ?></div>
-    <div class="tab-pane" id="email_tabs"><?= view('configs/email_config') ?></div>
-    <div class="tab-pane" id="message_tabs"><?= view('configs/message_config') ?></div>
-    <div class="tab-pane" id="integrations_tabs"><?= view('configs/integrations_config') ?></div>
-    <div class="tab-pane" id="license_tabs"><?= view('configs/license_config') ?></div>
-</div>
-
-<div class="cfg" id="cfg" data-view="home" hidden>
     <div class="cfg-home" data-cfg-home>
         <div class="cfg-home-head">
             <div>

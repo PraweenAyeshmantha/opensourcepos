@@ -822,6 +822,23 @@ class ConfigTest extends CIUnitTestCase
         $this->assertStringContainsString('id="cfg-receipt-preview"', $body);
     }
 
+    public function testGetIndex_RequiresStylesInsideTheShellThatSurvivesTheSystemPaneRemoval(): void
+    {
+        $body = $this->renderSettings();
+
+        $shell = strpos($body, '<div class="cfg" id="cfg"');
+        $this->assertNotFalse($shell);
+        $this->assertMatchesRegularExpression('/<div class="cfg" id="cfg"[^>]*>\s*<style>/', $body);
+        $this->assertStringNotContainsString('<style>', substr($body, strpos($body, 'id="system_tab"'), $shell - strpos($body, 'id="system_tab"')));
+    }
+
+    public function testGetIndex_AcceptsEmptyDefaultTaxRateWithoutBarePercent(): void
+    {
+        $body = html_entity_decode($this->renderSettings(['default_tax_1_rate' => '', 'tax_included' => '0']));
+
+        $this->assertMatchesRegularExpression('/data-cfg-tile="tax">(?:(?!data-cfg-tile).)*?<small>' . preg_quote(lang('Config.settings_tax_excluded'), '/') . '<\/small>/s', $body);
+    }
+
     public function testGetIndex_RequiresAttentionForPlaceholderReturnPolicy(): void
     {
         $body = $this->renderSettings(['return_policy' => '---']);
