@@ -15,6 +15,7 @@ $tints        = [
     ['#F4EFDF', '#6B5412'], ['#EFE6E2', '#5A3424'], ['#EAE7F4', '#43337A'],
 ];
 $tileIndex = 0;
+$configUrl = site_url('config');
 ?>
 <div id="cfg-system-panes">
     <div class="tab-pane" id="system_tabs"><?= view('configs/system_info') ?></div>
@@ -141,7 +142,7 @@ $tileIndex = 0;
                     <li>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
                         <span><?= esc($item['message']) ?></span>
-                        <a href="#section-<?= esc($item['section'], 'attr') ?>"><?= lang('Config.settings_fix') ?></a>
+                        <a href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($item['section'], 'attr') ?>"><?= lang('Config.settings_fix') ?></a>
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -153,7 +154,7 @@ $tileIndex = 0;
                 <div class="cfg-tiles">
                     <?php foreach ($group['sections'] as $section): ?>
                         <?php [$tint, $tintInk] = $tints[$tileIndex++ % count($tints)]; ?>
-                        <a class="cfg-tile" href="#section-<?= esc($section['key'], 'attr') ?>" data-cfg-tile="<?= esc($section['key'], 'attr') ?>">
+                        <a class="cfg-tile" href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($section['key'], 'attr') ?>" data-cfg-tile="<?= esc($section['key'], 'attr') ?>">
                             <span class="cfg-tile-art" style="background: <?= $tint ?>; color: <?= $tintInk ?>;" aria-hidden="true"><?= esc(mb_strtoupper(mb_substr($section['title'], 0, 2))) ?></span>
                             <span style="min-width: 0;">
                                 <b><?= esc($section['title']) ?></b>
@@ -168,7 +169,7 @@ $tileIndex = 0;
 
     <div class="cfg-section" data-cfg-section hidden>
         <aside class="cfg-side">
-            <a class="cfg-back" href="#settings">
+            <a class="cfg-back" href="<?= esc($configUrl, 'attr') ?>">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
                 <?= lang('Config.settings_back_home') ?>
             </a>
@@ -182,7 +183,7 @@ $tileIndex = 0;
                 <?php foreach ($settingsGroups as $group): ?>
                     <div class="cfg-eyebrow"><?= esc($group['title']) ?></div>
                     <?php foreach ($group['sections'] as $section): ?>
-                        <a href="#section-<?= esc($section['key'], 'attr') ?>" data-cfg-key="<?= esc($section['key'], 'attr') ?>" data-cfg-pane="<?= esc($section['pane'], 'attr') ?>"><?= esc($section['title']) ?></a>
+                        <a href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($section['key'], 'attr') ?>" data-cfg-key="<?= esc($section['key'], 'attr') ?>" data-cfg-pane="<?= esc($section['pane'], 'attr') ?>"><?= esc($section['title']) ?></a>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
             </nav>
@@ -331,6 +332,31 @@ $tileIndex = 0;
             show(match ? match[1] : null, null);
         }
 
+        // The page sets <base href> to the site root, so links carry the full config URL and are routed here.
+        const configUrl = <?= json_encode($configUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+        const sectionUrl = (key) => configUrl + (key === null ? '' : '#section-' + key);
+        const configTarget = new URL(configUrl, window.location.href);
+        const configPage = configTarget.origin + configTarget.pathname;
+
+        function navigate(key, field) {
+            history.pushState(null, '', sectionUrl(key));
+            show(key, field);
+        }
+
+        shell.addEventListener('click', (event) => {
+            const link = event.target.closest('a[href]');
+            if (link === null || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+            }
+            const target = new URL(link.href, window.location.href);
+            if (target.origin + target.pathname !== configPage) {
+                return;
+            }
+            const match = /^#section-([a-z_]+)$/.exec(target.hash);
+            event.preventDefault();
+            navigate(match ? match[1] : null, null);
+        });
+
         shell.querySelectorAll('[data-cfg-search]').forEach((box) => {
             const input = box.querySelector('input');
             const results = box.querySelector('.cfg-results');
@@ -348,7 +374,7 @@ $tileIndex = 0;
                 }).slice(0, 8);
                 matches.forEach((entry) => {
                     const item = document.createElement('a');
-                    item.href = '#section-' + entry.key;
+                    item.href = sectionUrl(entry.key);
                     item.textContent = entry.label;
                     if (entry.label !== entry.section) {
                         const where = document.createElement('small');
@@ -359,8 +385,7 @@ $tileIndex = 0;
                         event.preventDefault();
                         input.value = '';
                         results.hidden = true;
-                        history.pushState(null, '', '#section-' + entry.key);
-                        show(entry.key, entry.field);
+                        navigate(entry.key, entry.field);
                     });
                     results.appendChild(item);
                 });
@@ -456,6 +481,7 @@ $tileIndex = 0;
         content.addEventListener('input', updatePreview);
         content.addEventListener('change', updatePreview);
         window.addEventListener('hashchange', route);
+        window.addEventListener('popstate', route);
         shell.hidden = false;
         route();
 

@@ -832,6 +832,21 @@ class ConfigTest extends CIUnitTestCase
         $this->assertStringNotContainsString('<style>', substr($body, strpos($body, 'id="system_tab"'), $shell - strpos($body, 'id="system_tab"')));
     }
 
+    public function testGetIndex_RequiresSectionLinksToCarryTheConfigUrlBecauseOfTheBaseHref(): void
+    {
+        $body = $this->renderSettings(['return_policy' => '---']);
+        $body = html_entity_decode($body);
+        $shell = substr($body, strpos($body, '<div class="cfg" id="cfg"'));
+        $configUrl = site_url('config');
+
+        $this->assertStringContainsString('<base href=', $body);
+        $this->assertStringContainsString('class="cfg-tile" href="' . $configUrl . '#section-receipt"', $shell);
+        $this->assertStringContainsString('href="' . $configUrl . '#section-receipt" data-cfg-key="receipt"', $shell);
+        $this->assertStringContainsString('href="' . $configUrl . '#section-store_profile">', $shell);
+        $this->assertStringContainsString('class="cfg-back" href="' . $configUrl . '"', $shell);
+        $this->assertDoesNotMatchRegularExpression('/href="#/', substr($shell, 0, strpos($shell, '<script')));
+    }
+
     public function testGetIndex_AcceptsEmptyDefaultTaxRateWithoutBarePercent(): void
     {
         $body = html_entity_decode($this->renderSettings(['default_tax_1_rate' => '', 'tax_included' => '0']));
@@ -844,7 +859,7 @@ class ConfigTest extends CIUnitTestCase
         $body = $this->renderSettings(['return_policy' => '---']);
 
         $this->assertStringContainsString(esc(lang('Config.settings_attention_return_policy')), $body);
-        $this->assertStringContainsString('href="#section-store_profile"', $body);
+        $this->assertStringContainsString('href="' . site_url('config') . '#section-store_profile"', html_entity_decode($body));
     }
 
     public function testGetIndex_AcceptsCompleteStoreProfileWithoutAttention(): void
@@ -865,7 +880,7 @@ class ConfigTest extends CIUnitTestCase
         $body = $this->renderSettings(['protocol' => 'smtp', 'smtp_host' => '']);
 
         $this->assertStringContainsString(esc(lang('Config.settings_attention_email_delivery')), $body);
-        $this->assertStringContainsString('href="#section-email"', $body);
+        $this->assertStringContainsString('href="' . site_url('config') . '#section-email"', html_entity_decode($body));
     }
 
     public function testGetIndex_AcceptsSectionSummariesFromSettings(): void
