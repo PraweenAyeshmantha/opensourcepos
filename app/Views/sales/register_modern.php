@@ -193,7 +193,7 @@ $posConfig = [
 
 <?php if (empty($registerFragment)): ?>
 <?= view('partial/header') ?>
-<link rel="stylesheet" href="<?= base_url('css/pos_modern.css?v=2') ?>">
+<link rel="stylesheet" href="<?= base_url('css/pos_modern.css?v=3') ?>">
 <?php endif; ?>
 
 <div id="sales-register" class="pm pm-<?= esc($posLayout, 'attr') ?>">

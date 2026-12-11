@@ -307,7 +307,9 @@ html.pm-page .app-rail-foot {
     grid-auto-rows: max-content;
     align-content: start;
     gap: 12px;
-    padding-bottom: 4px;
+    /* Reach into .pm-main's right padding so the scrollbar sits by the cart pane; the matching padding keeps the tiles in place. */
+    margin-right: -16px;
+    padding: 0 16px 4px 0;
 }
 
 .pm-grid.is-loading {

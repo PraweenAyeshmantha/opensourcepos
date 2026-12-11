@@ -2119,6 +2119,20 @@ class SalesControllerTest extends CIUnitTestCase
         });
     }
 
+    public function testGetIndex_RequiresCatalogScrollbarBesideTheCartPane(): void
+    {
+        $this->withPosUi(POS_UI_MODERN, function (): void {
+            $this->loginAs($this->createCashierEmployee());
+
+            $body = $this->get('/sales')->getBody();
+
+            $this->assertStringContainsString('css/pos_modern.css?v=3', $body);
+            $css = (string) file_get_contents(FCPATH . 'css/pos_modern.css');
+            $this->assertMatchesRegularExpression('/\.pm-main \{[^}]*padding: 20px 24px;/', $css);
+            $this->assertMatchesRegularExpression('/\.pm-grid \{[^}]*margin-right: -16px;\s*padding: 0 16px 4px 0;/', $css);
+        });
+    }
+
     public function testGetIndex_RendersTouchRegisterInsideTheApplicationShell(): void
     {
         $this->withPosUi(POS_UI_MODERN, function (): void {
