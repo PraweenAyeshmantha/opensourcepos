@@ -2099,6 +2099,27 @@ class SalesControllerTest extends CIUnitTestCase
         });
     }
 
+    public function testGetIndex_RendersTouchRegisterWithCollapsibleModuleRail(): void
+    {
+        $this->withPosUi(POS_UI_MODERN, function (): void {
+            $this->loginAs($this->createCashierEmployee());
+
+            $body = $this->get('/sales')->getBody();
+
+            $this->assertStringContainsString('css/app_rail.css', $body);
+            $xpath = $this->registerXpath($body);
+            $rail  = $xpath->query('//div[contains(@class, "pm-touch-layout")]/nav[@id="app-rail"]')->item(0);
+            $this->assertNotNull($rail);
+            $toggle = $xpath->query('.//button[@data-rail-toggle]', $rail)->item(0);
+            $this->assertSame('false', $toggle->getAttribute('aria-expanded'));
+            $this->assertSame(lang('Common.rail_expand'), $toggle->getAttribute('aria-label'));
+            $this->assertSame(lang('Common.rail_collapse'), $toggle->getAttribute('data-label-collapse'));
+            $active = $xpath->query('.//a[@aria-current="page"]', $rail)->item(0);
+            $this->assertSame(base_url('sales'), $active->getAttribute('href'));
+            $this->assertSame(lang('Module.sales'), trim($xpath->query('.//span[@class="app-rail-text"]', $active)->item(0)->textContent));
+        });
+    }
+
     public function testGetIndex_RendersScannerRegisterWithModesAndFunctionKeys(): void
     {
         $this->withPosUi(POS_UI_SCANNER, function (): void {

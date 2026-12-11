@@ -1,26 +1,8 @@
 <?php
 /** Touch register (layout A). Included by sales/register_modern.php, which prepares the variables used here. */
-$railIcons = include __DIR__ . '/rail_icons.php';
 ?>
 <div class="pm-touch-layout">
-    <nav class="pm-rail" aria-label="<?= esc(lang('Sales.register'), 'attr') ?>">
-        <a class="pm-rail-logo" href="<?= site_url() ?>" title="OSPOS">OS</a>
-        <div class="pm-rail-modules">
-            <?php foreach ($allowed_modules ?? [] as $module): ?>
-                <a href="<?= base_url($module->module_id) ?>" class="pm-rail-link<?= $module->module_id === 'sales' ? ' is-active' : '' ?>"
-                    title="<?= esc(lang('Module.' . $module->module_id), 'attr') ?>" aria-label="<?= esc(lang('Module.' . $module->module_id), 'attr') ?>"<?= $module->module_id === 'sales' ? ' aria-current="page"' : '' ?>>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $railIcons[$module->module_id] ?? $railIcons['expenses_categories'] ?></svg>
-                </a>
-            <?php endforeach; ?>
-        </div>
-        <div class="pm-rail-foot">
-            <a class="pm-rail-user modal-dlg" href="<?= site_url("home/changePassword/{$user_info->person_id}") ?>" data-btn-submit="<?= lang('Common.submit') ?>"
-                title="<?= esc($employeeName, 'attr') ?>"><?= esc(mb_strtoupper(mb_substr((string) $user_info->first_name, 0, 1) . mb_substr((string) $user_info->last_name, 0, 1))) ?></a>
-            <a class="pm-rail-link" href="<?= site_url('home/logout') ?>" title="<?= esc(lang('Login.logout') ?: 'Logout', 'attr') ?>" aria-label="<?= esc(lang('Login.logout') ?: 'Logout', 'attr') ?>">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4"></path><path d="M10 8l-4 4 4 4"></path><path d="M6 12h10"></path></svg>
-            </a>
-        </div>
-    </nav>
+    <?= view('partial/app_rail', ['activeModule' => 'sales', 'allowed_modules' => $allowed_modules ?? [], 'user_info' => $user_info]) ?>
 
     <main class="pm-main">
         <div class="pm-toolbar">

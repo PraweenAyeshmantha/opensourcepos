@@ -1,0 +1,179 @@
+/* Left navigation rail shared by the modern register and the settings page (docs/design-system/components.md). */
+
+.app-rail {
+    --rail-navy: #2c3e50;
+    --rail-raised: #3E5770;
+    --rail-icon: #B8C6D4;
+    --rail-ring: #4A6178;
+    flex: 0 0 72px;
+    width: 72px;
+    min-height: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 12px;
+    background: var(--rail-navy);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.app-rail.is-ready {
+    transition: flex-basis .18s ease, width .18s ease;
+}
+
+.app-rail *,
+.app-rail *::before,
+.app-rail *::after {
+    box-sizing: border-box;
+}
+
+.app-rail.is-expanded {
+    flex-basis: 216px;
+    width: 216px;
+}
+
+.app-rail-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.app-rail.is-expanded .app-rail-head {
+    flex-direction: row;
+    justify-content: space-between;
+    padding-left: 2px;
+}
+
+.app-rail-logo {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 12px;
+    background: #ffffff;
+    color: var(--rail-navy) !important;
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.app-rail-toggle {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--rail-ring);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--rail-icon);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.app-rail-toggle:hover,
+.app-rail-toggle:focus-visible {
+    background: var(--rail-raised);
+    color: #ffffff;
+    outline: none;
+}
+
+.app-rail-toggle svg {
+    transition: transform .18s ease;
+}
+
+.app-rail.is-expanded .app-rail-toggle svg {
+    transform: rotate(180deg);
+}
+
+.app-rail-modules {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.app-rail-modules::-webkit-scrollbar {
+    display: none;
+}
+
+.app-rail-link {
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+    color: var(--rail-icon) !important;
+    text-decoration: none !important;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.app-rail-link svg {
+    flex: none;
+}
+
+.app-rail-link:hover,
+.app-rail-link:focus-visible,
+.app-rail-link.is-active {
+    background: var(--rail-raised);
+    color: #ffffff !important;
+    outline: none;
+}
+
+.app-rail-text {
+    display: none;
+    font-size: 14px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-rail.is-expanded .app-rail-text {
+    display: block;
+}
+
+.app-rail-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.app-rail-me {
+    padding: 0 6px;
+}
+
+.app-rail-user {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 999px;
+    border: 2px solid var(--rail-ring);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-rail,
+    .app-rail-toggle svg {
+        transition: none;
+    }
+}

@@ -43,8 +43,13 @@ foreach ($settingsGroups as $group) {
 <div class="cfg" id="cfg" data-view="home" hidden>
 <style>
     .cfg { --navy: #2c3e50; --navy-hover: #1a2633; --ink: #1E2B38; --muted: #5B6B7B; --line: #D5DCE3; --line-card: #DCE2E8; --line-soft: #E1E6EB; --line-faint: #EEF1F4; --page: #EEF1F4; --sunken: #F3F6F9; --danger: #B42318; --gold-tint: #FDF3DC; --gold-ink: #6B4E06; --blue-tint: #E7EEF5; --focus: 0 0 0 3px rgba(44, 62, 80, .12);
-        margin: 0; padding: 24px 0 32px; color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.4; }
-    body:has(.cfg:not([hidden])) { background: #EEF1F4; }
+        position: fixed; top: var(--cfg-top, 0px); right: 0; bottom: 0; left: 0; z-index: 1000; display: flex; margin: 0; background: var(--page); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.4; }
+    html.cfg-page, html.cfg-page body { height: 100%; overflow: hidden; }
+    html.cfg-page body { background: #EEF1F4; }
+    html.cfg-page .navbar, html.cfg-page #footer { display: none; }
+    html.cfg-page .topbar { position: fixed; top: 0; right: 0; left: 0; z-index: 1001; }
+    .cfg-stage { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; }
+    .cfg-home { max-width: 1400px; padding: 28px 32px 40px; box-sizing: border-box; }
     .cfg[hidden], .cfg [hidden] { display: none !important; }
     .cfg a { color: var(--navy); }
     .cfg a:hover, .cfg a:focus { color: var(--navy-hover); }
@@ -81,8 +86,8 @@ foreach ($settingsGroups as $group) {
     .cfg-tile-text { min-width: 0; }
     .cfg-tile b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
     .cfg-tile small { display: block; margin-top: 1px; font-size: 12px; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cfg-section { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 24px; align-items: start; }
-    .cfg-side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; background: #fff; border: 1px solid var(--line-card); border-radius: 14px; padding: 16px 12px; }
+    .cfg-section { display: grid; grid-template-columns: 236px minmax(0, 1fr); height: 100%; }
+    .cfg-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; box-sizing: border-box; background: #fff; border-right: 1px solid var(--line-card); padding: 20px 12px; }
     .cfg-side-head { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
     .cfg-side-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
     .cfg-back { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; text-decoration: none; color: var(--muted) !important; }
@@ -92,7 +97,8 @@ foreach ($settingsGroups as $group) {
     .cfg-nav a { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: var(--ink); text-decoration: none; }
     .cfg-nav a:hover, .cfg-nav a:focus { background: var(--sunken); color: var(--ink); outline: none; }
     .cfg-nav a[aria-current="page"] { background: var(--navy); color: #fff; font-weight: 600; }
-    .cfg-main { min-width: 0; }
+    .cfg-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; }
+    .cfg-main > [data-cfg-panes] { flex: 1 0 auto; padding: 24px 32px 8px; }
     .cfg .tab-content > .tab-pane { display: none; }
     .cfg .tab-content > .tab-pane.active { display: block; }
     .cfg .tab-content > #receipt_tab.active { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
@@ -102,6 +108,29 @@ foreach ($settingsGroups as $group) {
     .cfg-legend b { color: var(--danger); }
     .cfg .tab-pane > form, .cfg .tab-pane > .container-fluid, .cfg .tab-pane > div:not(.cfg-pane-head):not(.cfg-preview) { background: #fff; border: 1px solid var(--line-card); border-radius: 14px; padding: 20px 24px; margin: 0 0 16px; }
     .cfg .tab-pane fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    /* Card forms (Store profile): stacked labels with a Required or Optional hint, grouped in cards as in the mockup. */
+    .cfg .tab-pane > form.cfg-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; background: none; border: 0; border-radius: 0; padding: 0; }
+    .cfg form.cfg-cards > .error_message_box { grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; }
+    .cfg form.cfg-cards > .error_message_box:empty { display: none; }
+    .cfg .tab-pane .cfg-card { display: flow-root; background: #fff; border: 1px solid var(--line-card); border-radius: 14px; padding: 20px 20px 4px; }
+    .cfg .cfg-card-wide { grid-column: 1 / -1; }
+    .cfg .tab-pane .cfg-card legend { float: left; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; margin: 0 0 16px; padding: 0; border: 0; }
+    .cfg .cfg-card legend small { font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
+    .cfg .cfg-card legend + * { clear: both; }
+    .cfg .cfg-field { margin-bottom: 16px; min-width: 0; }
+    .cfg .cfg-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .cfg .cfg-field-head label { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+    .cfg .cfg-field-head label.required::after { content: none; }
+    .cfg .cfg-field-head span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .cfg .cfg-field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .cfg .tab-pane .cfg-card .form-control { height: 40px; padding: 8px 12px; font-size: 14px; }
+    .cfg .tab-pane .cfg-card textarea.form-control { height: auto; min-height: 76px; }
+    .cfg .cfg-logo { display: flex; align-items: center; gap: 16px; margin: 0; }
+    .cfg .cfg-logo-frame { width: 136px; height: 80px; margin: 0; padding: 4px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--sunken); color: var(--muted); font-size: 12px; line-height: 70px; text-align: center; }
+    .cfg .cfg-logo-frame img { max-width: 100%; max-height: 100%; vertical-align: middle; }
+    .cfg .cfg-logo-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .cfg .cfg-logo-actions .btn { height: 36px; padding: 0 14px; font-size: 13px; font-weight: 600; line-height: 34px; }
+    .cfg .tab-pane .cfg-btn-danger { border-color: #F1C2C2; color: var(--danger); }
     .cfg .tab-pane legend { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line-faint); padding-bottom: 8px; margin: 8px 0 16px; }
     .cfg #required_fields_message, .cfg [id^="submit_"] { display: none; }
     .cfg .form-horizontal .control-label { text-align: left; color: var(--ink); font-weight: 600; font-size: 13px; line-height: 18px; padding-top: 10px; }
@@ -147,7 +176,7 @@ foreach ($settingsGroups as $group) {
     .cfg .tab-pane .btn-default { background: #fff; border-color: var(--line); color: var(--ink); }
     .cfg .error_message_box { color: var(--danger); }
     .cfg .cfg-flash { background: var(--blue-tint); border-radius: 10px; transition: background .6s; }
-    .cfg-savebar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 20px; box-sizing: border-box; background: #fff; border: 1px solid var(--line-card); border-radius: 14px; }
+    .cfg-savebar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding: 12px 104px 12px 32px; box-sizing: border-box; background: #fff; border-top: 1px solid var(--line-card); }
     .cfg-status { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); }
     .cfg-status::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--line); }
     .cfg-status.is-dirty { color: var(--ink); }
@@ -173,23 +202,24 @@ foreach ($settingsGroups as $group) {
     .cfg-receipt .rule { border-top: 1px dashed #A9B4BF; margin: 6px 0; }
     .cfg-receipt .row-total { display: flex; justify-content: space-between; gap: 8px; }
     .cfg-receipt .grand { font-weight: 700; }
-    @media (max-width: 1499px) {
-        /* Leave room for the floating help button that sits over the bottom-right corner on narrower screens. */
-        .cfg-savebar { padding-right: 96px; }
-    }
     @media (max-width: 1199px) {
         .cfg-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 991px) {
         .cfg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .cfg-section { grid-template-columns: minmax(0, 1fr); }
-        .cfg-side { position: static; max-height: none; }
+        .cfg-section { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+        .cfg-side { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line-card); }
+        .cfg-home, .cfg-main > [data-cfg-panes] { padding-left: 16px; padding-right: 16px; }
         .cfg .tab-content > #receipt_tab.active { grid-template-columns: minmax(0, 1fr); }
+        .cfg .tab-pane > form.cfg-cards { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 599px) {
         .cfg-tiles { grid-template-columns: minmax(0, 1fr); }
     }
 </style>
+    <link rel="stylesheet" href="<?= base_url('css/app_rail.css') ?>">
+    <?= view('partial/app_rail', ['activeModule' => 'config', 'allowed_modules' => $allowed_modules ?? [], 'user_info' => $user_info]) ?>
+    <div class="cfg-stage" data-cfg-stage>
     <div class="cfg-home" data-cfg-home>
         <div class="cfg-home-head">
             <div>
@@ -273,6 +303,7 @@ foreach ($settingsGroups as $group) {
             </div>
         </div>
     </div>
+    </div>
 
     <div hidden>
         <?php foreach ($settingsGroups as $group): ?>
@@ -332,6 +363,7 @@ foreach ($settingsGroups as $group) {
 <script type="text/javascript">
     (function() {
         const shell = document.getElementById('cfg');
+        const stage = shell.querySelector('[data-cfg-stage]');
         const content = document.getElementById('system_tab').parentElement;
         const links = Array.from(shell.querySelectorAll('.cfg-nav a[data-cfg-key]'));
         const sections = new Map(links.map((link) => [link.dataset.cfgKey, { pane: link.dataset.cfgPane, title: link.textContent.trim(), link: link }]));
@@ -351,7 +383,7 @@ foreach ($settingsGroups as $group) {
             pane.classList.remove('active', 'in', 'fade');
             const head = shell.querySelector('[data-cfg-head="' + pane.id + '"]');
             if (head) {
-                head.querySelector('[data-cfg-legend]').hidden = pane.querySelector('label.required') === null;
+                head.querySelector('[data-cfg-legend]').hidden = pane.querySelector('label.required') === null || pane.querySelector('.cfg-cards') !== null;
                 pane.insertBefore(head, pane.firstChild);
             }
         });
@@ -414,7 +446,8 @@ foreach ($settingsGroups as $group) {
                 setTimeout(() => row.classList.remove('cfg-flash'), 1600);
                 target.focus({ preventScroll: true });
             } else {
-                shell.scrollIntoView({ block: 'start' });
+                stage.scrollTop = 0;
+                shell.querySelector('.cfg-main').scrollTop = 0;
             }
         }
 
@@ -589,6 +622,14 @@ foreach ($settingsGroups as $group) {
         content.addEventListener('change', updatePreview);
         window.addEventListener('hashchange', route);
         window.addEventListener('popstate', route);
+        // The top bar stays fixed above the settings layout; its height changes with seasonal themes and wrapping.
+        const topbar = document.querySelector('.topbar');
+        const placeBelowTopbar = () => shell.style.setProperty('--cfg-top', (topbar ? topbar.offsetHeight : 0) + 'px');
+        document.documentElement.classList.add('cfg-page');
+        placeBelowTopbar();
+        if (topbar && 'ResizeObserver' in window) {
+            new ResizeObserver(placeBelowTopbar).observe(topbar);
+        }
         shell.hidden = false;
         route();
 

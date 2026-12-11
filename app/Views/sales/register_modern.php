@@ -188,6 +188,7 @@ $posConfig = [
 
 <?php if (empty($registerFragment)): ?>
 <?= view('partial/header') ?>
+<link rel="stylesheet" href="<?= base_url('css/app_rail.css') ?>">
 <link rel="stylesheet" href="<?= base_url('css/pos_modern.css') ?>">
 <?php endif; ?>
 

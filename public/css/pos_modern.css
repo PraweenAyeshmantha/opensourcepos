@@ -215,82 +215,9 @@ html.pm-page #footer {
     display: flex;
 }
 
-.pm-rail {
-    flex: 0 0 72px;
-    background: var(--pm-navy);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 16px 0;
-    min-height: 0;
-}
-
-.pm-rail-logo {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: #ffffff;
-    color: var(--pm-navy) !important;
-    font-weight: 700;
-    font-size: 13px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 12px;
-    flex-shrink: 0;
-}
-
-.pm-rail-modules {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: none;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.pm-rail-modules::-webkit-scrollbar {
-    display: none;
-}
-
-.pm-rail-link {
-    width: 48px;
-    height: 48px;
-    flex-shrink: 0;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #B8C6D4 !important;
-}
-
-.pm-rail-link:hover,
-.pm-rail-link.is-active {
-    background: #3E5770;
-    color: #ffffff !important;
-}
-
-.pm-rail-foot {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
+/* The AI chat launcher sits over the bottom-left corner of the register, so keep the rail foot clear of it. */
+.pm .app-rail-foot {
     padding-bottom: 72px;
-}
-
-.pm-rail-user {
-    width: 40px;
-    height: 40px;
-    border-radius: 999px;
-    border: 2px solid #4A6178;
-    color: #ffffff !important;
-    font-size: 13px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .pm-main {

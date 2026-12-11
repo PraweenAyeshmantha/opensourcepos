@@ -109,13 +109,15 @@ Labels left in `pm-muted`, amounts right. All figures come formatted from the ba
 
 ### ModuleRail
 
-The touch layout's left edge: a 72px navy column that replaces the app's top navigation while the register is open.
+The left edge of the touch register and the settings page: a navy column that replaces the app's top navigation. One partial, `app/Views/partial/app_rail.php`, styled by `public/css/app_rail.css`, renders it on both screens; pass `activeModule`.
 
+- Collapsed (default) it is 72px of icons; expanded it is 216px with each module's name beside its icon. The chevron button under the "OS" mark toggles it (`aria-expanded`, label **Expand menu** / **Collapse menu**), and the choice is kept per browser in `localStorage` (`ospos.rail.expanded`). The width animates only after first paint, so register refreshes don't replay it.
 - Top: the "OS" mark on a white 44px square (`radius-xl`), linking home.
-- Middle: one 48px icon link per module the employee may open (from `allowed_modules`), icons from `rail_icons.php` in `pm-rail-icon`; hover and the current module (`is-active`, `aria-current="page"`) use `pm-navy-raised` and white. It scrolls when modules overflow.
-- Foot: the employee's initials in a 40px ring (opens Change password) and Logout.
+- Middle: one 48px link per module the employee may open (from `allowed_modules`), icons from `rail_icons.php` in `pm-rail-icon`; hover and the current module (`is-active`, `aria-current="page"`) use `pm-navy-raised` and white. It scrolls when modules overflow.
+- Foot: the employee's initials in a 36px ring (opens Change password) and Logout, with their names when expanded. On the register the foot keeps 72px clear at the bottom for the AI chat launcher.
+- On the settings page the app's top bar (clock, store name, employee and Logout) stays fixed above the rail; the module navigation row and footer are hidden.
 
-Every link has an `aria-label` and `title` from the module's language key.
+Every link has a `title` from the module's language key, and its name in the link text.
 
 ### ScannerHeader
 

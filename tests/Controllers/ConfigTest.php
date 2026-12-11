@@ -862,6 +862,20 @@ class ConfigTest extends CIUnitTestCase
         $this->assertSame('TX', $initials['tax']);
     }
 
+    public function testGetIndex_AcceptsModuleRailInPlaceOfTheTopNavigation(): void
+    {
+        $body  = html_entity_decode($this->renderSettings());
+        $shell = substr($body, strpos($body, '<div class="cfg" id="cfg"'));
+
+        $this->assertStringContainsString('<nav class="app-rail" id="app-rail"', $shell);
+        $this->assertStringContainsString('href="' . base_url('css/app_rail.css') . '"', $shell);
+        $this->assertMatchesRegularExpression('/<a href="' . preg_quote(base_url('config'), '/') . '" class="app-rail-link is-active"[^>]*aria-current="page">/', $shell);
+        $this->assertStringContainsString('class="app-rail-text">' . lang('Module.config') . '</span>', $shell);
+        $this->assertStringContainsString('data-rail-toggle aria-controls="app-rail" aria-expanded="false"', $shell);
+        $this->assertStringContainsString("documentElement.classList.add('cfg-page')", $shell);
+        $this->assertStringContainsString('html.cfg-page .topbar { position: fixed; top: 0;', $shell);
+    }
+
     public function testGetIndex_AcceptsSaveBarWithDiscardAndSave(): void
     {
         $body = $this->renderSettings();

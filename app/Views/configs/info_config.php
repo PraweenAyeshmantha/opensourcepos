@@ -1,161 +1,155 @@
 <?php
 /**
- * @var bool $logo_exists
+ * @var bool   $logo_exists
+ * @var string $logo_src
  * @var string $controller_name
- * @var array $config
+ * @var array  $config
  */
+$requiredHint = lang('Common.required');
+$optionalHint = lang('Config.settings_optional');
 ?>
 
-<?= form_open('config/saveInfo/', ['id' => 'info_config_form', 'enctype' => 'multipart/form-data', 'class' => 'form-horizontal']) ?>
-    <div id="config_wrapper">
-        <fieldset id="config_info">
+<?= form_open('config/saveInfo/', ['id' => 'info_config_form', 'enctype' => 'multipart/form-data', 'class' => 'cfg-cards']) ?>
+    <div id="required_fields_message"><?= lang('Common.fields_required_message') ?></div>
+    <ul id="info_error_message_box" class="error_message_box"></ul>
 
-            <div id="required_fields_message"><?= lang('Common.fields_required_message') ?></div>
-            <ul id="info_error_message_box" class="error_message_box"></ul>
+    <fieldset class="cfg-card" id="config_info">
+        <legend><?= lang('Config.settings_card_identity') ?></legend>
 
-            <div class="form-group form-group-sm">
-                <?= form_label(lang('Config.company'), 'company', ['class' => 'control-label col-xs-3 col-sm-2 text-danger required']) ?>
-                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
-                    <div class="input-group">
-                        <span class="input-group-addon input-sm">
-                            <span class="glyphicon glyphicon-home"></span>
-                        </span>
-                        <?= form_input([
-                            'name'  => 'company',
-                            'id'    => 'company',
-                            'class' => 'form-control input-sm required',
-                            'value' => $config['company']
-                        ]) ?>
-                    </div>
-                </div>
+        <div class="cfg-field">
+            <div class="cfg-field-head">
+                <?= form_label(lang('Config.company'), 'company', ['class' => 'required']) ?>
+                <span><?= $requiredHint ?></span>
             </div>
-
-            <div class="form-group form-group-sm">
-                <?= form_label(lang('Config.company_logo'), 'company_logo', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
-                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
-                    <div class="fileinput <?= $logo_exists ? 'fileinput-exists' : 'fileinput-new' ?>" data-provides="fileinput">
-                        <div class="fileinput-new thumbnail" style="width: 200px; height: 200px;"></div>
-                        <div class="fileinput-preview fileinput-exists thumbnail" style="max-width: 200px; max-height: 200px;">
-                            <img data-src="holder.js/100%x100%" alt="<?= esc(lang('Config.company_logo')) ?>" src="<?= esc($logo_src, 'attr') ?>" style="max-height: 100%; max-width: 100%;">
-                        </div>
-                        <div>
-                            <span class="btn btn-default btn-sm btn-file">
-                                <span class="fileinput-new"><?= lang('Config.company_select_image') ?></span>
-                                <span class="fileinput-exists"><?= lang('Config.company_change_image') ?></span>
-                                <input type="file" name="company_logo">
-                            </span>
-                            <a href="#" class="btn btn-default btn-sm fileinput-exists" data-dismiss="fileinput"><?= lang('Config.company_remove_image') ?></a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-group form-group-sm">
-                <?= form_label(lang('Config.address'), 'address', ['class' => 'control-label col-xs-3 col-sm-2 text-danger required']) ?>
-                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
-                    <?= form_textarea([
-                        'name'  => 'address',
-                        'id'    => 'address',
-                        'class' => 'form-control input-sm required',
-                        'style'    => 'resize: vertical',
-                        'value' => $config['address']
-                    ]) ?>
-                </div>
-            </div>
-
-            <div class="form-group form-group-sm">
-                <?= form_label(lang('Config.website'), 'website', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
-                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
-                    <div class="input-group">
-                        <span class="input-group-addon input-sm">
-                            <span class="glyphicon glyphicon-globe"></span>
-                        </span>
-                        <?= form_input([
-                            'name'  => 'website',
-                            'id'    => 'website',
-                            'class' => 'form-control input-sm',
-                            'value' => $config['website']
-                        ]) ?>
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-group form-group-sm">
-                <?= form_label(lang('Common.email'), 'email', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
-                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
-                    <div class="input-group">
-                        <span class="input-group-addon input-sm">
-                            <span class="glyphicon glyphicon-envelope"></span>
-                        </span>
-                        <?= form_input([
-                            'name'  => 'email',
-                            'id'    => 'email',
-                            'type'  => 'email',
-                            'class' => 'form-control input-sm',
-                            'value' => $config['email']
-                        ]) ?>
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-group form-group-sm">
-                <?= form_label(lang('Config.phone'), 'phone', ['class' => 'control-label col-xs-3 col-sm-2 text-danger required']) ?>
-                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
-                    <div class="input-group">
-                        <span class="input-group-addon input-sm">
-                            <span class="glyphicon glyphicon-phone-alt"></span>
-                        </span>
-                        <?= form_input([
-                            'type'  => 'tel',
-                            'name'  => 'phone',
-                            'id'    => 'phone',
-                            'class' => 'form-control input-sm required',
-                            'value' => $config['phone']
-                        ]) ?>
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-group form-group-sm">
-                <?= form_label(lang('Config.fax'), 'fax', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
-                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
-                    <div class="input-group">
-                        <span class="input-group-addon input-sm">
-                            <span class="glyphicon glyphicon-phone-alt"></span>
-                        </span>
-                        <?= form_input([
-                            'type'  => 'tel',
-                            'name'  => 'fax',
-                            'id'    => 'fax',
-                            'class' => 'form-control input-sm',
-                            'value' => $config['fax']
-                        ]) ?>
-                    </div>
-                </div>
-            </div>
-
-            <div class="form-group form-group-sm">
-                <?= form_label(lang('Common.return_policy'), 'return_policy', ['class' => 'control-label col-xs-3 col-sm-2 text-danger required']) ?>
-                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
-                    <?= form_textarea([
-                        'name'  => 'return_policy',
-                        'id'    => 'return_policy',
-                        'class' => 'form-control input-sm required',
-                        'style'    => 'resize: vertical',
-                        'value' => $config['return_policy']
-                    ]) ?>
-                </div>
-            </div>
-
-            <?= form_submit([
-                'name'  => 'submit_info',
-                'id'    => 'submit_info',
-                'value' => lang('Common.submit'),
-                'class' => 'btn btn-primary btn-sm pull-right'
+            <?= form_input([
+                'name'  => 'company',
+                'id'    => 'company',
+                'class' => 'form-control required',
+                'value' => $config['company']
             ]) ?>
+        </div>
 
-        </fieldset>
-    </div>
+        <div class="cfg-field">
+            <div class="cfg-field-head">
+                <?= form_label(lang('Config.company_logo'), 'company_logo') ?>
+                <span><?= $optionalHint ?></span>
+            </div>
+            <div class="fileinput cfg-logo <?= $logo_exists ? 'fileinput-exists' : 'fileinput-new' ?>" data-provides="fileinput">
+                <div class="fileinput-new thumbnail cfg-logo-frame"><?= lang('Config.company_logo') ?></div>
+                <div class="fileinput-preview fileinput-exists thumbnail cfg-logo-frame">
+                    <img alt="<?= esc(lang('Config.company_logo'), 'attr') ?>" src="<?= esc($logo_src, 'attr') ?>">
+                </div>
+                <div class="cfg-logo-actions">
+                    <span class="btn btn-default btn-file">
+                        <span class="fileinput-new"><?= lang('Config.company_select_image') ?></span>
+                        <span class="fileinput-exists"><?= lang('Config.company_change_image') ?></span>
+                        <input type="file" name="company_logo" id="company_logo">
+                    </span>
+                    <a href="#" class="btn btn-default cfg-btn-danger fileinput-exists" data-dismiss="fileinput"><?= lang('Config.company_remove_image') ?></a>
+                </div>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset class="cfg-card">
+        <legend><?= lang('Config.settings_card_contact') ?></legend>
+
+        <div class="cfg-field">
+            <div class="cfg-field-head">
+                <?= form_label(lang('Config.address'), 'address', ['class' => 'required']) ?>
+                <span><?= $requiredHint ?></span>
+            </div>
+            <?= form_textarea([
+                'name'  => 'address',
+                'id'    => 'address',
+                'rows'  => 3,
+                'class' => 'form-control required',
+                'value' => $config['address']
+            ]) ?>
+        </div>
+
+        <div class="cfg-field-pair">
+            <div class="cfg-field">
+                <div class="cfg-field-head">
+                    <?= form_label(lang('Config.phone'), 'phone', ['class' => 'required']) ?>
+                    <span><?= $requiredHint ?></span>
+                </div>
+                <?= form_input([
+                    'type'  => 'tel',
+                    'name'  => 'phone',
+                    'id'    => 'phone',
+                    'class' => 'form-control required',
+                    'value' => $config['phone']
+                ]) ?>
+            </div>
+            <div class="cfg-field">
+                <div class="cfg-field-head">
+                    <?= form_label(lang('Config.fax'), 'fax') ?>
+                    <span><?= $optionalHint ?></span>
+                </div>
+                <?= form_input([
+                    'type'  => 'tel',
+                    'name'  => 'fax',
+                    'id'    => 'fax',
+                    'class' => 'form-control',
+                    'value' => $config['fax']
+                ]) ?>
+            </div>
+        </div>
+
+        <div class="cfg-field-pair">
+            <div class="cfg-field">
+                <div class="cfg-field-head">
+                    <?= form_label(lang('Common.email'), 'email') ?>
+                    <span><?= $optionalHint ?></span>
+                </div>
+                <?= form_input([
+                    'name'  => 'email',
+                    'id'    => 'email',
+                    'type'  => 'email',
+                    'class' => 'form-control',
+                    'value' => $config['email']
+                ]) ?>
+            </div>
+            <div class="cfg-field">
+                <div class="cfg-field-head">
+                    <?= form_label(lang('Config.website'), 'website') ?>
+                    <span><?= $optionalHint ?></span>
+                </div>
+                <?= form_input([
+                    'name'  => 'website',
+                    'id'    => 'website',
+                    'class' => 'form-control',
+                    'value' => $config['website']
+                ]) ?>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset class="cfg-card cfg-card-wide">
+        <legend><?= lang('Common.return_policy') ?> <small><?= lang('Config.settings_return_policy_hint') ?></small></legend>
+
+        <div class="cfg-field">
+            <div class="cfg-field-head">
+                <?= form_label(lang('Common.return_policy'), 'return_policy', ['class' => 'required']) ?>
+                <span><?= $requiredHint ?></span>
+            </div>
+            <?= form_textarea([
+                'name'  => 'return_policy',
+                'id'    => 'return_policy',
+                'rows'  => 3,
+                'class' => 'form-control required',
+                'value' => $config['return_policy']
+            ]) ?>
+        </div>
+    </fieldset>
+
+    <?= form_submit([
+        'name'  => 'submit_info',
+        'id'    => 'submit_info',
+        'value' => lang('Common.submit'),
+        'class' => 'btn btn-primary btn-sm pull-right'
+    ]) ?>
 <?= form_close() ?>
 
 <script type="text/javascript">
