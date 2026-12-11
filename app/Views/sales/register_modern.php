@@ -193,7 +193,7 @@ $posConfig = [
 
 <?php if (empty($registerFragment)): ?>
 <?= view('partial/header') ?>
-<link rel="stylesheet" href="<?= base_url('css/pos_modern.css') ?>">
+<link rel="stylesheet" href="<?= base_url('css/pos_modern.css?v=2') ?>">
 <?php endif; ?>
 
 <div id="sales-register" class="pm pm-<?= esc($posLayout, 'attr') ?>">
@@ -230,6 +230,6 @@ $posConfig = [
 </div>
 
 <?php if (empty($registerFragment)): ?>
-<script src="<?= base_url('js/pos_modern.js') ?>"></script>
+<script src="<?= base_url('js/pos_modern.js?v=2') ?>"></script>
 <?= view('partial/footer') ?>
 <?php endif; ?>

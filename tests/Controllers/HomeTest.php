@@ -568,7 +568,8 @@ class HomeTest extends CIUnitTestCase
 
         $body = $this->get('/home')->getBody();
 
-        $this->assertStringContainsString('href="' . base_url('css/app_shell.css') . '"', $body);
+        $this->assertStringContainsString('href="' . base_url('css/app_shell.css?v=2') . '"', $body);
+        $this->assertMatchesRegularExpression('/html\.app-shell \.wrapper > \.navbar \+ \.container \{\s*padding: 20px 39px 0;/', (string) file_get_contents(FCPATH . 'css/app_shell.css'));
         $this->assertMatchesRegularExpression('/<template id="app-shell-rail">\s*<nav class="app-rail" id="app-rail"/', $body);
         $this->assertSame(1, substr_count($body, 'id="app-rail"'));
         $this->assertStringContainsString('class="app-rail-link" title="' . lang('Module.sales') . '"', html_entity_decode($body));

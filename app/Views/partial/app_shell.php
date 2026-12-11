@@ -16,8 +16,8 @@ if (! isset($user_info, $allowed_modules)) {
 
 $activeModule = (string) Services::request()->getUri()->getSegment(1);
 ?>
-<link rel="stylesheet" href="<?= base_url('css/app_rail.css') ?>">
-<link rel="stylesheet" href="<?= base_url('css/app_shell.css') ?>">
+<link rel="stylesheet" href="<?= base_url('css/app_rail.css?v=2') ?>">
+<link rel="stylesheet" href="<?= base_url('css/app_shell.css?v=2') ?>">
 <template id="app-shell-rail"><?= view('partial/app_rail', ['activeModule' => $activeModule, 'allowed_modules' => $allowed_modules, 'user_info' => $user_info]) ?></template>
 <script>
     (function() {

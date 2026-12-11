@@ -41,6 +41,7 @@ How the modern register is put together, and the rules a change must follow so t
    - Call `focusSearch()` when an action completes.
    - Use `focusSearch(true)` only for keystroke-driven focus.
    - Never steal focus from a field the cashier is typing in.
+9. **Asset versions.** Browsers cache `pos_modern.css`, `pos_modern.js`, `app_shell.css` and `app_rail.css`. Raise the `?v=` number on a file's link (in `register_modern.php` or `partial/app_shell.php`) whenever you change that file, or tills keep the old copy after a release.
 
 ## Localisation
 

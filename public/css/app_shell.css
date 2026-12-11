@@ -40,6 +40,11 @@ html.app-shell .container {
     max-width: 100%;
 }
 
+/* Room under the top bar (the gap the hidden navigation row left) and beside the rail: .row's -15px margin leaves 24px. */
+html.app-shell .wrapper > .navbar + .container {
+    padding: 20px 39px 0;
+}
+
 html.app-shell-ready body {
     transition: padding-left .18s ease;
 }

@@ -115,7 +115,7 @@ Labels left in `pm-muted`, amounts right. All figures come formatted from the ba
 The frame of every signed-in page, including both register layouts, checkout and settings: the **ModuleRail** on the left, the app's top bar (clock, store name, employee and Logout) fixed at the top, and the OSPOS footer, which is never hidden. The app's module navigation row is hidden; the rail replaces it.
 
 - `app/Views/partial/app_shell.php`, styled by `public/css/app_shell.css`. It is rendered from `partial/header_js.php`, because `header.php` carries gulp inject blocks that a toolkit release cannot change. It holds the rail in a `<template>` and moves it into `<body>` as soon as the body exists.
-- Ordinary pages scroll as before. The body is padded by the rail width (`--app-rail-w`, 72px or 216px), and the top bar is `position: sticky` at z-index 1020, under the rail (1021) and above page content.
+- Ordinary pages scroll as before. The body is padded by the rail width (`--app-rail-w`, 72px or 216px), and the top bar is `position: sticky` at z-index 1020, under the rail (1021) and above page content. Page content starts `space-5` (20px) below the top bar, the gap the hidden navigation row used to leave, and `space-6` (24px) clear of the rail and the right edge.
 - Full-screen work areas (the register and settings) add `html.app-fill`. They are `position: fixed` between `--app-top` (top bar height), `--app-rail-w` and `--app-bottom` (footer height); the shell measures these and updates them when the top bar or footer resizes. The footer becomes a 1px-bordered white strip at the bottom, so the page itself still never scrolls.
 - Print hides the rail and removes the padding.
 
