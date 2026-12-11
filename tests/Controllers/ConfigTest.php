@@ -756,4 +756,127 @@ class ConfigTest extends CIUnitTestCase
         $result = json_decode($response->getJSON(), true);
         $this->assertTrue($result['success']);
     }
+
+    // ========== getIndex: settings home and sidebar ==========
+
+    private function renderSettings(array $settings = []): string
+    {
+        $appconfig = model(Appconfig::class);
+        $previous  = [];
+
+        foreach (array_keys($settings) as $key) {
+            $previous[$key] = $appconfig->get_value($key);
+        }
+
+        $appconfig->batch_save($settings);
+        config(OSPOS::class)->update_settings();
+        $server = $_SERVER;
+        $_SERVER += ['SERVER_SOFTWARE' => 'PHPUnit', 'SERVER_PORT' => '80', 'HTTP_USER_AGENT' => 'PHPUnit'];
+        $workingDirectory = getcwd();
+        chdir(FCPATH);
+        $createdThemeDirectories = [];
+        foreach (['resources', 'resources/bootswatch'] as $directory) {
+            if (!is_dir($directory)) {
+                mkdir($directory);
+                $createdThemeDirectories[] = $directory;
+            }
+        }
+
+        try {
+            $this->resetSession();
+            $response = $this->get('/config');
+            $response->assertStatus(200);
+
+            return $response->getBody();
+        } finally {
+            foreach (array_reverse($createdThemeDirectories) as $directory) {
+                rmdir($directory);
+            }
+            chdir($workingDirectory);
+            $_SERVER = $server;
+            $appconfig->batch_save($previous);
+            config(OSPOS::class)->update_settings();
+        }
+    }
+
+    public function testGetIndex_AcceptsSettingsShellWithEverySection(): void
+    {
+        $body = $this->renderSettings();
+
+        $sections = [
+            'store_profile' => 'info_tab', 'stock_locations' => 'stock_tab', 'tables' => 'table_tab', 'regional' => 'locale_tab',
+            'register'      => 'general_tab', 'tax' => 'tax_tab', 'rewards' => 'reward_tab', 'shortcuts' => 'shortcuts_tab',
+            'receipt'       => 'receipt_tab', 'invoices' => 'invoice_tab', 'barcodes' => 'barcode_tab',
+            'email'         => 'email_tabs', 'sms' => 'message_tabs', 'integrations' => 'integrations_tabs', 'system_info' => 'system_tabs', 'license' => 'license_tabs',
+        ];
+
+        $this->assertStringContainsString('id="cfg"', $body);
+
+        foreach ($sections as $key => $pane) {
+            $this->assertStringContainsString('data-cfg-key="' . $key . '" data-cfg-pane="' . $pane . '"', $body);
+            $this->assertStringContainsString('data-cfg-tile="' . $key . '"', $body);
+            $this->assertStringContainsString('id="' . $pane . '"', $body);
+            $this->assertStringContainsString(esc(lang('Config.settings_section_' . $key)), $body);
+        }
+        $this->assertStringNotContainsString('id="myTabs"', $body);
+        $this->assertStringContainsString('id="cfg-receipt-preview"', $body);
+    }
+
+    public function testGetIndex_RequiresAttentionForPlaceholderReturnPolicy(): void
+    {
+        $body = $this->renderSettings(['return_policy' => '---']);
+
+        $this->assertStringContainsString(esc(lang('Config.settings_attention_return_policy')), $body);
+        $this->assertStringContainsString('href="#section-store_profile"', $body);
+    }
+
+    public function testGetIndex_AcceptsCompleteStoreProfileWithoutAttention(): void
+    {
+        $body = $this->renderSettings([
+            'return_policy' => 'Exchanges within 7 days with the receipt.',
+            'email'         => 'shop@example.com',
+            'protocol'      => 'mail',
+        ]);
+
+        $this->assertStringNotContainsString('data-cfg-attention', $body);
+        $this->assertStringNotContainsString(esc(lang('Config.settings_attention_return_policy')), $body);
+        $this->assertStringNotContainsString(esc(lang('Config.settings_attention_store_email')), $body);
+    }
+
+    public function testGetIndex_RequiresAttentionForSmtpWithoutHost(): void
+    {
+        $body = $this->renderSettings(['protocol' => 'smtp', 'smtp_host' => '']);
+
+        $this->assertStringContainsString(esc(lang('Config.settings_attention_email_delivery')), $body);
+        $this->assertStringContainsString('href="#section-email"', $body);
+    }
+
+    public function testGetIndex_AcceptsSectionSummariesFromSettings(): void
+    {
+        $body = $this->renderSettings([
+            'receipt_template'    => 'receipt_short',
+            'receipt_font_size'   => '12',
+            'dinner_table_enable' => '0',
+        ]);
+
+        $this->assertStringContainsString('<small>' . lang('Config.receipt_short') . ' · ' . lang('Config.settings_font_size', [12]) . '</small>', html_entity_decode($body));
+        $this->assertMatchesRegularExpression('/data-cfg-tile="tables">(?:(?!data-cfg-tile).)*?<small>' . preg_quote(esc(lang('Config.settings_off')), '/') . '<\/small>/s', $body);
+    }
+
+    public function testGetIndex_AcceptsReceiptPreviewWithTaxAddedToTotal(): void
+    {
+        $body = $this->renderSettings(['default_tax_1_rate' => '10', 'tax_included' => '0']);
+
+        $this->assertStringContainsString(esc(to_currency('1319')), $body);
+        $this->assertStringContainsString(esc(to_currency('131.9')), $body);
+        $this->assertStringContainsString(esc(to_currency('1450.9')), $body);
+    }
+
+    public function testGetIndex_AcceptsReceiptPreviewWithTaxIncludedInTotal(): void
+    {
+        $body = $this->renderSettings(['default_tax_1_rate' => '10', 'tax_included' => '1']);
+
+        $this->assertStringContainsString(esc(to_currency((string) (1319 * 10 / 110))), $body);
+        $this->assertMatchesRegularExpression('/class="row-total grand"><span>[^<]*<\/span><span>' . preg_quote(esc(to_currency('1319')), '/') . '<\/span>/', $body);
+    }
 }

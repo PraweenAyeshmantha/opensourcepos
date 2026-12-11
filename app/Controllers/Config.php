@@ -294,7 +294,159 @@ class Config extends Secure_Controller
 
         $data['mailchimp']['lists'] = $this->_mailchimp();
 
+        $data['settingsGroups']    = $this->settingsGroups($data);
+        $data['settingsAttention'] = $this->settingsAttention();
+        $data['receiptPreview']    = $this->receiptPreview();
+
         return view('configs/manage', $data);
+    }
+
+    /**
+     * Sections of the settings home and sidebar. Each section maps onto one existing form pane, so saving
+     * keeps going through that form's own endpoint.
+     */
+    private function settingsGroups(array $data): array
+    {
+        $config          = $this->config;
+        $on              = lang('Config.settings_on');
+        $off             = lang('Config.settings_off');
+        $posUi           = in_array($config['pos_ui'] ?? '', POS_UI_OPTIONS, true) ? $config['pos_ui'] : POS_UI_TRADITIONAL;
+        $receiptTemplate = ($config['receipt_template'] ?? '') === 'receipt_short' ? 'receipt_short' : 'receipt_default';
+        $protocol        = (string) ($config['protocol'] ?? '');
+
+        $groups = [
+            'business' => [
+                'store_profile'   => ['info_tab', [$config['company'] ?? '', $config['phone'] ?? '']],
+                'stock_locations' => ['stock_tab', [
+                    lang('Config.settings_location_count', [count($data['stock_locations'])]),
+                    implode(', ', array_column($data['stock_locations'], 'location_name')),
+                ]],
+                'tables' => ['table_tab', empty($config['dinner_table_enable'])
+                    ? [$off]
+                    : [$on, lang('Config.settings_table_count', [count($data['dinner_tables'])])]],
+                'regional' => ['locale_tab', [
+                    $config['currency_code'] ?? '',
+                    ucfirst((string) ($config['language'] ?? '')),
+                    $config['timezone'] ?? '',
+                ]],
+            ],
+            'selling' => [
+                'register' => ['general_tab', [lang('Config.pos_ui_' . $posUi), ucfirst((string) ($config['theme'] ?? ''))]],
+                'tax'      => ['tax_tab', [
+                    to_tax_decimals($config['default_tax_1_rate'] ?? 0) . '%',
+                    lang(empty($config['tax_included']) ? 'Config.settings_tax_excluded' : 'Config.settings_tax_included'),
+                ]],
+                'rewards' => ['reward_tab', empty($config['customer_reward_enable'])
+                    ? [$off]
+                    : [$on, lang('Config.settings_package_count', [count($data['customer_rewards'])])]],
+                'shortcuts' => ['shortcuts_tab', [lang('Config.settings_shortcut_count', [count($data['keyboardShortcuts'])])]],
+            ],
+            'documents' => [
+                'receipt' => ['receipt_tab', [
+                    lang('Config.' . $receiptTemplate),
+                    lang('Config.settings_font_size', [(int) ($config['receipt_font_size'] ?? 0)]),
+                ]],
+                'invoices' => ['invoice_tab', [
+                    lang('Config.settings_invoices_state', [empty($config['invoice_enable']) ? $off : $on]),
+                    lang('Config.settings_work_orders_state', [empty($config['work_order_enable']) ? $off : $on]),
+                ]],
+                'barcodes' => ['barcode_tab', [
+                    $config['barcode_type'] ?? '',
+                    lang('Config.settings_per_row', [(int) ($config['barcode_num_in_row'] ?? 0)]),
+                ]],
+            ],
+            'system' => [
+                'email'        => ['email_tabs', [strtoupper($protocol), $protocol === 'smtp' ? ($config['smtp_host'] ?? '') : '']],
+                'sms'          => ['message_tabs', [lang(empty($config['msg_uid']) ? 'Config.settings_not_set_up' : 'Config.settings_set_up')]],
+                'integrations' => ['integrations_tabs', [
+                    lang('Config.mailchimp'),
+                    lang(empty($data['mailchimp']['api_key_set']) ? 'Config.settings_not_set_up' : 'Config.settings_set_up'),
+                ]],
+                'system_info' => ['system_tabs', [config('App')->application_version, 'PHP ' . PHP_VERSION]],
+                'license'     => ['license_tabs', [lang('Config.settings_license_summary')]],
+            ],
+        ];
+
+        $result = [];
+
+        foreach ($groups as $groupKey => $sections) {
+            $items = [];
+
+            foreach ($sections as $sectionKey => [$pane, $summaryParts]) {
+                $items[] = [
+                    'key'     => $sectionKey,
+                    'pane'    => $pane,
+                    'title'   => lang("Config.settings_section_{$sectionKey}"),
+                    'summary' => implode(' · ', array_filter(array_map('strval', $summaryParts), static fn (string $part): bool => trim($part) !== '')),
+                ];
+            }
+
+            $result[] = ['key' => $groupKey, 'title' => lang("Config.settings_group_{$groupKey}"), 'sections' => $items];
+        }
+
+        return $result;
+    }
+
+    private function settingsAttention(): array
+    {
+        $config    = $this->config;
+        $attention = [];
+
+        if (preg_match('/[\p{L}\p{N}]/u', (string) ($config['return_policy'] ?? '')) !== 1) {
+            $attention[] = ['section' => 'store_profile', 'message' => lang('Config.settings_attention_return_policy')];
+        }
+
+        if (trim((string) ($config['email'] ?? '')) === '') {
+            $attention[] = ['section' => 'store_profile', 'message' => lang('Config.settings_attention_store_email')];
+        }
+
+        $protocol = $config['protocol'] ?? '';
+        if (($protocol === 'smtp' && trim((string) ($config['smtp_host'] ?? '')) === '')
+            || ($protocol === 'sendmail' && trim((string) ($config['mailpath'] ?? '')) === '')) {
+            $attention[] = ['section' => 'email', 'message' => lang('Config.settings_attention_email_delivery')];
+        }
+
+        return $attention;
+    }
+
+    /**
+     * Sample sale for the receipt preview, totalled with the store's default tax rate and currency format.
+     */
+    private function receiptPreview(): array
+    {
+        $rate        = (float) ($this->config['default_tax_1_rate'] ?? 0);
+        $taxIncluded = ! empty($this->config['tax_included']);
+        $sample      = [
+            ['number' => 1, 'price' => 410.0, 'quantity' => 2, 'discount' => 41.0],
+            ['number' => 2, 'price' => 540.0, 'quantity' => 1, 'discount' => 0.0],
+        ];
+
+        $lines    = [];
+        $subtotal = 0.0;
+        $discount = 0.0;
+
+        foreach ($sample as $line) {
+            $lineTotal = $line['price'] * $line['quantity'] - $line['discount'];
+            $subtotal += $lineTotal;
+            $discount += $line['discount'];
+            $lines[] = [
+                'name'     => lang('Config.settings_preview_item', [$line['number']]),
+                'price'    => to_currency((string) $line['price']),
+                'quantity' => to_quantity_decimals((string) $line['quantity']),
+                'total'    => to_currency((string) $lineTotal),
+            ];
+        }
+
+        $tax = $taxIncluded ? $subtotal * $rate / (100 + $rate) : $subtotal * $rate / 100;
+
+        return [
+            'lines'    => $lines,
+            'subtotal' => to_currency((string) $subtotal),
+            'discount' => to_currency((string) $discount),
+            'taxLabel' => lang('Sales.tax') . ' ' . to_tax_decimals($rate) . '%',
+            'tax'      => to_currency((string) $tax),
+            'total'    => to_currency((string) ($taxIncluded ? $subtotal : $subtotal + $tax)),
+        ];
     }
 
     /**

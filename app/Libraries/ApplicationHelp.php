@@ -46,7 +46,7 @@ class ApplicationHelp
         'config' => [
             'permission' => 'config',
             'pattern'    => '/\b(settings?|configuration|configure|setup|preferences?|company|receipt|taxes|tax)\b/i',
-            'files'      => ['app/Views/configs/manage.php', 'app/Views/configs/general_config.php', 'app/Views/configs/receipt_config.php', 'app/Views/configs/tax_config.php', 'app/Views/configs/stock_config.php', 'app/Language/en/Config.php'],
+            'files'      => ['app/Views/configs/manage.php', 'app/Views/configs/system_config.php', 'app/Views/configs/general_config.php', 'app/Views/configs/receipt_config.php', 'app/Views/configs/tax_config.php', 'app/Views/configs/stock_config.php', 'app/Language/en/Config.php'],
         ],
         'employees' => [
             'permission' => 'employees',
