@@ -297,31 +297,48 @@ use App\Models\Employee;
     border-radius: 10px;
 }
 
-/* Discount toggles: selected side is navy, like every other selected state. */
+/* Discount toggles: a unit chip joined to its field, the same height, navy when on.
+   bootstrap-toggle writes its size inline when it starts, so the size needs !important. */
+#sales-register input.form-control.input-sm {
+    height: 36px;
+}
+
+#sales-register .toggle.btn {
+    width: 44px !important;
+    height: 36px !important;
+    padding: 0;
+    border: 1px solid var(--pm-navy);
+    background: var(--pm-navy);
+}
+
+#sales-register .toggle.btn.off {
+    border-color: var(--pm-line);
+    background: var(--pm-surface-sunken);
+}
+
 #sales-register .toggle .toggle-group > .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
     border-radius: 0;
+    font-size: 13px;
+    line-height: 1;
 }
 
 #sales-register .toggle .toggle-on {
     color: var(--pm-on-navy);
     background: var(--pm-navy);
-    border-color: var(--pm-navy);
 }
 
 #sales-register .toggle .toggle-off {
     color: var(--pm-ink);
     background: var(--pm-surface-sunken);
-    border-color: var(--pm-line);
 }
 
 #sales-register .toggle .toggle-handle {
-    background: var(--pm-surface);
-    border: 1px solid var(--pm-line);
-    border-radius: 6px;
-}
-
-#sales-register .toggle.btn {
-    border-color: var(--pm-line);
+    display: none;
 }
 
 #sales-register .dropdown-menu {
