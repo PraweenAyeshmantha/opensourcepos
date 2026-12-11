@@ -16,6 +16,21 @@ $tints        = [
 ];
 $tileIndex = 0;
 $configUrl = site_url('config');
+$tileArt   = [];
+foreach ($settingsGroups as $group) {
+    foreach ($group['sections'] as $section) {
+        $words      = preg_split('/[^\p{L}\p{N}]+/u', mb_strtoupper($section['title']), -1, PREG_SPLIT_NO_EMPTY) ?: ['?'];
+        $first      = mb_substr($words[0], 0, 1);
+        $candidates = isset($words[1]) ? [$first . mb_substr($words[1], 0, 1)] : [];
+        $rest       = mb_str_split(mb_substr(implode('', $words), 1));
+        $consonants = array_filter($rest, static fn (string $letter): bool => !in_array($letter, ['A', 'E', 'I', 'O', 'U', 'Y'], true));
+        foreach (array_merge($consonants, $rest) as $letter) {
+            $candidates[] = $first . $letter;
+        }
+        $candidates[] = mb_substr($words[0], 0, 2);
+        $tileArt[$section['key']] = current(array_diff($candidates, $tileArt)) ?: $candidates[0];
+    }
+}
 ?>
 <div id="cfg-system-panes">
     <div class="tab-pane" id="system_tabs"><?= view('configs/system_info') ?></div>
@@ -28,7 +43,8 @@ $configUrl = site_url('config');
 <div class="cfg" id="cfg" data-view="home" hidden>
 <style>
     .cfg { --navy: #2c3e50; --navy-hover: #1a2633; --ink: #1E2B38; --muted: #5B6B7B; --line: #D5DCE3; --line-card: #DCE2E8; --line-soft: #E1E6EB; --line-faint: #EEF1F4; --page: #EEF1F4; --sunken: #F3F6F9; --danger: #B42318; --gold-tint: #FDF3DC; --gold-ink: #6B4E06; --blue-tint: #E7EEF5; --focus: 0 0 0 3px rgba(44, 62, 80, .12);
-        margin: 16px 0 24px; padding: 24px; background: var(--page); border-radius: 16px; color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.4; }
+        margin: 0; padding: 24px 0 32px; color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.4; }
+    body:has(.cfg:not([hidden])) { background: #EEF1F4; }
     .cfg[hidden], .cfg [hidden] { display: none !important; }
     .cfg a { color: var(--navy); }
     .cfg a:hover, .cfg a:focus { color: var(--navy-hover); }
@@ -36,9 +52,11 @@ $configUrl = site_url('config');
     .cfg-eyebrow { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
     .cfg-search { position: relative; }
     .cfg-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
-    .cfg-search input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 16px 0 44px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-size: 15px; color: var(--ink); }
+    .cfg-search input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 44px 0 42px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-size: 14px; color: var(--ink); }
     .cfg-search input:focus { outline: none; border-color: var(--navy); box-shadow: var(--focus); }
-    .cfg-side .cfg-search input { height: 40px; font-size: 14px; padding-left: 38px; }
+    .cfg-search kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); min-width: 22px; padding: 1px 6px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 6px; background: var(--sunken); box-shadow: none; color: var(--muted); font: 600 12px/18px inherit; text-align: center; pointer-events: none; }
+    .cfg-search input:focus ~ kbd { display: none; }
+    .cfg-side .cfg-search input { height: 38px; font-size: 13px; padding: 0 12px 0 36px; border-radius: 10px; }
     .cfg-side .cfg-search svg { left: 12px; }
     .cfg-results { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid var(--line-card); border-radius: 10px; padding: 4px; max-height: 320px; overflow: auto; }
     .cfg-results a, .cfg-results p { display: block; margin: 0; padding: 8px 10px; border-radius: 6px; text-decoration: none; color: var(--ink); }
@@ -46,31 +64,38 @@ $configUrl = site_url('config');
     .cfg-results small { display: block; font-size: 12px; opacity: .8; }
     .cfg-results p { color: var(--muted); }
     .cfg-home-head { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
-    .cfg-home-head h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .cfg-home-head h1 { margin: 0 0 2px; font-size: 18px; font-weight: 700; }
     .cfg-home-head p { margin: 0; font-size: 13px; color: var(--muted); }
-    .cfg-home-head .cfg-search { flex: 1 1 360px; max-width: 640px; margin-left: auto; }
-    .cfg-attention { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
-    .cfg-attention li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; border-radius: 14px; background: var(--gold-tint); color: var(--gold-ink); font-size: 13px; }
-    .cfg-attention a { margin-left: auto; font-weight: 600; color: var(--gold-ink); white-space: nowrap; }
-    .cfg-group { margin-bottom: 20px; }
-    .cfg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-    .cfg-tile { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 14px; box-sizing: border-box; background: #fff; border: 1px solid var(--line-soft); border-radius: 14px; text-decoration: none; color: var(--ink); min-width: 0; }
+    .cfg-home-head .cfg-search { flex: 1 1 360px; max-width: 540px; margin-left: auto; }
+    .cfg-attention { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
+    .cfg-attention li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 16px; box-sizing: border-box; border-radius: 12px; background: var(--gold-tint); color: var(--gold-ink); font-size: 13px; }
+    .cfg-attention svg { flex: none; }
+    .cfg-attention a { margin-left: auto; padding-left: 8px; font-weight: 600; color: var(--gold-ink); text-decoration: underline; white-space: nowrap; }
+    .cfg-group { margin-bottom: 24px; }
+    .cfg-group > .cfg-eyebrow { margin-bottom: 10px; font-size: 11px; letter-spacing: .06em; }
+    .cfg-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .cfg-tile { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; box-sizing: border-box; background: #fff; border: 1px solid var(--line-soft); border-radius: 12px; text-decoration: none; color: var(--ink); min-width: 0; transition: border-color .12s; }
     .cfg-tile:hover, .cfg-tile:focus { border-color: var(--navy); outline: none; text-decoration: none; color: var(--ink); }
-    .cfg-tile-art { width: 40px; height: 40px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-    .cfg-tile b { display: block; font-weight: 600; }
-    .cfg-tile small { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cfg-section { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
-    .cfg-side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid var(--line-card); border-radius: 14px; padding: 16px 12px; }
-    .cfg-back { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-decoration: none; padding: 0 4px; }
+    .cfg-tile:focus-visible { box-shadow: var(--focus); }
+    .cfg-tile-art { width: 34px; height: 34px; flex: none; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+    .cfg-tile-text { min-width: 0; }
+    .cfg-tile b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+    .cfg-tile small { display: block; margin-top: 1px; font-size: 12px; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cfg-section { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .cfg-side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; background: #fff; border: 1px solid var(--line-card); border-radius: 14px; padding: 16px 12px; }
+    .cfg-side-head { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
+    .cfg-side-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    .cfg-back { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; text-decoration: none; color: var(--muted) !important; }
+    .cfg-back:hover, .cfg-back:focus { color: var(--navy) !important; }
     .cfg-nav { display: flex; flex-direction: column; gap: 2px; }
-    .cfg-nav .cfg-eyebrow { margin: 8px 0 2px; padding: 0 10px; }
-    .cfg-nav a { display: flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+    .cfg-nav .cfg-eyebrow { margin: 10px 0 2px; padding: 0 10px; font-size: 11px; letter-spacing: .06em; }
+    .cfg-nav a { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: var(--ink); text-decoration: none; }
     .cfg-nav a:hover, .cfg-nav a:focus { background: var(--sunken); color: var(--ink); outline: none; }
     .cfg-nav a[aria-current="page"] { background: var(--navy); color: #fff; font-weight: 600; }
     .cfg-main { min-width: 0; }
     .cfg .tab-content > .tab-pane { display: none; }
     .cfg .tab-content > .tab-pane.active { display: block; }
-    .cfg .tab-content > #receipt_tab.active { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+    .cfg .tab-content > #receipt_tab.active { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
     .cfg-pane-head { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
     .cfg-pane-head h2 { margin: 2px 0 0; font-size: 18px; font-weight: 700; }
     .cfg-crumb, .cfg-legend { font-size: 13px; color: var(--muted); }
@@ -79,11 +104,38 @@ $configUrl = site_url('config');
     .cfg .tab-pane fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
     .cfg .tab-pane legend { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line-faint); padding-bottom: 8px; margin: 8px 0 16px; }
     .cfg #required_fields_message, .cfg [id^="submit_"] { display: none; }
-    .cfg .form-horizontal .control-label { text-align: left; color: var(--ink); font-weight: 600; font-size: 13px; }
+    .cfg .form-horizontal .control-label { text-align: left; color: var(--ink); font-weight: 600; font-size: 13px; line-height: 18px; padding-top: 10px; }
+    .cfg .form-horizontal .form-group { margin-bottom: 14px; }
+    @media (min-width: 768px) {
+        /* A fixed label column keeps long labels on one line; the Bootstrap columns after it keep their widths and shrink to fit. */
+        .cfg .form-horizontal .form-group { display: flex; align-items: flex-start; }
+        .cfg .form-horizontal .form-group::before, .cfg .form-horizontal .form-group::after { display: none; }
+        .cfg .form-horizontal .form-group > .control-label { flex: 0 0 210px; width: 210px; }
+        .cfg .form-horizontal .form-group > [class*="col-"]:not(.control-label) { flex: 0 1 auto; min-width: 0; }
+    }
+    .cfg .form-horizontal .form-group-sm .form-control-static { min-height: 38px; padding-top: 10px; font-size: 13px; }
+    /* ospos.css zeroes every margin, so checkboxes sit at the top of their row. Centre them on the 38px field line. */
+    .cfg .tab-pane input[type="checkbox"], .cfg .tab-pane input[type="radio"] { width: 18px; height: 18px; margin: 0; vertical-align: middle; cursor: pointer; }
+    .cfg .form-horizontal [class*="col-"] > input[type="checkbox"], .cfg .form-horizontal [class*="col-"] > input[type="radio"] { margin-top: 10px; }
+    .cfg .form-horizontal [class*="col-"] > input[type="checkbox"] + label, .cfg .form-horizontal [class*="col-"] > input[type="radio"] + label { margin: 10px 12px 0 6px; vertical-align: top; font-weight: 400; line-height: 18px; }
+    .cfg .form-horizontal [class*="col-"] label.control-label:has(> .glyphicon:only-child) { padding: 0; margin: 10px 0 0 4px; line-height: 18px; vertical-align: top; color: var(--muted); }
+    .cfg .tab-pane .checkbox, .cfg .tab-pane .radio { margin: 0; padding-top: 10px; min-height: 38px; box-sizing: border-box; }
+    .cfg .tab-pane .checkbox label, .cfg .tab-pane .radio label, .cfg .tab-pane .checkbox-inline, .cfg .tab-pane .radio-inline { display: inline-flex; align-items: center; gap: 8px; min-height: 18px; padding-left: 0; font-weight: 400; line-height: 18px; }
+    .cfg .tab-pane .checkbox input[type="checkbox"], .cfg .tab-pane .radio input[type="radio"], .cfg .tab-pane .checkbox-inline input, .cfg .tab-pane .radio-inline input { position: static; margin: 0; }
+    .cfg .tab-pane .checkbox-inline, .cfg .tab-pane .radio-inline { padding-top: 10px; margin: 0 16px 0 0; }
+    .cfg .tab-pane td > input[type="checkbox"], .cfg .tab-pane th > input[type="checkbox"] { margin: 0; }
+    /* Bootstrap Toggle unit switches (discount in currency or percent) become a segmented field suffix. */
+    .cfg .input-group-btn .toggle.btn { height: 38px !important; width: 64px !important; min-width: 64px; border: 1px solid var(--line); border-left: 0; border-radius: 0 10px 10px 0; overflow: hidden; box-shadow: none; }
+    .cfg .toggle .toggle-group .btn { display: flex; align-items: center; justify-content: center; padding: 0 10px; border: 0; border-radius: 0; box-shadow: none; font-size: 13px; line-height: 1; }
+    .cfg .tab-pane .toggle .toggle-on { background: var(--navy); color: #fff; }
+    .cfg .tab-pane .toggle .toggle-off { background: var(--sunken); color: var(--ink); }
+    .cfg .toggle .toggle-handle { display: none; }
+    .cfg .toggle:focus-within { box-shadow: var(--focus); }
     .cfg label.text-danger.required, .cfg .control-label.text-danger { color: var(--ink); }
     .cfg label.required::after { content: " *"; color: var(--danger); }
     .cfg .form-control { min-height: 38px; border: 1px solid var(--line); border-radius: 10px; box-shadow: none; color: var(--ink); background-color: #fff; }
     .cfg .form-control:focus { border-color: var(--navy); box-shadow: var(--focus); }
+    .cfg .tab-pane textarea.form-control { height: 88px; resize: vertical; }
     .cfg .input-group .form-control:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
     .cfg .input-group .form-control:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
     .cfg .input-group-addon { min-height: 38px; background: var(--sunken); border-color: var(--line); color: var(--muted); border-radius: 10px; }
@@ -95,13 +147,20 @@ $configUrl = site_url('config');
     .cfg .tab-pane .btn-default { background: #fff; border-color: var(--line); color: var(--ink); }
     .cfg .error_message_box { color: var(--danger); }
     .cfg .cfg-flash { background: var(--blue-tint); border-radius: 10px; transition: background .6s; }
-    .cfg-savebar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 96px 10px 20px; box-sizing: border-box; background: #fff; border: 1px solid var(--line-card); border-radius: 14px; }
-    .cfg-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-    .cfg-status::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--line); }
-    .cfg-status.is-dirty { color: var(--ink); font-weight: 600; }
+    .cfg-savebar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 20px; box-sizing: border-box; background: #fff; border: 1px solid var(--line-card); border-radius: 14px; }
+    .cfg-status { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); }
+    .cfg-status::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--line); }
+    .cfg-status.is-dirty { color: var(--ink); }
     .cfg-status.is-dirty::before { background: var(--navy); }
-    .cfg-save { height: 44px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 600; }
+    .cfg-status b { font-weight: 600; }
+    .cfg-status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+    .cfg-actions { display: flex; flex: none; gap: 8px; }
+    .cfg-save, .cfg-discard { height: 44px; padding: 0 22px; border-radius: 10px; font: inherit; font-weight: 600; }
+    .cfg-save { border: 0; background: var(--navy); color: #fff; }
     .cfg-save:hover, .cfg-save:focus { background: var(--navy-hover); outline: none; box-shadow: var(--focus); }
+    .cfg-discard { border: 1px solid var(--line); background: #fff; color: var(--ink); }
+    .cfg-discard:hover, .cfg-discard:focus { border-color: var(--navy); outline: none; box-shadow: var(--focus); }
+    .cfg-discard:disabled { opacity: .5; cursor: default; box-shadow: none; border-color: var(--line); }
     .cfg-preview { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--sunken); border: 1px solid var(--line-card); border-radius: 16px; }
     .cfg-preview p { margin: 0; font-size: 12px; color: var(--muted); }
     .cfg-receipt { background: #fff; border: 1px solid var(--line-soft); border-radius: 4px; padding: 16px; font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace; line-height: 1.45; overflow-wrap: anywhere; }
@@ -109,16 +168,26 @@ $configUrl = site_url('config');
     .cfg-receipt table { width: 100%; border-collapse: collapse; margin: 6px 0; }
     .cfg-receipt th, .cfg-receipt td { padding: 1px 0; vertical-align: top; text-align: left; font-weight: 400; }
     .cfg-receipt th { border-bottom: 1px dashed #A9B4BF; }
-    .cfg-receipt .r { text-align: right; }
+    .cfg-receipt .r { text-align: right; white-space: nowrap; padding-left: 6px; }
     .cfg-receipt .m { color: var(--muted); }
     .cfg-receipt .rule { border-top: 1px dashed #A9B4BF; margin: 6px 0; }
     .cfg-receipt .row-total { display: flex; justify-content: space-between; gap: 8px; }
     .cfg-receipt .grand { font-weight: 700; }
+    @media (max-width: 1499px) {
+        /* Leave room for the floating help button that sits over the bottom-right corner on narrower screens. */
+        .cfg-savebar { padding-right: 96px; }
+    }
+    @media (max-width: 1199px) {
+        .cfg-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
     @media (max-width: 991px) {
+        .cfg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .cfg-section { grid-template-columns: minmax(0, 1fr); }
-        .cfg-side { position: static; }
+        .cfg-side { position: static; max-height: none; }
         .cfg .tab-content > #receipt_tab.active { grid-template-columns: minmax(0, 1fr); }
-        .cfg-savebar { padding-right: 20px; }
+    }
+    @media (max-width: 599px) {
+        .cfg-tiles { grid-template-columns: minmax(0, 1fr); }
     }
 </style>
     <div class="cfg-home" data-cfg-home>
@@ -130,13 +199,14 @@ $configUrl = site_url('config');
             <div class="cfg-search" data-cfg-search>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6B7B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
                 <label for="cfg-search-home" class="sr-only"><?= lang('Config.settings_search_label') ?></label>
-                <input type="search" id="cfg-search-home" autocomplete="off" placeholder="<?= esc(lang('Config.settings_search_placeholder'), 'attr') ?>" aria-controls="cfg-results-home">
+                <input type="search" id="cfg-search-home" autocomplete="off" placeholder="<?= esc(lang('Config.settings_search_placeholder'), 'attr') ?>" aria-controls="cfg-results-home" aria-keyshortcuts="/">
+                <kbd aria-hidden="true">/</kbd>
                 <div class="cfg-results" id="cfg-results-home" hidden></div>
             </div>
         </div>
 
         <?php if ($settingsAttention !== []): ?>
-            <h2 class="cfg-eyebrow"><?= lang('Config.settings_attention_title') ?></h2>
+            <h2 class="sr-only"><?= lang('Config.settings_attention_title') ?></h2>
             <ul class="cfg-attention" data-cfg-attention>
                 <?php foreach ($settingsAttention as $item): ?>
                     <li>
@@ -155,8 +225,8 @@ $configUrl = site_url('config');
                     <?php foreach ($group['sections'] as $section): ?>
                         <?php [$tint, $tintInk] = $tints[$tileIndex++ % count($tints)]; ?>
                         <a class="cfg-tile" href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($section['key'], 'attr') ?>" data-cfg-tile="<?= esc($section['key'], 'attr') ?>">
-                            <span class="cfg-tile-art" style="background: <?= $tint ?>; color: <?= $tintInk ?>;" aria-hidden="true"><?= esc(mb_strtoupper(mb_substr($section['title'], 0, 2))) ?></span>
-                            <span style="min-width: 0;">
+                            <span class="cfg-tile-art" style="background: <?= $tint ?>; color: <?= $tintInk ?>;" aria-hidden="true"><?= esc($tileArt[$section['key']]) ?></span>
+                            <span class="cfg-tile-text">
                                 <b><?= esc($section['title']) ?></b>
                                 <small><?= esc($section['summary']) ?></small>
                             </span>
@@ -169,10 +239,13 @@ $configUrl = site_url('config');
 
     <div class="cfg-section" data-cfg-section hidden>
         <aside class="cfg-side">
-            <a class="cfg-back" href="<?= esc($configUrl, 'attr') ?>">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
-                <?= lang('Config.settings_back_home') ?>
-            </a>
+            <div class="cfg-side-head">
+                <a class="cfg-back" href="<?= esc($configUrl, 'attr') ?>">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+                    <?= lang('Config.settings_back_home') ?>
+                </a>
+                <h2><?= lang('Config.settings_title') ?></h2>
+            </div>
             <div class="cfg-search" data-cfg-search>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6B7B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
                 <label for="cfg-search-side" class="sr-only"><?= lang('Config.settings_search_label') ?></label>
@@ -193,7 +266,10 @@ $configUrl = site_url('config');
             <div data-cfg-panes></div>
             <div class="cfg-savebar" data-cfg-savebar>
                 <span class="cfg-status" data-cfg-status role="status"><?= lang('Config.settings_no_changes') ?></span>
-                <button type="button" class="cfg-save" data-cfg-save><?= lang('Config.settings_save') ?></button>
+                <span class="cfg-actions">
+                    <button type="button" class="cfg-discard" data-cfg-discard disabled><?= lang('Config.settings_discard') ?></button>
+                    <button type="button" class="cfg-save" data-cfg-save><?= lang('Config.settings_save') ?></button>
+                </span>
             </div>
         </div>
     </div>
@@ -261,7 +337,8 @@ $configUrl = site_url('config');
         const sections = new Map(links.map((link) => [link.dataset.cfgKey, { pane: link.dataset.cfgPane, title: link.textContent.trim(), link: link }]));
         const status = shell.querySelector('[data-cfg-status]');
         const saveBar = shell.querySelector('[data-cfg-savebar]');
-        const dirty = new Set();
+        const discardButton = shell.querySelector('[data-cfg-discard]');
+        const dirty = new Map();
         let current = null;
 
         document.querySelectorAll('ul.nav-tabs[data-tabs]').forEach((tabs) => tabs.remove());
@@ -296,8 +373,22 @@ $configUrl = site_url('config');
 
         function updateStatus() {
             const isDirty = current !== null && dirty.has(current);
-            status.textContent = isDirty ? <?= json_encode(lang('Config.settings_unsaved')) ?> : <?= json_encode(lang('Config.settings_no_changes')) ?>;
+            status.replaceChildren();
+            if (isDirty) {
+                const title = document.createElement('b');
+                title.textContent = <?= json_encode(lang('Config.settings_unsaved')) ?>;
+                status.appendChild(title);
+                const fields = Array.from(dirty.get(current)).filter((name) => name !== '');
+                if (fields.length > 0) {
+                    const list = document.createElement('span');
+                    list.textContent = '\u00B7 ' + fields.join(', ');
+                    status.appendChild(list);
+                }
+            } else {
+                status.textContent = <?= json_encode(lang('Config.settings_no_changes')) ?>;
+            }
             status.classList.toggle('is-dirty', isDirty);
+            discardButton.disabled = !isDirty;
         }
 
         function show(key, field) {
@@ -414,6 +505,22 @@ $configUrl = site_url('config');
             input.addEventListener('focus', render);
         });
 
+        discardButton.addEventListener('click', () => {
+            if (current !== null) {
+                dirty.delete(current);
+                window.location.reload();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            const typing = event.target.closest('input, textarea, select, [contenteditable="true"]');
+            if (event.key !== '/' || typing !== null || event.ctrlKey || event.metaKey || event.altKey) {
+                return;
+            }
+            event.preventDefault();
+            document.getElementById(current === null ? 'cfg-search-home' : 'cfg-search-side').focus();
+        });
+
         shell.querySelector('[data-cfg-save]').addEventListener('click', () => {
             const submit = current !== null ? submitOf(current) : null;
             if (submit) {
@@ -496,9 +603,15 @@ $configUrl = site_url('config');
             if (pane === null || form === null) {
                 return;
             }
+            const labelFor = event.target.id ? form.querySelector('label[for="' + CSS.escape(event.target.id) + '"]') : null;
+            const label = labelFor || event.target.closest('.form-group')?.querySelector('.control-label') || null;
+            const name = label ? label.textContent.replace(/\s+/g, ' ').replace(/\s*\*$/, '').trim() : '';
             sections.forEach((section, key) => {
                 if (section.pane === pane.id) {
-                    dirty.add(key);
+                    if (!dirty.has(key)) {
+                        dirty.set(key, new Set());
+                    }
+                    dirty.get(key).add(name);
                 }
             });
             updateStatus();

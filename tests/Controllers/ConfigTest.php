@@ -847,6 +847,28 @@ class ConfigTest extends CIUnitTestCase
         $this->assertDoesNotMatchRegularExpression('/href="#/', substr($shell, 0, strpos($shell, '<script')));
     }
 
+    public function testGetIndex_AcceptsDistinctTileInitialsForEverySection(): void
+    {
+        $body = $this->renderSettings();
+
+        preg_match_all('/data-cfg-tile="([a-z_]+)">\s*<span class="cfg-tile-art"[^>]*>([^<]+)<\/span>/', $body, $matches);
+        $initials = array_combine($matches[1], $matches[2]);
+
+        $this->assertCount(16, $initials);
+        $this->assertSame(array_values(array_unique($initials)), array_values($initials));
+        $this->assertSame('SP', $initials['store_profile']);
+        $this->assertSame('SL', $initials['stock_locations']);
+        $this->assertSame('TB', $initials['tables']);
+        $this->assertSame('TX', $initials['tax']);
+    }
+
+    public function testGetIndex_AcceptsSaveBarWithDiscardAndSave(): void
+    {
+        $body = $this->renderSettings();
+
+        $this->assertMatchesRegularExpression('/data-cfg-savebar>.*data-cfg-discard disabled>' . preg_quote(lang('Config.settings_discard'), '/') . '<\/button>\s*<button type="button" class="cfg-save" data-cfg-save>/s', $body);
+    }
+
     public function testGetIndex_AcceptsEmptyDefaultTaxRateWithoutBarePercent(): void
     {
         $body = html_entity_decode($this->renderSettings(['default_tax_1_rate' => '', 'tax_included' => '0']));

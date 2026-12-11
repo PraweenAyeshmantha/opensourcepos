@@ -334,6 +334,7 @@ return [
     'settings_attention_store_email'            => 'The store email is empty.',
     'settings_attention_title'                  => 'Needs attention',
     'settings_back_home'                        => 'Settings home',
+    'settings_discard'                          => 'Discard',
     'settings_fix'                              => 'Fix',
     'settings_font_size'                        => '{0} px',
     'settings_group_business'                   => 'Business',

@@ -334,6 +334,7 @@ return [
     'settings_attention_store_email'            => '',
     'settings_attention_title'                  => '',
     'settings_back_home'                        => '',
+    'settings_discard'                          => '',
     'settings_fix'                              => '',
     'settings_font_size'                        => '',
     'settings_group_business'                   => '',
