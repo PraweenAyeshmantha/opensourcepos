@@ -804,20 +804,26 @@ class ConfigTest extends CIUnitTestCase
         $body = $this->renderSettings();
 
         $sections = [
-            'store_profile' => 'info_tab', 'stock_locations' => 'stock_tab', 'tables' => 'table_tab', 'regional' => 'locale_tab',
-            'register'      => 'general_tab', 'tax' => 'tax_tab', 'rewards' => 'reward_tab', 'shortcuts' => 'shortcuts_tab',
+            'store_profile' => 'info_tab', 'stock_locations' => 'stock_tab', 'tables' => 'table_tab',
+            'register'      => 'general_tab', 'tax' => 'tax_tab', 'payments' => 'locale_tab', 'rewards' => 'reward_tab',
             'receipt'       => 'receipt_tab', 'invoices' => 'invoice_tab', 'barcodes' => 'barcode_tab',
-            'email'         => 'email_tabs', 'sms' => 'message_tabs', 'integrations' => 'integrations_tabs', 'system_info' => 'system_tabs', 'license' => 'license_tabs',
+            'appearance'    => 'general_tab', 'regional' => 'locale_tab', 'shortcuts' => 'shortcuts_tab',
+            'email'         => 'email_tabs message_tabs', 'integrations' => 'integrations_tabs', 'system_info' => 'system_tabs license_tabs',
         ];
 
         $this->assertStringContainsString('id="cfg"', $body);
+        preg_match_all('/data-cfg-tile="([a-z_]+)"/', $body, $tiles);
+        $this->assertSame(array_keys($sections), $tiles[1]);
 
-        foreach ($sections as $key => $pane) {
-            $this->assertStringContainsString('data-cfg-key="' . $key . '" data-cfg-pane="' . $pane . '"', $body);
-            $this->assertStringContainsString('data-cfg-tile="' . $key . '"', $body);
-            $this->assertStringContainsString('id="' . $pane . '"', $body);
+        foreach ($sections as $key => $panes) {
+            $this->assertStringContainsString('data-cfg-key="' . $key . '" data-cfg-pane="' . $panes . '"', $body);
+            foreach (explode(' ', $panes) as $pane) {
+                $this->assertStringContainsString('id="' . $pane . '"', $body);
+            }
             $this->assertStringContainsString(esc(lang('Config.settings_section_' . $key)), $body);
         }
+        $this->assertStringContainsString('data-cfg-key="appearance" data-cfg-pane="general_tab" data-cfg-anchor="theme"', $body);
+        $this->assertStringContainsString('data-cfg-key="regional" data-cfg-pane="locale_tab" data-cfg-anchor="language"', $body);
         $this->assertStringNotContainsString('id="myTabs"', $body);
         $this->assertStringContainsString('id="cfg-receipt-preview"', $body);
     }
@@ -856,24 +862,31 @@ class ConfigTest extends CIUnitTestCase
 
         $this->assertCount(16, $initials);
         $this->assertSame(array_values(array_unique($initials)), array_values($initials));
-        $this->assertSame('SP', $initials['store_profile']);
-        $this->assertSame('SL', $initials['stock_locations']);
-        $this->assertSame('TB', $initials['tables']);
-        $this->assertSame('TX', $initials['tax']);
+        $this->assertSame([
+            'store_profile' => 'SP', 'stock_locations' => 'SL', 'tables' => 'TB',
+            'register'      => 'RG', 'tax' => 'TX', 'payments' => 'PC', 'rewards' => 'RW',
+            'receipt'       => 'RC', 'invoices' => 'IQ', 'barcodes' => 'BL',
+            'appearance'    => 'AP', 'regional' => 'RE', 'shortcuts' => 'KS', 'email' => 'ES', 'integrations' => 'IN', 'system_info' => 'SI',
+        ], $initials);
     }
 
-    public function testGetIndex_AcceptsModuleRailInPlaceOfTheTopNavigation(): void
+    public function testGetIndex_AcceptsApplicationShellWithTopBarRailAndFooter(): void
     {
-        $body  = html_entity_decode($this->renderSettings());
-        $shell = substr($body, strpos($body, '<div class="cfg" id="cfg"'));
+        $body     = html_entity_decode($this->renderSettings());
+        $template = substr($body, strpos($body, '<template id="app-shell-rail">'));
+        $template = substr($template, 0, strpos($template, '</template>'));
 
-        $this->assertStringContainsString('<nav class="app-rail" id="app-rail"', $shell);
-        $this->assertStringContainsString('href="' . base_url('css/app_rail.css') . '"', $shell);
-        $this->assertMatchesRegularExpression('/<a href="' . preg_quote(base_url('config'), '/') . '" class="app-rail-link is-active"[^>]*aria-current="page">/', $shell);
-        $this->assertStringContainsString('class="app-rail-text">' . lang('Module.config') . '</span>', $shell);
-        $this->assertStringContainsString('data-rail-toggle aria-controls="app-rail" aria-expanded="false"', $shell);
-        $this->assertStringContainsString("documentElement.classList.add('cfg-page')", $shell);
-        $this->assertStringContainsString('html.cfg-page .topbar { position: fixed; top: 0;', $shell);
+        $this->assertStringContainsString('<nav class="app-rail" id="app-rail"', $template);
+        $this->assertStringContainsString('href="' . base_url('css/app_rail.css') . '"', $body);
+        $this->assertStringContainsString('href="' . base_url('css/app_shell.css') . '"', $body);
+        $this->assertMatchesRegularExpression('/<a href="' . preg_quote(base_url('config'), '/') . '" class="app-rail-link is-active"[^>]*aria-current="page">/', $template);
+        $this->assertStringContainsString('class="app-rail-text">' . lang('Module.config') . '</span>', $template);
+        $this->assertStringContainsString('data-rail-toggle aria-controls="app-rail" aria-expanded="false"', $template);
+        $this->assertSame(1, substr_count($body, 'id="app-rail"'));
+        $this->assertStringContainsString("documentElement.classList.add('cfg-page', 'app-fill')", $body);
+        $this->assertStringContainsString('<div class="topbar">', $body);
+        $this->assertStringContainsString('<div id="footer">', $body);
+        $this->assertStringNotContainsString('#footer { display: none', $body);
     }
 
     public function testGetIndex_AcceptsSaveBarWithDiscardAndSave(): void
@@ -892,10 +905,18 @@ class ConfigTest extends CIUnitTestCase
 
     public function testGetIndex_RequiresAttentionForPlaceholderReturnPolicy(): void
     {
-        $body = $this->renderSettings(['return_policy' => '---']);
+        $body = html_entity_decode($this->renderSettings(['return_policy' => '---']));
 
-        $this->assertStringContainsString(esc(lang('Config.settings_attention_return_policy')), $body);
-        $this->assertStringContainsString('href="' . site_url('config') . '#section-store_profile"', html_entity_decode($body));
+        $this->assertMatchesRegularExpression('/<li data-cfg-attention-icon="warning">.*?<span>' . preg_quote(lang('Config.settings_attention_return_policy', ['---']), '/') . '<\/span>\s*<a href="' . preg_quote(site_url('config'), '/') . '#section-store_profile">' . preg_quote(lang('Config.settings_fix'), '/') . '<\/a>/s', $body);
+    }
+
+    public function testGetIndex_RequiresAttentionForMissingStoreEmailAndWebsite(): void
+    {
+        $body = html_entity_decode($this->renderSettings(['email' => '', 'website' => '']));
+
+        $this->assertMatchesRegularExpression('/<li data-cfg-attention-icon="info">.*?<span>' . preg_quote(lang('Config.settings_attention_store_email_website'), '/') . '<\/span>\s*<a [^>]*>' . preg_quote(lang('Config.settings_add'), '/') . '<\/a>/s', $body);
+        $body = html_entity_decode($this->renderSettings(['email' => 'shop@example.com', 'website' => '']));
+        $this->assertStringContainsString('<span>' . lang('Config.settings_attention_store_website') . '</span>', $body);
     }
 
     public function testGetIndex_AcceptsCompleteStoreProfileWithoutAttention(): void
@@ -903,31 +924,49 @@ class ConfigTest extends CIUnitTestCase
         $body = $this->renderSettings([
             'return_policy' => 'Exchanges within 7 days with the receipt.',
             'email'         => 'shop@example.com',
+            'website'       => 'https://shop.example.com',
             'protocol'      => 'mail',
         ]);
 
         $this->assertStringNotContainsString('data-cfg-attention', $body);
         $this->assertStringNotContainsString(esc(lang('Config.settings_attention_return_policy')), $body);
         $this->assertStringNotContainsString(esc(lang('Config.settings_attention_store_email')), $body);
+        $this->assertStringNotContainsString(esc(lang('Config.settings_attention_store_website')), $body);
     }
 
     public function testGetIndex_RequiresAttentionForSmtpWithoutHost(): void
     {
-        $body = $this->renderSettings(['protocol' => 'smtp', 'smtp_host' => '']);
+        $body = html_entity_decode($this->renderSettings(['protocol' => 'smtp', 'smtp_host' => '', 'msg_uid' => '']));
 
-        $this->assertStringContainsString(esc(lang('Config.settings_attention_email_delivery')), $body);
-        $this->assertStringContainsString('href="' . site_url('config') . '#section-email"', html_entity_decode($body));
+        $this->assertMatchesRegularExpression('/<li data-cfg-attention-icon="mail">.*?<span>' . preg_quote(lang('Config.settings_attention_email_delivery'), '/') . '<\/span>\s*<a href="' . preg_quote(site_url('config'), '/') . '#section-email">' . preg_quote(lang('Config.settings_set_up'), '/') . '<\/a>/s', $body);
+        $this->assertMatchesRegularExpression('/<a class="cfg-tile is-attention"[^>]*data-cfg-tile="email">(?:(?!data-cfg-tile).)*?<small>' . preg_quote(lang('Config.settings_not_set_up'), '/') . '<\/small>/s', $body);
+    }
+
+    public function testGetIndex_AcceptsEmailTileWithoutAttentionWhenSmsIsSetUp(): void
+    {
+        $body = html_entity_decode($this->renderSettings(['protocol' => 'smtp', 'smtp_host' => '', 'msg_uid' => 'sms-user']));
+
+        $this->assertMatchesRegularExpression('/<a class="cfg-tile" [^>]*data-cfg-tile="email">(?:(?!data-cfg-tile).)*?<small>SMS<\/small>/s', $body);
     }
 
     public function testGetIndex_AcceptsSectionSummariesFromSettings(): void
     {
         $body = $this->renderSettings([
-            'receipt_template'    => 'receipt_short',
-            'receipt_font_size'   => '12',
-            'dinner_table_enable' => '0',
+            'receipt_template'       => 'receipt_short',
+            'receipt_font_size'      => '12',
+            'print_after_sale'       => '1',
+            'dinner_table_enable'    => '0',
+            'invoice_enable'         => '1',
+            'work_order_enable'      => '0',
+            'default_sales_discount' => '5',
+            'currency_decimals'      => '2',
         ]);
+        $decoded = html_entity_decode($body);
 
-        $this->assertStringContainsString('<small>' . lang('Config.receipt_short') . ' · ' . lang('Config.settings_font_size', [12]) . '</small>', html_entity_decode($body));
+        $this->assertStringContainsString('<small>' . lang('Config.receipt_short') . ' · ' . lang('Config.settings_print_after_sale') . ' · ' . lang('Config.settings_font_size', [12]) . '</small>', $decoded);
+        $this->assertStringContainsString('<small>' . lang('Config.settings_invoices_state', ['on']) . ' · ' . lang('Config.settings_quotes_state', ['on']) . ' · ' . lang('Config.settings_work_orders_state', ['off']) . '</small>', $decoded);
+        $this->assertMatchesRegularExpression('/data-cfg-tile="register">(?:(?!data-cfg-tile).)*?<small>[^<]* · ' . preg_quote(lang('Config.settings_default_discount', ['5%']), '/') . '<\/small>/s', $decoded);
+        $this->assertMatchesRegularExpression('/data-cfg-tile="payments">(?:(?!data-cfg-tile).)*?<small>[^<]*' . preg_quote(lang('Config.settings_decimals', [2]), '/') . ' · [^<]*' . preg_quote(lang('Sales.cash'), '/') . '/s', $decoded);
         $this->assertMatchesRegularExpression('/data-cfg-tile="tables">(?:(?!data-cfg-tile).)*?<small>' . preg_quote(esc(lang('Config.settings_off')), '/') . '<\/small>/s', $body);
     }
 

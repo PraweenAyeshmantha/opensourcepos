@@ -1,0 +1,94 @@
+/*
+ * Application shell (docs/design-system/components.md, AppShell): the module rail on the left of every
+ * signed-in page, the top bar fixed above the page, and the footer always shown. Pages that fill the
+ * viewport (the modern register and settings) add html.app-fill and place themselves between
+ * var(--app-top) and var(--app-bottom), which partial/app_shell.php measures.
+ */
+
+html.app-shell {
+    --app-rail-w: 72px;
+}
+
+html.app-shell.app-rail-expanded {
+    --app-rail-w: 216px;
+}
+
+html.app-shell body {
+    padding-left: var(--app-rail-w);
+}
+
+html.app-shell .wrapper > .navbar {
+    display: none;
+}
+
+html.app-shell .wrapper > .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+html.app-shell .app-rail {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1021;
+    width: var(--app-rail-w);
+}
+
+html.app-shell .container {
+    max-width: 100%;
+}
+
+html.app-shell-ready body {
+    transition: padding-left .18s ease;
+}
+
+html.app-fill,
+html.app-fill body {
+    height: 100%;
+    overflow: hidden;
+}
+
+html.app-fill #footer {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: var(--app-rail-w);
+    z-index: 1001;
+    margin: 0;
+    background: #ffffff;
+    border-top: 1px solid #E1E6EB;
+}
+
+html.app-fill #footer .jumbotron {
+    padding: 5px 16px;
+    background: transparent;
+    font-size: 11px;
+    line-height: 16px;
+}
+
+html.app-fill .ai-chat-widget {
+    bottom: calc(var(--app-bottom, 0px) + 16px);
+}
+
+html.app-shell-ready.app-fill #footer {
+    transition: left .18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.app-shell-ready body,
+    html.app-shell-ready.app-fill #footer {
+        transition: none;
+    }
+}
+
+@media print {
+    html.app-shell body {
+        padding-left: 0;
+    }
+
+    html.app-shell .app-rail {
+        display: none;
+    }
+}

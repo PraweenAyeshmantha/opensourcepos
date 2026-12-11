@@ -4,8 +4,8 @@
  * the script below moves those panes into the settings home and sidebar layout. Every form keeps its own
  * fields, validation and save endpoint.
  *
- * @var array $settingsGroups
- * @var array $settingsAttention
+ * @var array $settingsGroups    Sections with key, panes, anchor, attention, title and summary
+ * @var array $settingsAttention Problems with section, icon (warning, mail or info), action and message
  * @var array $receiptPreview
  * @var array $config
  */
@@ -14,14 +14,26 @@ $tints        = [
     ['#E7EEF5', '#2c3e50'], ['#E4F2EC', '#0E5C4C'], ['#FBEBDD', '#8A3B0B'],
     ['#F4EFDF', '#6B5412'], ['#EFE6E2', '#5A3424'], ['#EAE7F4', '#43337A'],
 ];
-$tileIndex = 0;
-$configUrl = site_url('config');
-$tileArt   = [];
+$attentionTint = ['#FDF3DC', '#6B4E06'];
+$tileIndex     = 0;
+$configUrl     = site_url('config');
+$attentionIcons = [
+    'warning' => '<path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path>',
+    'mail'    => '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path>',
+    'info'    => '<circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path>',
+];
+// Initials picked in the settings mockup; used while the (translated) title still starts and contains them.
+$preferredArt = ['register' => 'RG', 'appearance' => 'AP', 'regional' => 'RE'];
+$tileArt      = [];
 foreach ($settingsGroups as $group) {
     foreach ($group['sections'] as $section) {
         $words      = preg_split('/[^\p{L}\p{N}]+/u', mb_strtoupper($section['title']), -1, PREG_SPLIT_NO_EMPTY) ?: ['?'];
         $first      = mb_substr($words[0], 0, 1);
-        $candidates = isset($words[1]) ? [$first . mb_substr($words[1], 0, 1)] : [];
+        $preferred  = $preferredArt[$section['key']] ?? '';
+        $candidates = $preferred !== '' && str_starts_with($preferred, $first) && str_contains(mb_substr(implode('', $words), 1), mb_substr($preferred, 1)) ? [$preferred] : [];
+        if (isset($words[1])) {
+            $candidates[] = $first . mb_substr($words[1], 0, 1);
+        }
         $rest       = mb_str_split(mb_substr(implode('', $words), 1));
         $consonants = array_filter($rest, static fn (string $letter): bool => !in_array($letter, ['A', 'E', 'I', 'O', 'U', 'Y'], true));
         foreach (array_merge($consonants, $rest) as $letter) {
@@ -43,11 +55,10 @@ foreach ($settingsGroups as $group) {
 <div class="cfg" id="cfg" data-view="home" hidden>
 <style>
     .cfg { --navy: #2c3e50; --navy-hover: #1a2633; --ink: #1E2B38; --muted: #5B6B7B; --line: #D5DCE3; --line-card: #DCE2E8; --line-soft: #E1E6EB; --line-faint: #EEF1F4; --page: #EEF1F4; --sunken: #F3F6F9; --danger: #B42318; --gold-tint: #FDF3DC; --gold-ink: #6B4E06; --blue-tint: #E7EEF5; --focus: 0 0 0 3px rgba(44, 62, 80, .12);
-        position: fixed; top: var(--cfg-top, 0px); right: 0; bottom: 0; left: 0; z-index: 1000; display: flex; margin: 0; background: var(--page); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.4; }
+        position: fixed; top: var(--app-top, 0px); right: 0; bottom: var(--app-bottom, 0px); left: var(--app-rail-w, 0px); z-index: 1000; display: flex; margin: 0; background: var(--page); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.4; }
     html.cfg-page, html.cfg-page body { height: 100%; overflow: hidden; }
     html.cfg-page body { background: #EEF1F4; }
-    html.cfg-page .navbar, html.cfg-page #footer { display: none; }
-    html.cfg-page .topbar { position: fixed; top: 0; right: 0; left: 0; z-index: 1001; }
+    html.app-shell-ready .cfg { transition: left .18s ease; }
     .cfg-stage { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; }
     .cfg-home { max-width: 1400px; padding: 28px 32px 40px; box-sizing: border-box; }
     .cfg[hidden], .cfg [hidden] { display: none !important; }
@@ -57,11 +68,11 @@ foreach ($settingsGroups as $group) {
     .cfg-eyebrow { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
     .cfg-search { position: relative; }
     .cfg-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
-    .cfg-search input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 44px 0 42px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-size: 14px; color: var(--ink); }
+    .cfg-search input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 48px 0 44px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; font: inherit; font-size: 15px; color: var(--ink); }
     .cfg-search input:focus { outline: none; border-color: var(--navy); box-shadow: var(--focus); }
     .cfg-search kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); min-width: 22px; padding: 1px 6px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 6px; background: var(--sunken); box-shadow: none; color: var(--muted); font: 600 12px/18px inherit; text-align: center; pointer-events: none; }
-    .cfg-search input:focus ~ kbd { display: none; }
-    .cfg-side .cfg-search input { height: 38px; font-size: 13px; padding: 0 12px 0 36px; border-radius: 10px; }
+    .cfg-search input:not(:placeholder-shown) ~ kbd { display: none; }
+    .cfg-side .cfg-search input { height: 38px; font-size: 13px; padding: 0 12px 0 36px; border-width: 1px; border-color: var(--line); border-radius: 10px; }
     .cfg-side .cfg-search svg { left: 12px; }
     .cfg-results { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid var(--line-card); border-radius: 10px; padding: 4px; max-height: 320px; overflow: auto; }
     .cfg-results a, .cfg-results p { display: block; margin: 0; padding: 8px 10px; border-radius: 6px; text-decoration: none; color: var(--ink); }
@@ -69,23 +80,24 @@ foreach ($settingsGroups as $group) {
     .cfg-results small { display: block; font-size: 12px; opacity: .8; }
     .cfg-results p { color: var(--muted); }
     .cfg-home-head { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
-    .cfg-home-head h1 { margin: 0 0 2px; font-size: 18px; font-weight: 700; }
-    .cfg-home-head p { margin: 0; font-size: 13px; color: var(--muted); }
-    .cfg-home-head .cfg-search { flex: 1 1 360px; max-width: 540px; margin-left: auto; }
-    .cfg-attention { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; }
-    .cfg-attention li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 16px; box-sizing: border-box; border-radius: 12px; background: var(--gold-tint); color: var(--gold-ink); font-size: 13px; }
+    .cfg-home-head h1 { margin: 0 0 4px; font-size: 20px; font-weight: 700; }
+    .cfg-home-head p { margin: 0; font-size: 14px; color: var(--muted); }
+    .cfg-home-head .cfg-search { flex: 1 1 420px; max-width: 640px; margin-left: auto; }
+    .cfg-attention { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 0 0 28px; padding: 0; list-style: none; }
+    .cfg-attention li { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 12px 24px; box-sizing: border-box; border-radius: 14px; background: var(--gold-tint); color: var(--gold-ink); font-size: 14px; }
     .cfg-attention svg { flex: none; }
     .cfg-attention a { margin-left: auto; padding-left: 8px; font-weight: 600; color: var(--gold-ink); text-decoration: underline; white-space: nowrap; }
-    .cfg-group { margin-bottom: 24px; }
-    .cfg-group > .cfg-eyebrow { margin-bottom: 10px; font-size: 11px; letter-spacing: .06em; }
+    .cfg-group { margin-bottom: 28px; }
+    .cfg-group > .cfg-eyebrow { margin-bottom: 12px; font-size: 12px; letter-spacing: .06em; }
     .cfg-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .cfg-tile { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; box-sizing: border-box; background: #fff; border: 1px solid var(--line-soft); border-radius: 12px; text-decoration: none; color: var(--ink); min-width: 0; transition: border-color .12s; }
+    .cfg-tile { display: flex; align-items: center; gap: 12px; min-height: 70px; padding: 12px 14px; box-sizing: border-box; background: #fff; border: 1px solid var(--line-soft); border-radius: 14px; text-decoration: none; color: var(--ink); min-width: 0; transition: border-color .12s; }
     .cfg-tile:hover, .cfg-tile:focus { border-color: var(--navy); outline: none; text-decoration: none; color: var(--ink); }
     .cfg-tile:focus-visible { box-shadow: var(--focus); }
-    .cfg-tile-art { width: 34px; height: 34px; flex: none; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+    .cfg-tile-art { width: 40px; height: 40px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; letter-spacing: .02em; }
     .cfg-tile-text { min-width: 0; }
-    .cfg-tile b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
-    .cfg-tile small { display: block; margin-top: 1px; font-size: 12px; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cfg-tile b { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
+    .cfg-tile small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cfg-tile.is-attention small { color: var(--gold-ink); }
     .cfg-section { display: grid; grid-template-columns: 236px minmax(0, 1fr); height: 100%; }
     .cfg-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; box-sizing: border-box; background: #fff; border-right: 1px solid var(--line-card); padding: 20px 12px; }
     .cfg-side-head { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
@@ -102,11 +114,12 @@ foreach ($settingsGroups as $group) {
     .cfg .tab-content > .tab-pane { display: none; }
     .cfg .tab-content > .tab-pane.active { display: block; }
     .cfg .tab-content > #receipt_tab.active { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
-    .cfg-pane-head { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    .cfg-pane-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
     .cfg-pane-head h2 { margin: 2px 0 0; font-size: 18px; font-weight: 700; }
     .cfg-crumb, .cfg-legend { font-size: 13px; color: var(--muted); }
     .cfg-legend b { color: var(--danger); }
-    .cfg .tab-pane > form, .cfg .tab-pane > .container-fluid, .cfg .tab-pane > div:not(.cfg-pane-head):not(.cfg-preview) { background: #fff; border: 1px solid var(--line-card); border-radius: 14px; padding: 20px 24px; margin: 0 0 16px; }
+    .cfg .tab-pane + .tab-pane.active { margin-top: 8px; }
+    .cfg .tab-pane > form, .cfg .tab-pane > .container-fluid, .cfg .tab-pane > div:not(.cfg-preview) { background: #fff; border: 1px solid var(--line-card); border-radius: 14px; padding: 20px 24px; margin: 0 0 16px; }
     .cfg .tab-pane fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
     /* Card forms (Store profile): stacked labels with a Required or Optional hint, grouped in cards as in the mockup. */
     .cfg .tab-pane > form.cfg-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; background: none; border: 0; border-radius: 0; padding: 0; }
@@ -217,8 +230,6 @@ foreach ($settingsGroups as $group) {
         .cfg-tiles { grid-template-columns: minmax(0, 1fr); }
     }
 </style>
-    <link rel="stylesheet" href="<?= base_url('css/app_rail.css') ?>">
-    <?= view('partial/app_rail', ['activeModule' => 'config', 'allowed_modules' => $allowed_modules ?? [], 'user_info' => $user_info]) ?>
     <div class="cfg-stage" data-cfg-stage>
     <div class="cfg-home" data-cfg-home>
         <div class="cfg-home-head">
@@ -239,10 +250,10 @@ foreach ($settingsGroups as $group) {
             <h2 class="sr-only"><?= lang('Config.settings_attention_title') ?></h2>
             <ul class="cfg-attention" data-cfg-attention>
                 <?php foreach ($settingsAttention as $item): ?>
-                    <li>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+                    <li data-cfg-attention-icon="<?= esc($item['icon'], 'attr') ?>">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $attentionIcons[$item['icon']] ?? $attentionIcons['warning'] ?></svg>
                         <span><?= esc($item['message']) ?></span>
-                        <a href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($item['section'], 'attr') ?>"><?= lang('Config.settings_fix') ?></a>
+                        <a href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($item['section'], 'attr') ?>"><?= esc($item['action']) ?></a>
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -253,8 +264,8 @@ foreach ($settingsGroups as $group) {
                 <h2 class="cfg-eyebrow"><?= esc($group['title']) ?></h2>
                 <div class="cfg-tiles">
                     <?php foreach ($group['sections'] as $section): ?>
-                        <?php [$tint, $tintInk] = $tints[$tileIndex++ % count($tints)]; ?>
-                        <a class="cfg-tile" href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($section['key'], 'attr') ?>" data-cfg-tile="<?= esc($section['key'], 'attr') ?>">
+                        <?php [$tint, $tintInk] = $section['attention'] ? $attentionTint : $tints[$tileIndex++ % count($tints)]; ?>
+                        <a class="cfg-tile<?= $section['attention'] ? ' is-attention' : '' ?>" href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($section['key'], 'attr') ?>" data-cfg-tile="<?= esc($section['key'], 'attr') ?>">
                             <span class="cfg-tile-art" style="background: <?= $tint ?>; color: <?= $tintInk ?>;" aria-hidden="true"><?= esc($tileArt[$section['key']]) ?></span>
                             <span class="cfg-tile-text">
                                 <b><?= esc($section['title']) ?></b>
@@ -286,14 +297,22 @@ foreach ($settingsGroups as $group) {
                 <?php foreach ($settingsGroups as $group): ?>
                     <div class="cfg-eyebrow"><?= esc($group['title']) ?></div>
                     <?php foreach ($group['sections'] as $section): ?>
-                        <a href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($section['key'], 'attr') ?>" data-cfg-key="<?= esc($section['key'], 'attr') ?>" data-cfg-pane="<?= esc($section['pane'], 'attr') ?>"><?= esc($section['title']) ?></a>
+                        <a href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($section['key'], 'attr') ?>" data-cfg-key="<?= esc($section['key'], 'attr') ?>" data-cfg-pane="<?= esc(implode(' ', $section['panes']), 'attr') ?>" data-cfg-anchor="<?= esc($section['anchor'], 'attr') ?>" data-cfg-group="<?= esc($group['title'], 'attr') ?>"><?= esc($section['title']) ?></a>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
             </nav>
         </aside>
 
         <div class="cfg-main">
-            <div data-cfg-panes></div>
+            <div data-cfg-panes>
+                <header class="cfg-pane-head" data-cfg-head>
+                    <div>
+                        <div class="cfg-crumb" data-cfg-crumb></div>
+                        <h2 data-cfg-title></h2>
+                    </div>
+                    <span class="cfg-legend" data-cfg-legend><b>*</b> <?= lang('Common.required') ?></span>
+                </header>
+            </div>
             <div class="cfg-savebar" data-cfg-savebar>
                 <span class="cfg-status" data-cfg-status role="status"><?= lang('Config.settings_no_changes') ?></span>
                 <span class="cfg-actions">
@@ -306,18 +325,6 @@ foreach ($settingsGroups as $group) {
     </div>
 
     <div hidden>
-        <?php foreach ($settingsGroups as $group): ?>
-            <?php foreach ($group['sections'] as $section): ?>
-                <header class="cfg-pane-head" data-cfg-head="<?= esc($section['pane'], 'attr') ?>">
-                    <div>
-                        <div class="cfg-crumb"><?= lang('Config.settings_title') ?> · <?= esc($group['title']) ?></div>
-                        <h2><?= esc($section['title']) ?></h2>
-                    </div>
-                    <span class="cfg-legend" data-cfg-legend><b>*</b> <?= lang('Common.required') ?></span>
-                </header>
-            <?php endforeach; ?>
-        <?php endforeach; ?>
-
         <aside class="cfg-preview" id="cfg-receipt-preview" aria-label="<?= esc(lang('Config.settings_preview_title'), 'attr') ?>">
             <h3 class="cfg-eyebrow" style="margin: 0;"><?= lang('Config.settings_preview_title') ?></h3>
             <div class="cfg-receipt" data-preview="receipt" style="font-size: <?= (int) $config['receipt_font_size'] ?>px;">
@@ -366,7 +373,14 @@ foreach ($settingsGroups as $group) {
         const stage = shell.querySelector('[data-cfg-stage]');
         const content = document.getElementById('system_tab').parentElement;
         const links = Array.from(shell.querySelectorAll('.cfg-nav a[data-cfg-key]'));
-        const sections = new Map(links.map((link) => [link.dataset.cfgKey, { pane: link.dataset.cfgPane, title: link.textContent.trim(), link: link }]));
+        const sections = new Map(links.map((link) => [link.dataset.cfgKey, {
+            panes: link.dataset.cfgPane.split(' '),
+            anchor: link.dataset.cfgAnchor,
+            group: link.dataset.cfgGroup,
+            title: link.textContent.trim(),
+            link: link,
+        }]));
+        const head = shell.querySelector('[data-cfg-head]');
         const status = shell.querySelector('[data-cfg-status]');
         const saveBar = shell.querySelector('[data-cfg-savebar]');
         const discardButton = shell.querySelector('[data-cfg-discard]');
@@ -379,38 +393,38 @@ foreach ($settingsGroups as $group) {
         Array.from(document.getElementById('cfg-system-panes').children).forEach((pane) => content.appendChild(pane));
         document.getElementById('system_tab').remove();
 
-        content.querySelectorAll(':scope > .tab-pane').forEach((pane) => {
-            pane.classList.remove('active', 'in', 'fade');
-            const head = shell.querySelector('[data-cfg-head="' + pane.id + '"]');
-            if (head) {
-                head.querySelector('[data-cfg-legend]').hidden = pane.querySelector('label.required') === null || pane.querySelector('.cfg-cards') !== null;
-                pane.insertBefore(head, pane.firstChild);
-            }
-        });
+        content.querySelectorAll(':scope > .tab-pane').forEach((pane) => pane.classList.remove('active', 'in', 'fade'));
         document.getElementById('receipt_tab').appendChild(document.getElementById('cfg-receipt-preview'));
 
+        // A pane shared by two sections is searched under the first; the second only opens it at its anchor.
         const fieldIndex = [];
+        const indexedPanes = new Set();
         sections.forEach((section, key) => {
             fieldIndex.push({ key: key, label: section.title, section: section.title, field: '' });
-            document.getElementById(section.pane).querySelectorAll('label').forEach((label) => {
-                const text = label.textContent.replace(/\s+/g, ' ').trim();
-                if (text !== '' && !label.classList.contains('sr-only')) {
-                    fieldIndex.push({ key: key, label: text, section: section.title, field: label.htmlFor || '' });
-                }
+            section.panes.filter((paneId) => !indexedPanes.has(paneId)).forEach((paneId) => {
+                indexedPanes.add(paneId);
+                document.getElementById(paneId).querySelectorAll('label').forEach((label) => {
+                    const text = label.textContent.replace(/\s+/g, ' ').trim();
+                    if (text !== '' && !label.classList.contains('sr-only')) {
+                        fieldIndex.push({ key: key, label: text, section: section.title, field: label.htmlFor || '' });
+                    }
+                });
             });
         });
 
-        const paneOf = (key) => document.getElementById(sections.get(key).pane);
-        const submitOf = (key) => paneOf(key).querySelector('[id^="submit_"]');
+        const panesOf = (key) => key === null ? [] : sections.get(key).panes.map((paneId) => document.getElementById(paneId));
+        const submitsOf = (key) => panesOf(key).map((pane) => pane.querySelector('[id^="submit_"]')).filter((submit) => submit !== null);
+        const dirtyPanesOf = (key) => panesOf(key).filter((pane) => dirty.has(pane.id));
 
         function updateStatus() {
-            const isDirty = current !== null && dirty.has(current);
+            const dirtyPanes = dirtyPanesOf(current);
+            const isDirty = dirtyPanes.length > 0;
             status.replaceChildren();
             if (isDirty) {
                 const title = document.createElement('b');
                 title.textContent = <?= json_encode(lang('Config.settings_unsaved')) ?>;
                 status.appendChild(title);
-                const fields = Array.from(dirty.get(current)).filter((name) => name !== '');
+                const fields = dirtyPanes.flatMap((pane) => Array.from(dirty.get(pane.id))).filter((name) => name !== '');
                 if (fields.length > 0) {
                     const list = document.createElement('span');
                     list.textContent = '\u00B7 ' + fields.join(', ');
@@ -431,20 +445,31 @@ foreach ($settingsGroups as $group) {
             shell.dataset.view = key === null ? 'home' : 'section';
             shell.querySelector('[data-cfg-home]').hidden = key !== null;
             shell.querySelector('[data-cfg-section]').hidden = key === null;
-            content.querySelectorAll(':scope > .tab-pane').forEach((pane) => pane.classList.toggle('active', key !== null && pane.id === sections.get(key).pane));
+            const section = key === null ? null : sections.get(key);
+            const panes = panesOf(key);
+            content.querySelectorAll(':scope > .tab-pane').forEach((pane) => pane.classList.toggle('active', panes.includes(pane)));
             links.forEach((link) => link.dataset.cfgKey === key ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current'));
-            if (key !== null) {
-                saveBar.hidden = submitOf(key) === null;
+            if (section !== null) {
+                head.querySelector('[data-cfg-crumb]').textContent = <?= json_encode(lang('Config.settings_title')) ?> + ' \u00B7 ' + section.group;
+                head.querySelector('[data-cfg-title]').textContent = section.title;
+                head.querySelector('[data-cfg-legend]').hidden = !panes.some((pane) => pane.querySelector('label.required') !== null && pane.querySelector('.cfg-cards') === null);
+                saveBar.hidden = submitsOf(key).length === 0;
                 updateStatus();
             }
 
             const target = field ? document.getElementById(field) : null;
+            const anchor = section !== null && section.anchor !== '' && panes.length > 0
+                ? (document.getElementById(section.anchor) || panes[0].querySelector('[name="' + section.anchor + '"]'))
+                : null;
             if (target) {
                 target.scrollIntoView({ block: 'center' });
                 const row = target.closest('.form-group') || target;
                 row.classList.add('cfg-flash');
                 setTimeout(() => row.classList.remove('cfg-flash'), 1600);
                 target.focus({ preventScroll: true });
+            } else if (anchor) {
+                shell.querySelector('.cfg-main').scrollTop = 0;
+                (anchor.closest('.form-group') || anchor).scrollIntoView({ block: 'start' });
             } else {
                 stage.scrollTop = 0;
                 shell.querySelector('.cfg-main').scrollTop = 0;
@@ -539,8 +564,9 @@ foreach ($settingsGroups as $group) {
         });
 
         discardButton.addEventListener('click', () => {
-            if (current !== null) {
-                dirty.delete(current);
+            const dirtyPanes = dirtyPanesOf(current);
+            if (dirtyPanes.length > 0) {
+                dirtyPanes.forEach((pane) => dirty.delete(pane.id));
                 window.location.reload();
             }
         });
@@ -555,10 +581,11 @@ foreach ($settingsGroups as $group) {
         });
 
         shell.querySelector('[data-cfg-save]').addEventListener('click', () => {
-            const submit = current !== null ? submitOf(current) : null;
-            if (submit) {
-                submit.click();
-            }
+            const dirtyPanes = dirtyPanesOf(current);
+            (dirtyPanes.length > 0 ? dirtyPanes : panesOf(current))
+                .map((pane) => pane.querySelector('[id^="submit_"]'))
+                .filter((submit) => submit !== null)
+                .forEach((submit) => submit.click());
         });
 
         $(document).ajaxSuccess((event, xhr, settings, data) => {
@@ -566,10 +593,10 @@ foreach ($settingsGroups as $group) {
                 return;
             }
             const path = new URL(settings.url, window.location.href).pathname.replace(/\/$/, '');
-            sections.forEach((section, key) => {
-                paneOf(key).querySelectorAll('form[action]').forEach((form) => {
+            content.querySelectorAll(':scope > .tab-pane').forEach((pane) => {
+                pane.querySelectorAll('form[action]').forEach((form) => {
                     if (new URL(form.action, window.location.href).pathname.replace(/\/$/, '') === path) {
-                        dirty.delete(key);
+                        dirty.delete(pane.id);
                     }
                 });
             });
@@ -622,14 +649,8 @@ foreach ($settingsGroups as $group) {
         content.addEventListener('change', updatePreview);
         window.addEventListener('hashchange', route);
         window.addEventListener('popstate', route);
-        // The top bar stays fixed above the settings layout; its height changes with seasonal themes and wrapping.
-        const topbar = document.querySelector('.topbar');
-        const placeBelowTopbar = () => shell.style.setProperty('--cfg-top', (topbar ? topbar.offsetHeight : 0) + 'px');
-        document.documentElement.classList.add('cfg-page');
-        placeBelowTopbar();
-        if (topbar && 'ResizeObserver' in window) {
-            new ResizeObserver(placeBelowTopbar).observe(topbar);
-        }
+        // The application shell (partial/app_shell.php) places the settings layout between its top bar, rail and footer.
+        document.documentElement.classList.add('cfg-page', 'app-fill');
         shell.hidden = false;
         route();
 
@@ -647,14 +668,10 @@ foreach ($settingsGroups as $group) {
             const labelFor = event.target.id ? form.querySelector('label[for="' + CSS.escape(event.target.id) + '"]') : null;
             const label = labelFor || event.target.closest('.form-group')?.querySelector('.control-label') || null;
             const name = label ? label.textContent.replace(/\s+/g, ' ').replace(/\s*\*$/, '').trim() : '';
-            sections.forEach((section, key) => {
-                if (section.pane === pane.id) {
-                    if (!dirty.has(key)) {
-                        dirty.set(key, new Set());
-                    }
-                    dirty.get(key).add(name);
-                }
-            });
+            if (!dirty.has(pane.id)) {
+                dirty.set(pane.id, new Set());
+            }
+            dirty.get(pane.id).add(name);
             updateStatus();
         }
     })();

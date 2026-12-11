@@ -1,0 +1,99 @@
+<?php
+/**
+ * Application shell for every signed-in page: the module rail on the left, the top bar fixed above the page
+ * and the footer kept visible. header.php carries gulp inject blocks and cannot change, so this partial is
+ * rendered from its <head> (through header_js.php) and moves the rail into <body> as soon as it exists.
+ *
+ * @var array  $allowed_modules
+ * @var object $user_info
+ */
+
+use Config\Services;
+
+if (! isset($user_info, $allowed_modules)) {
+    return;
+}
+
+$activeModule = (string) Services::request()->getUri()->getSegment(1);
+?>
+<link rel="stylesheet" href="<?= base_url('css/app_rail.css') ?>">
+<link rel="stylesheet" href="<?= base_url('css/app_shell.css') ?>">
+<template id="app-shell-rail"><?= view('partial/app_rail', ['activeModule' => $activeModule, 'allowed_modules' => $allowed_modules, 'user_info' => $user_info]) ?></template>
+<script>
+    (function() {
+        const html = document.documentElement;
+        const storageKey = 'ospos.rail.expanded';
+        let expanded = false;
+        try {
+            expanded = window.localStorage.getItem(storageKey) === '1';
+        } catch (error) {
+            expanded = false;
+        }
+        html.classList.add('app-shell');
+        html.classList.toggle('app-rail-expanded', expanded);
+
+        function apply(rail, toggle, isExpanded) {
+            const label = isExpanded ? toggle.dataset.labelCollapse : toggle.dataset.labelExpand;
+            html.classList.toggle('app-rail-expanded', isExpanded);
+            rail.classList.toggle('is-expanded', isExpanded);
+            toggle.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+            toggle.setAttribute('aria-label', label);
+            toggle.title = label;
+        }
+
+        function measure() {
+            const topbar = document.querySelector('.wrapper > .topbar');
+            const footer = document.getElementById('footer');
+            html.style.setProperty('--app-top', (topbar ? topbar.offsetHeight : 0) + 'px');
+            html.style.setProperty('--app-bottom', (footer && html.classList.contains('app-fill') ? footer.offsetHeight : 0) + 'px');
+        }
+
+        function mountRail() {
+            const template = document.getElementById('app-shell-rail');
+            if (!template || document.getElementById('app-rail')) {
+                return;
+            }
+            document.body.insertBefore(template.content.cloneNode(true), document.body.firstChild);
+            const rail = document.getElementById('app-rail');
+            const toggle = rail.querySelector('[data-rail-toggle]');
+            apply(rail, toggle, expanded);
+            window.requestAnimationFrame(() => html.classList.add('app-shell-ready'));
+            toggle.addEventListener('click', () => {
+                expanded = !rail.classList.contains('is-expanded');
+                apply(rail, toggle, expanded);
+                try {
+                    window.localStorage.setItem(storageKey, expanded ? '1' : '0');
+                } catch (error) {
+                    // Private browsing can refuse storage; the rail still toggles for this page.
+                }
+            });
+        }
+
+        if (document.body) {
+            mountRail();
+        } else {
+            const observer = new MutationObserver(() => {
+                if (document.body) {
+                    observer.disconnect();
+                    mountRail();
+                }
+            });
+            observer.observe(html, {childList: true});
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            mountRail();
+            measure();
+            if ('ResizeObserver' in window) {
+                const observer = new ResizeObserver(measure);
+                ['.wrapper > .topbar', '#footer'].forEach((selector) => {
+                    const element = document.querySelector(selector);
+                    if (element) {
+                        observer.observe(element);
+                    }
+                });
+            }
+            new MutationObserver(measure).observe(html, {attributes: true, attributeFilter: ['class']});
+        });
+    })();
+</script>

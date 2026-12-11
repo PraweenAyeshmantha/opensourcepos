@@ -25,7 +25,7 @@ Disabled buttons drop to 50% opacity with a not-allowed cursor; disable rather t
 
 The scanner layout's footer strip: one 44px button per function key, a navy cap (`pm-key-cap`) then the action name.
 
-The strip is the visible legend for the keyboard (see [behaviour.md](behaviour.md#keyboard)) and every button also works by click. Order: F1 Find item, F2 Customer, F3 New Customer, F4 Bill discount, F6 Suspend, F7 Suspended (N), F8 Cancel, F9 Comments, F12 Pay, then Shortcuts. Keys that do not apply are disabled, not removed, so the strip never shifts. The strip's right padding (96px) leaves room for the chat launcher.
+The strip is the visible legend for the keyboard (see [behaviour.md](behaviour.md#keyboard)) and every button also works by click. Order: F1 Find item, F2 Customer, F3 New Customer, F4 Bill discount, F6 Suspend, F7 Suspended (N), F8 Cancel, F9 Comments, F12 Pay, then Shortcuts. Keys that do not apply are disabled, not removed, so the strip never shifts. The AI chat launcher sits on the rail, so the strip pads 24px on both sides.
 
 ### MoneyAction
 
@@ -94,7 +94,10 @@ One sellable item in the touch layout's grid: tap to add exactly that item.
 - Art: 84px (64px under 820px tall), `radius-lg`, the item's initials at 22px/700 on one of the six `tile-tint-N` / `tile-ink-N` pairs, picked by a hash of the name so an item keeps its colour. No product photos.
 - Name: 14px/600, two lines at most. Foot: price 15px/700 left; stock 12px `pm-muted-2` right, in `pm-danger` at or below the reorder level ("-2 left").
 
-Data comes from `sales/catalog` (value, name, price, stock, low). A kit tile's value is `KIT n`.
+- Pin: a 44px toggle (`pm-tile-pin`, `aria-pressed`) in the tile's top-right corner, drawn as a 30px round mark. Unpinned it shows on hover or keyboard focus, and always at 75% on touch screens; pinned it stays visible, filled `pm-navy`. It pins without adding the item. Each tile and its pin sit in a `pm-tile-wrap`, because a button cannot hold another button.
+- Pinned group: while the search is empty, pinned items come first under a **Pinned** eyebrow (`pm-grid-head`), then **Other items**. This applies within the chosen chip, so kits pin under **Item kits**. A search ignores pins: matches are ordered by how well they match (see [behaviour.md](behaviour.md#rule-2--scans-and-typed-searches)), and a pinned match keeps only its filled pin.
+
+Data comes from `sales/catalog` (value, name, price, stock, low, pinned). A kit tile's value is `KIT n`. Pins are shared by every till of the store: `sales/pinCatalogItem` (item, pinned 1 or 0) stores them in the app config key `pos_pinned_items`, at most 48.
 
 ### Totals
 
@@ -107,26 +110,35 @@ Labels left in `pm-muted`, amounts right. All figures come formatted from the ba
 
 ## Navigation
 
+### AppShell
+
+The frame of every signed-in page, including both register layouts, checkout and settings: the **ModuleRail** on the left, the app's top bar (clock, store name, employee and Logout) fixed at the top, and the OSPOS footer, which is never hidden. The app's module navigation row is hidden; the rail replaces it.
+
+- `app/Views/partial/app_shell.php`, styled by `public/css/app_shell.css`. It is rendered from `partial/header_js.php`, because `header.php` carries gulp inject blocks that a toolkit release cannot change. It holds the rail in a `<template>` and moves it into `<body>` as soon as the body exists.
+- Ordinary pages scroll as before. The body is padded by the rail width (`--app-rail-w`, 72px or 216px), and the top bar is `position: sticky` at z-index 1020, under the rail (1021) and above page content.
+- Full-screen work areas (the register and settings) add `html.app-fill`. They are `position: fixed` between `--app-top` (top bar height), `--app-rail-w` and `--app-bottom` (footer height); the shell measures these and updates them when the top bar or footer resizes. The footer becomes a 1px-bordered white strip at the bottom, so the page itself still never scrolls.
+- Print hides the rail and removes the padding.
+
 ### ModuleRail
 
-The left edge of the touch register and the settings page: a navy column that replaces the app's top navigation. One partial, `app/Views/partial/app_rail.php`, styled by `public/css/app_rail.css`, renders it on both screens; pass `activeModule`.
+The navy column on the left of every page (see **AppShell**). One partial, `app/Views/partial/app_rail.php`, styled by `public/css/app_rail.css`; the shell passes `activeModule`, the first URL segment.
 
 - Collapsed (default) it is 72px of icons; expanded it is 216px with each module's name beside its icon. The chevron button under the "OS" mark toggles it (`aria-expanded`, label **Expand menu** / **Collapse menu**), and the choice is kept per browser in `localStorage` (`ospos.rail.expanded`). The width animates only after first paint, so register refreshes don't replay it.
 - Top: the "OS" mark on a white 44px square (`radius-xl`), linking home.
 - Middle: one 48px link per module the employee may open (from `allowed_modules`), icons from `rail_icons.php` in `pm-rail-icon`; hover and the current module (`is-active`, `aria-current="page"`) use `pm-navy-raised` and white. It scrolls when modules overflow.
 - Foot: the employee's initials in a 36px ring (opens Change password) and Logout, with their names when expanded. On the register the foot keeps 72px clear at the bottom for the AI chat launcher.
-- On the settings page the app's top bar (clock, store name, employee and Logout) stays fixed above the rail; the module navigation row and footer are hidden.
 
 Every link has a `title` from the module's language key, and its name in the link text.
 
-### ScannerHeader
+### ScannerToolbar
 
-The scanner layout's top bar (`pm-bar`, `pm-navy`): brand, where and who, the register mode, and two exits.
+The scanner layout navigates like touch: the **AppShell** rail and top bar replace its old navy header. The scan field shares one row (`pm-scan-row`) with the register menus.
 
-- Left: "OSPOS" (16px/700 white), then location (a menu when there are several), table when dinner tables are on, and the employee's name (opens Change password), in `pm-on-navy-muted` joined by " · ".
-- Right: the mode as segments (`pm-segments`, a radiogroup on `pm-navy-deep`; the current mode is a white 600 segment) — Sales Receipt, Quote, Invoice, Return, Work order, as configured — then **Daily Sales** (with the takings permission) and **Logout** as outlined bar buttons.
+- Order: the scan field (`pm-scan`, flexible, at least 360px), then the mode menu (Sales Receipt, Quote, Invoice, Return, Work order, as configured), the location menu when there are several, the table menu when dinner tables are on, and **Daily Sales** (`#sales_takings_button`, with the takings permission).
+- The menus are `pm-btn` dropdowns as on touch, raised to 64px and `radius-2xl` so they line up with the scan field; their lists open right-aligned. The row wraps under narrow widths.
+- The employee and Logout are on the rail foot and the top bar.
 
-Changing the mode posts `sales/changeMode` through the hidden `#pm-mode-form`. The touch layout shows the same choices as toolbar menus.
+Changing the mode posts `sales/changeMode` through the hidden `#pm-mode-form`.
 
 ## Checkout
 

@@ -180,15 +180,19 @@ $posConfig = [
         'inStock'            => lang('Sales.pos_in_stock'),
         'justScanned'        => lang('Sales.pos_just_scanned'),
         'leftInStock'        => lang('Sales.pos_left_in_stock'),
+        'otherItems'         => lang('Sales.pos_other_items'),
         'pending'            => lang('Sales.pos_pending'),
+        'pin'                => lang('Sales.pos_pin'),
+        'pinFailed'          => lang('Sales.pos_pin_failed'),
+        'pinned'             => lang('Sales.pos_pinned'),
         'unableToAdd'        => lang('Sales.unable_to_add_item'),
+        'unpin'              => lang('Sales.pos_unpin'),
     ],
 ];
 ?>
 
 <?php if (empty($registerFragment)): ?>
 <?= view('partial/header') ?>
-<link rel="stylesheet" href="<?= base_url('css/app_rail.css') ?>">
 <link rel="stylesheet" href="<?= base_url('css/pos_modern.css') ?>">
 <?php endif; ?>
 

@@ -2,8 +2,6 @@
 /** Touch register (layout A). Included by sales/register_modern.php, which prepares the variables used here. */
 ?>
 <div class="pm-touch-layout">
-    <?= view('partial/app_rail', ['activeModule' => 'sales', 'allowed_modules' => $allowed_modules ?? [], 'user_info' => $user_info]) ?>
-
     <main class="pm-main">
         <div class="pm-toolbar">
             <?= form_open('sales/add', ['id' => 'pm-add-form', 'class' => 'pm-search', 'autocomplete' => 'off']) ?>

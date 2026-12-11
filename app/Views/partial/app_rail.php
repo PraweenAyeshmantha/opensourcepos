@@ -1,7 +1,7 @@
 <?php
 /**
- * Left navigation rail shared by the modern register and the settings page. It collapses to icons or expands
- * to show module names; the choice is remembered per browser.
+ * Left navigation rail on every signed-in page, rendered by partial/app_shell.php. It collapses to icons or
+ * expands to show module names; the shell remembers the choice per browser.
  *
  * @var string $activeModule
  * @var array  $allowed_modules
@@ -47,37 +47,3 @@ $collapseLabel = lang('Common.rail_collapse');
         </a>
     </div>
 </nav>
-<script>
-    (function() {
-        const rail = document.getElementById('app-rail');
-        const toggle = rail.querySelector('[data-rail-toggle]');
-        const storageKey = 'ospos.rail.expanded';
-
-        function apply(expanded) {
-            const label = expanded ? toggle.dataset.labelCollapse : toggle.dataset.labelExpand;
-            rail.classList.toggle('is-expanded', expanded);
-            toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-            toggle.setAttribute('aria-label', label);
-            toggle.title = label;
-        }
-
-        let stored = null;
-        try {
-            stored = window.localStorage.getItem(storageKey);
-        } catch (error) {
-            stored = null;
-        }
-        apply(stored === '1');
-        window.requestAnimationFrame(() => rail.classList.add('is-ready'));
-
-        toggle.addEventListener('click', () => {
-            const expanded = !rail.classList.contains('is-expanded');
-            apply(expanded);
-            try {
-                window.localStorage.setItem(storageKey, expanded ? '1' : '0');
-            } catch (error) {
-                // Private browsing can refuse storage; the rail still toggles for this page.
-            }
-        });
-    })();
-</script>

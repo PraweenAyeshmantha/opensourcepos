@@ -1,13 +1,9 @@
+/* The register fills the space the application shell leaves (app_shell.css): below the top bar, right of the
+   module rail and above the footer. The page itself never scrolls. */
 html.pm-page,
 html.pm-page body {
     overflow: hidden;
     height: 100%;
-}
-
-html.pm-page .topbar,
-html.pm-page .navbar,
-html.pm-page #footer {
-    display: none;
 }
 
 .pm {
@@ -21,7 +17,10 @@ html.pm-page #footer {
     --pm-accent: #0E7C66;
     --pm-danger: #B42318;
     position: fixed;
-    inset: 0;
+    top: var(--app-top, 0px);
+    right: 0;
+    bottom: var(--app-bottom, 0px);
+    left: var(--app-rail-w, 0px);
     z-index: 1000;
     display: flex;
     flex-direction: column;
@@ -32,6 +31,10 @@ html.pm-page #footer {
     font-size: 14px;
     line-height: 1.4;
     text-align: left;
+}
+
+html.app-shell-ready .pm {
+    transition: left .18s ease;
 }
 
 .pm *,
@@ -143,6 +146,12 @@ html.pm-page #footer {
     font-size: 14px;
 }
 
+a.pm-btn {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
 .pm-btn-dark {
     border: none;
     background: var(--pm-navy);
@@ -215,8 +224,8 @@ html.pm-page #footer {
     display: flex;
 }
 
-/* The AI chat launcher sits over the bottom-left corner of the register, so keep the rail foot clear of it. */
-.pm .app-rail-foot {
+/* The AI chat launcher sits over the bottom-left corner of the rail on the register, so keep the rail foot clear of it. */
+html.pm-page .app-rail-foot {
     padding-bottom: 72px;
 }
 
@@ -305,6 +314,16 @@ html.pm-page #footer {
     opacity: .6;
 }
 
+.pm-tile-wrap {
+    position: relative;
+    display: flex;
+    min-width: 0;
+}
+
+.pm-tile-wrap > .pm-tile {
+    flex: 1;
+}
+
 .pm-tile {
     text-align: left;
     background: #ffffff;
@@ -373,6 +392,79 @@ html.pm-page #footer {
 
 .pm-tile-stock.is-low {
     color: var(--pm-danger);
+}
+
+.pm-tile-pin {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+}
+
+.pm-tile-pin-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid var(--pm-line);
+    background: #ffffff;
+    color: var(--pm-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pm-tile-wrap:hover .pm-tile-pin,
+.pm-tile-wrap:focus-within .pm-tile-pin,
+.pm-tile-pin[aria-pressed="true"] {
+    opacity: 1;
+}
+
+.pm-tile-pin:hover .pm-tile-pin-mark,
+.pm-tile-pin:focus-visible .pm-tile-pin-mark {
+    border-color: var(--pm-navy);
+    color: var(--pm-navy);
+}
+
+.pm-tile-pin:focus-visible {
+    outline: none;
+}
+
+.pm-tile-pin[aria-pressed="true"] .pm-tile-pin-mark {
+    border-color: var(--pm-navy);
+    background: var(--pm-navy);
+    color: #ffffff;
+}
+
+.pm-tile-pin[aria-pressed="true"] svg {
+    fill: currentColor;
+}
+
+@media (pointer: coarse) {
+    .pm-tile-pin {
+        opacity: .75;
+    }
+}
+
+.pm-grid-head {
+    grid-column: 1 / -1;
+    margin: 4px 0 -4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--pm-muted);
+}
+
+.pm-grid-head:first-child {
+    margin-top: 0;
 }
 
 .pm-tile-more {
@@ -706,84 +798,27 @@ th.pm-col-total {
     flex-direction: column;
 }
 
-.pm-bar {
-    background: var(--pm-navy);
-    color: #ffffff;
-    padding: 12px 24px;
+.pm-scan-wrap {
+    padding: 20px 24px 0;
+}
+
+.pm-scan-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
 }
 
-.pm-bar-brand {
-    font-weight: 700;
-    font-size: 16px;
-    color: #ffffff !important;
+.pm-scan-row > .pm-scan {
+    flex: 1 1 360px;
+    min-width: 0;
 }
 
-.pm-bar-info {
-    font-size: 13px;
-    color: #C9D4DF;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.pm-bar-link {
-    border: none;
-    background: none;
-    padding: 0;
-    font-size: 13px;
-    color: #C9D4DF !important;
-}
-
-.pm-bar-link:hover {
-    color: #ffffff !important;
-}
-
-.pm-bar-spacer {
-    flex: 1;
-}
-
-.pm-segments {
-    display: flex;
-    background: #22313F;
-    border-radius: 10px;
-    padding: 4px;
-    gap: 4px;
-}
-
-.pm-segments button {
-    height: 36px;
-    padding: 0 14px;
-    border-radius: 8px;
-    border: none;
-    background: transparent;
-    color: #C9D4DF;
-    font-size: 13px;
-}
-
-.pm-segments button[aria-checked="true"] {
-    background: #ffffff;
-    color: var(--pm-navy);
-    font-weight: 600;
-}
-
-.pm-bar-btn {
-    height: 36px;
-    padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid #4A6178;
-    background: transparent;
-    color: #ffffff !important;
-    font-size: 13px;
-    display: inline-flex;
-    align-items: center;
-}
-
-.pm-scan-wrap {
-    padding: 20px 24px 0;
+.pm-scan-row .pm-btn {
+    height: 64px;
+    padding: 0 18px;
+    border-radius: 14px;
+    font-size: 15px;
 }
 
 .pm-scan {
@@ -1076,7 +1111,7 @@ th.pm-col-total {
 .pm-keys {
     background: #ffffff;
     border-top: 1px solid #DCE2E8;
-    padding: 10px 96px 10px 24px;
+    padding: 10px 24px;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -1544,32 +1579,6 @@ html.pm-page .ai-chat-popover {
     left: 0;
     right: auto;
     bottom: 60px;
-}
-
-html.pm-page.pm-layout-scanner .ai-chat-widget,
-html.pm-page.pm-screen-checkout .ai-chat-widget {
-    left: auto;
-    right: 24px;
-}
-
-html.pm-page.pm-layout-scanner .ai-chat-popover,
-html.pm-page.pm-screen-checkout .ai-chat-popover {
-    left: auto;
-    right: 0;
-}
-
-html.pm-page.pm-layout-scanner .ai-chat-widget {
-    bottom: 8px;
-}
-
-html.pm-page.pm-screen-checkout .ai-chat-widget {
-    top: 14px;
-    bottom: auto;
-}
-
-html.pm-page.pm-screen-checkout .ai-chat-popover {
-    top: 60px;
-    bottom: auto;
 }
 
 @media (max-width: 1280px) {

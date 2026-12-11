@@ -20,7 +20,7 @@ Design for 1366 × 768, the smallest size the register supports. Screenshots of 
 
 | Region | Width | What it holds |
 | --- | --- | --- |
-| Module rail | `rail-width` 72px | navy, icons only |
+| Module rail | `rail-width` 72px | navy, icons only (216px with names); part of the app shell on every page |
 | Main column | flexible | search with F1 hint, mode / location / table menus, Suspended · N, + New Item, category chips, product tile grid |
 | Sale panel | `sale-panel-width` 420px | title with ⋯ menu, customer box, cart lines with −/+ steppers, totals, Bill discount / Suspend / Cancel, one green **Charge** button |
 
@@ -28,8 +28,8 @@ Design for 1366 × 768, the smallest size the register supports. Screenshots of 
 
 | Region | What it holds |
 | --- | --- |
-| Header | navy bar: location, table, cashier, the mode segments, Daily Sales, Logout |
-| Scan field | 64px tall, with the "Scanner ready" indicator and the `3*` tip below it |
+| Module rail | the same rail as touch, from the app shell |
+| Scan row | the 64px scan field with the "Scanner ready" indicator, then the mode, location and table menus and Daily Sales; the `3*` tip below it |
 | Lines table | `#`, Item #, Item, Price, Qty, Disc, Total |
 | Summary | `side-panel-width` 400px: customer card, totals card with Amount Due, green **Pay F12** button |
 | Footer | function-key strip, F1 to F12 |
@@ -43,7 +43,7 @@ Design for 1366 × 768, the smallest size the register supports. Screenshots of 
 
 ## Principles
 
-1. **The screen is the till.** The register covers the whole viewport (`position: fixed`, the app chrome hidden) and must never scroll as a page. Only the inner lists scroll: the product grid, cart lines and lines table. Design for 1366 × 768 first. Check 1920 × 1080 too, and the compact rules under 1280px wide and 820px tall.
+1. **The screen is the till.** The register fills the space the app shell leaves (`position: fixed` between the top bar, the module rail and the footer strip) and must never scroll as a page. Only the inner lists scroll: the product grid, cart lines and lines table. Design for 1366 × 768 first. Check 1920 × 1080 too, and the compact rules under 1280px wide and 820px tall.
 2. **The search box owns the keyboard.** A barcode reader is a keyboard. On desktop, focus returns to the item search after every action. On touch devices it is not grabbed, so the on-screen keyboard stays closed, but any keystroke typed outside a text field lands in the search. See [behaviour.md](behaviour.md).
 3. **One green button.** `pm-accent` means money moves forward: Charge, Pay, Complete. Each screen has exactly one. Everything else is navy, white or, for Cancel, outlined in `pm-danger`.
 4. **Borders, not shadows.** Surfaces are white on a light grey page, separated by 1px borders (`pm-line`, `pm-line-card`, `pm-line-soft`). The only shadow is the search field's `focus-ring`.
@@ -62,7 +62,7 @@ The palette is a navy brand colour, one green for money, one red for danger, and
   - Sunken boxes, like the customer box and the disabled amount field, use `pm-surface-sunken`.
   - Table heads and function keys use `pm-surface-head`.
 - **Navy (`pm-navy`)** is the brand. It is the ground for:
-  - the rail and the scanner header
+  - the rail
   - dark buttons: + New Item, Add Payment, the function-key caps
   - selected states: chips, segments, menu items, the selected payment method's 2px border
   - the Amount Due card in checkout.
@@ -123,7 +123,7 @@ Icons are inline SVG line drawings on a 24 × 24 grid:
 - drawn at 20–22px in the rail and 18–26px inside fields and buttons
 - the rail's module icons are mapped by module id in `app/Views/sales/modern/rail_icons.php`.
 
-Unicode is used only where it reads as text: ▾ for menus, ⋯ for the overflow menu, − and + on steppers, × to remove a payment, ⌫ on the keypad. There is no logo file. The rail shows "OS" on a white rounded square, and the scanner header shows "OSPOS" in 16px/700 white.
+Unicode is used only where it reads as text: ▾ for menus, ⋯ for the overflow menu, − and + on steppers, × to remove a payment, ⌫ on the keypad. There is no logo file. The rail shows "OS" on a white rounded square.
 
 ## Components
 

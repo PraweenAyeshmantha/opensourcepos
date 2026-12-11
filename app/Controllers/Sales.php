@@ -9,6 +9,7 @@ use App\Libraries\PromotionDiscount;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
 use App\Libraries\Token_lib;
+use App\Models\Appconfig;
 use App\Models\Customer;
 use App\Models\Customer_rewards;
 use App\Models\Dinner_table;
@@ -23,6 +24,8 @@ use App\Models\Stock_location;
 use App\Models\Tokens\Token_invoice_count;
 use App\Models\Tokens\Token_customer;
 use App\Models\Tokens\Token_invoice_sequence;
+use CodeIgniter\Database\BaseBuilder;
+use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Config\OSPOS;
@@ -33,6 +36,7 @@ class Sales extends Secure_Controller
 {
     private const CATALOG_PAGE_SIZE      = 48;
     private const CATALOG_CATEGORY_LIMIT = 100;
+    private const CATALOG_PIN_LIMIT      = 48;
 
     protected $helpers = ['file'];
     private Barcode_lib $barcode_lib;
@@ -630,16 +634,21 @@ class Sales extends Secure_Controller
         $db       = db_connect();
         $saleable = static fn () => $db->table('items')->where('items.deleted', 0)->whereIn('items.item_type', [ITEM, ITEM_AMOUNT_ENTRY]);
         $entries  = [];
+        $pins     = $this->catalogPins((string) ($this->config['pos_pinned_items'] ?? ''));
 
         if ($kits) {
             $builder = $db->table('item_kits')->select('item_kit_id, name');
             if ($term !== '') {
                 $builder->like('name', $term);
+                $this->orderCatalogByRelevance($builder, $db, $term, 'name');
+            } else {
+                $this->orderCatalogByPins($builder, $db, 'item_kit_id', $pins, 'KIT ');
             }
             $rows = $builder->orderBy('name')->orderBy('item_kit_id')->limit(self::CATALOG_PAGE_SIZE + 1, $offset)->get()->getResult();
 
             foreach (array_slice($rows, 0, self::CATALOG_PAGE_SIZE) as $row) {
-                $entries[] = ['value' => 'KIT ' . $row->item_kit_id, 'name' => $row->name, 'price' => '', 'stock' => null, 'low' => false];
+                $value     = 'KIT ' . $row->item_kit_id;
+                $entries[] = ['value' => $value, 'name' => $row->name, 'price' => '', 'stock' => null, 'low' => false, 'pinned' => in_array($value, $pins, true)];
             }
         } else {
             $builder = $saleable()
@@ -650,6 +659,9 @@ class Sales extends Secure_Controller
             }
             if ($term !== '') {
                 $builder->groupStart()->like('items.name', $term)->orLike('items.item_number', $term)->groupEnd();
+                $this->orderCatalogByRelevance($builder, $db, $term, 'items.name', 'items.item_number');
+            } else {
+                $this->orderCatalogByPins($builder, $db, 'items.item_id', $pins, '');
             }
             $rows = $builder->orderBy('items.name')->orderBy('items.item_id')->limit(self::CATALOG_PAGE_SIZE + 1, $offset)->get()->getResult();
 
@@ -657,11 +669,12 @@ class Sales extends Secure_Controller
                 $tracksStock = (int) $row->stock_type === HAS_STOCK;
                 $quantity    = (float) ($row->quantity ?? 0);
                 $entries[]   = [
-                    'value' => (string) $row->item_id,
-                    'name'  => $row->name . (! empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $row->pack_name : ''),
-                    'price' => to_currency($row->unit_price),
-                    'stock' => $tracksStock ? to_quantity_decimals($quantity) : null,
-                    'low'   => $tracksStock && $quantity <= (float) $row->reorder_level,
+                    'value'  => (string) $row->item_id,
+                    'name'   => $row->name . (! empty($this->config['multi_pack_enabled']) ? NAME_SEPARATOR . $row->pack_name : ''),
+                    'price'  => to_currency($row->unit_price),
+                    'stock'  => $tracksStock ? to_quantity_decimals($quantity) : null,
+                    'low'    => $tracksStock && $quantity <= (float) $row->reorder_level,
+                    'pinned' => in_array((string) $row->item_id, $pins, true),
                 ];
             }
         }
@@ -677,6 +690,102 @@ class Sales extends Secure_Controller
         }
 
         return $this->response->setJSON($catalog);
+    }
+
+    /**
+     * Pins an item or kit to the top of the touch register's product grid, or unpins it. Pins are shared by
+     * every till of the store and kept in the app_config key pos_pinned_items, oldest pin first.
+     */
+    public function postPinCatalogItem(): ResponseInterface
+    {
+        $value  = trim((string) $this->request->getPost('item'));
+        $pinned = $this->request->getPost('pinned') === '1';
+
+        if (preg_match('/^(?:KIT )?[1-9]\d*$/', $value) !== 1 || ($pinned && ! $this->isSaleableCatalogValue($value))) {
+            return $this->response->setJSON(['success' => false]);
+        }
+
+        $appconfig = model(Appconfig::class);
+        $pins      = array_values(array_diff($this->catalogPins($appconfig->get_value('pos_pinned_items')), [$value]));
+
+        if ($pinned) {
+            if (count($pins) >= self::CATALOG_PIN_LIMIT) {
+                return $this->response->setJSON(['success' => false]);
+            }
+            $pins[] = $value;
+        }
+
+        $saved = $appconfig->save(['pos_pinned_items' => json_encode($pins, JSON_THROW_ON_ERROR)]);
+
+        return $this->response->setJSON(['success' => $saved, 'pinned' => $pinned]);
+    }
+
+    /**
+     * @return list<string> Catalog values ("12" for an item, "KIT 3" for a kit)
+     */
+    private function catalogPins(string $stored): array
+    {
+        $pins = json_decode($stored, true);
+        if (! is_array($pins)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter($pins, static fn ($pin): bool => is_string($pin) && preg_match('/^(?:KIT )?[1-9]\d*$/', $pin) === 1)));
+    }
+
+    private function isSaleableCatalogValue(string $value): bool
+    {
+        $db = db_connect();
+
+        if (str_starts_with($value, 'KIT ')) {
+            return $db->table('item_kits')->where('item_kit_id', (int) substr($value, 4))->countAllResults() === 1;
+        }
+
+        return $db->table('items')->where('item_id', (int) $value)->where('deleted', 0)
+            ->whereIn('item_type', [ITEM, ITEM_AMOUNT_ENTRY])->countAllResults() === 1;
+    }
+
+    /**
+     * Search results rank exact name or item number matches first, then names starting with the term, names
+     * with a word starting with it, item numbers starting with it, and finally any other match.
+     */
+    private function orderCatalogByRelevance(BaseBuilder $builder, BaseConnection $db, string $term, string $nameColumn, ?string $numberColumn = null): void
+    {
+        $name    = $db->protectIdentifiers($nameColumn);
+        $exact   = $db->escape($term);
+        $prefix  = $db->escape($db->escapeLikeString($term) . '%');
+        $word    = $db->escape('% ' . $db->escapeLikeString($term) . '%');
+        $number  = $numberColumn === null ? null : $db->protectIdentifiers($numberColumn);
+        $ranking = "CASE WHEN {$name} = {$exact}" . ($number === null ? '' : " OR {$number} = {$exact}") . ' THEN 0'
+            . " WHEN {$name} LIKE {$prefix} ESCAPE '!' THEN 1"
+            . " WHEN {$name} LIKE {$word} ESCAPE '!' THEN 2"
+            . ($number === null ? '' : " WHEN {$number} LIKE {$prefix} ESCAPE '!' THEN 3")
+            . ' ELSE 4 END';
+
+        $builder->orderBy($ranking, '', false);
+    }
+
+    private function orderCatalogByPins(BaseBuilder $builder, BaseConnection $db, string $idColumn, array $pins, string $prefix): void
+    {
+        $ids = [];
+
+        foreach ($pins as $pin) {
+            if ($prefix === '' ? ctype_digit($pin) : str_starts_with($pin, $prefix)) {
+                $ids[] = (int) substr($pin, strlen($prefix));
+            }
+        }
+
+        if ($ids === []) {
+            return;
+        }
+
+        $cases = '';
+
+        foreach ($ids as $position => $id) {
+            $cases .= " WHEN {$id} THEN {$position}";
+        }
+
+        $builder->orderBy('CASE ' . $db->protectIdentifiers($idColumn) . $cases . ' ELSE ' . count($ids) . ' END', '', false);
     }
 
     private function findItemMatches(string $term, string $selectedId): array

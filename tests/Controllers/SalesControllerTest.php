@@ -5,6 +5,7 @@ namespace Tests\Controllers;
 use App\Controllers\Sales;
 use CodeIgniter\Database\Config;
 use CodeIgniter\Test\CIUnitTestCase;
+use App\Models\Appconfig;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Config\Services;
@@ -2099,7 +2100,7 @@ class SalesControllerTest extends CIUnitTestCase
         });
     }
 
-    public function testGetIndex_RendersTouchRegisterWithCollapsibleModuleRail(): void
+    public function testGetIndex_RendersTouchRegisterInsideTheApplicationShell(): void
     {
         $this->withPosUi(POS_UI_MODERN, function (): void {
             $this->loginAs($this->createCashierEmployee());
@@ -2107,8 +2108,12 @@ class SalesControllerTest extends CIUnitTestCase
             $body = $this->get('/sales')->getBody();
 
             $this->assertStringContainsString('css/app_rail.css', $body);
+            $this->assertStringContainsString('css/app_shell.css', $body);
             $xpath = $this->registerXpath($body);
-            $rail  = $xpath->query('//div[contains(@class, "pm-touch-layout")]/nav[@id="app-rail"]')->item(0);
+            $this->assertSame(0, $xpath->query('//div[@id="sales-register"]//nav[@id="app-rail"]')->length);
+            $this->assertNotNull($xpath->query('//div[contains(@class, "topbar")]')->item(0));
+            $this->assertNotNull($xpath->query('//div[@id="footer"]')->item(0));
+            $rail = $xpath->query('//template[@id="app-shell-rail"]//nav[@id="app-rail"]')->item(0);
             $this->assertNotNull($rail);
             $toggle = $xpath->query('.//button[@data-rail-toggle]', $rail)->item(0);
             $this->assertSame('false', $toggle->getAttribute('aria-expanded'));
@@ -2133,9 +2138,14 @@ class SalesControllerTest extends CIUnitTestCase
             $xpath = $this->registerXpath($body);
             $config = json_decode($xpath->query('//script[contains(@class, "pm-config")]')->item(0)->textContent, true);
             $this->assertSame('scanner', $config['layout']);
-            $modes = array_map(static fn ($node) => $node->getAttribute('data-pm-mode'), iterator_to_array($xpath->query('//div[contains(@class, "pm-segments")]/button')));
+            $this->assertSame(0, $xpath->query('//header[contains(@class, "pm-bar")]')->length);
+            $this->assertNotNull($xpath->query('//template[@id="app-shell-rail"]//nav[@id="app-rail"]//a[@aria-current="page" and @href="' . base_url('sales') . '"]')->item(0));
+            $row   = $xpath->query('//div[contains(@class, "pm-scan-row")]')->item(0);
+            $this->assertNotNull($xpath->query('.//form[@id="pm-add-form"]/input[@id="item"]', $row)->item(0));
+            $modes = array_map(static fn ($node) => $node->getAttribute('data-pm-mode'), iterator_to_array($xpath->query('.//ul[contains(@class, "pm-menu")]/li/a[@data-pm-mode]', $row)));
             $this->assertContains('sale', $modes);
             $this->assertContains('return', $modes);
+            $this->assertSame('active', $xpath->query('.//li[a[@data-pm-mode="sale"]]', $row)->item(0)->getAttribute('class'));
             foreach (['F1', 'F4', 'F6', 'F8', 'F12'] as $key) {
                 $this->assertSame(1, $xpath->query('//*[@data-pm-key="' . $key . '"]')->length, $key);
             }
@@ -2273,8 +2283,99 @@ class SalesControllerTest extends CIUnitTestCase
 
         $catalog = json_decode($this->get('/sales/catalog?kits=1&term=' . rawurlencode($name))->getJSON(), true);
 
-        $this->assertSame([['value' => 'KIT ' . $kitId, 'name' => $name, 'price' => '', 'stock' => null, 'low' => false]], $catalog['items']);
+        $this->assertSame([['value' => 'KIT ' . $kitId, 'name' => $name, 'price' => '', 'stock' => null, 'low' => false, 'pinned' => false]], $catalog['items']);
         $this->assertTrue($catalog['hasKits']);
+    }
+
+    public function testGetCatalog_AcceptsExactMatchesFirstForSearches(): void
+    {
+        $term = 'Rk' . substr(uniqid(), -6);
+        $names = ['contains' => 'Ab' . $term . 'c', 'word' => 'Green ' . $term, 'prefix' => $term . ' Cup', 'exact' => $term];
+        $ids = [];
+        $db = Database::connect();
+        foreach ($names as $kind => $name) {
+            $ids[$kind] = $this->createTestItem(HAS_NO_STOCK);
+            $db->table('items')->where('item_id', $ids[$kind])->update(['name' => $name]);
+        }
+        $ids['number'] = $this->createTestItem(HAS_NO_STOCK);
+        $db->table('items')->where('item_id', $ids['number'])->update(['name' => 'Zz numbered', 'item_number' => $term]);
+        $this->loginAs($this->createCashierEmployee());
+
+        $catalog = json_decode($this->get('/sales/catalog?term=' . rawurlencode($term))->getJSON(), true);
+
+        $values = array_column($catalog['items'], 'value');
+        $this->assertSame([(string) $ids['exact'], (string) $ids['number']], array_slice($values, 0, 2));
+        $this->assertSame([(string) $ids['prefix'], (string) $ids['word'], (string) $ids['contains']], array_slice($values, 2));
+    }
+
+    public function testPostPinCatalogItem_AcceptsPinnedItemsFirstWhenBrowsing(): void
+    {
+        $category = 'Pins ' . uniqid();
+        $db = Database::connect();
+        $firstId = $this->createTestItem(HAS_NO_STOCK);
+        $lastId = $this->createTestItem(HAS_NO_STOCK);
+        $db->table('items')->where('item_id', $firstId)->update(['category' => $category, 'name' => 'Aa pinned test']);
+        $db->table('items')->where('item_id', $lastId)->update(['category' => $category, 'name' => 'Zz pinned test']);
+        $this->loginAs($this->createCashierEmployee());
+
+        try {
+            $response = $this->post('/sales/pinCatalogItem', ['item' => (string) $lastId, 'pinned' => '1']);
+
+            $this->assertTrue(json_decode($response->getJSON(), true)['success']);
+            $browse = json_decode($this->get('/sales/catalog?category=' . rawurlencode($category))->getJSON(), true);
+            $this->assertSame([(string) $lastId, (string) $firstId], array_column($browse['items'], 'value'));
+            $this->assertSame([true, false], array_column($browse['items'], 'pinned'));
+        } finally {
+            $this->post('/sales/pinCatalogItem', ['item' => (string) $lastId, 'pinned' => '0']);
+        }
+    }
+
+    public function testPostPinCatalogItem_AcceptsSearchOrderThatIgnoresPins(): void
+    {
+        $term = 'Pq' . substr(uniqid(), -6);
+        $db = Database::connect();
+        $exactId = $this->createTestItem(HAS_NO_STOCK);
+        $pinnedId = $this->createTestItem(HAS_NO_STOCK);
+        $db->table('items')->where('item_id', $exactId)->update(['name' => $term]);
+        $db->table('items')->where('item_id', $pinnedId)->update(['name' => 'Aa ' . $term]);
+        $this->loginAs($this->createCashierEmployee());
+
+        try {
+            $this->post('/sales/pinCatalogItem', ['item' => (string) $pinnedId, 'pinned' => '1']);
+
+            $search = json_decode($this->get('/sales/catalog?term=' . rawurlencode($term))->getJSON(), true);
+            $this->assertSame([(string) $exactId, (string) $pinnedId], array_column($search['items'], 'value'));
+            $this->assertSame([false, true], array_column($search['items'], 'pinned'));
+        } finally {
+            $this->post('/sales/pinCatalogItem', ['item' => (string) $pinnedId, 'pinned' => '0']);
+        }
+    }
+
+    public function testPostPinCatalogItem_AcceptsUnpin(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $this->loginAs($this->createCashierEmployee());
+        $this->post('/sales/pinCatalogItem', ['item' => (string) $itemId, 'pinned' => '1']);
+
+        $response = $this->post('/sales/pinCatalogItem', ['item' => (string) $itemId, 'pinned' => '0']);
+
+        $this->assertTrue(json_decode($response->getJSON(), true)['success']);
+        $pins = json_decode(model(Appconfig::class)->get_value('pos_pinned_items'), true);
+        $this->assertNotContains((string) $itemId, $pins);
+    }
+
+    public function testPostPinCatalogItem_RejectsUnknownAndDeletedItems(): void
+    {
+        $deletedId = $this->createTestItem(HAS_NO_STOCK);
+        Database::connect()->table('items')->where('item_id', $deletedId)->update(['deleted' => 1]);
+        $this->loginAs($this->createCashierEmployee());
+        $before = model(Appconfig::class)->get_value('pos_pinned_items');
+
+        foreach (['abc', '0', '999999999', (string) $deletedId, 'KIT 999999999'] as $value) {
+            $response = $this->post('/sales/pinCatalogItem', ['item' => $value, 'pinned' => '1']);
+            $this->assertFalse(json_decode($response->getJSON(), true)['success'], $value);
+        }
+        $this->assertSame($before, model(Appconfig::class)->get_value('pos_pinned_items'));
     }
 
     public function testPostAdd_AcceptsCatalogTileSelectionByName(): void

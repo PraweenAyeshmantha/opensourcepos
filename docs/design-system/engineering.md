@@ -8,7 +8,8 @@ How the modern register is put together, and the rules a change must follow so t
 | --- | --- |
 | `app/Config/Constants.php` | `POS_UI_TRADITIONAL`, `POS_UI_MODERN` (touch), `POS_UI_SCANNER`, `POS_UI_OPTIONS` |
 | `app/Controllers/Config.php`, `app/Views/configs/general_config.php` | The **POS UI** setting (`pos_ui`, default `traditional`) |
-| `app/Controllers/Sales.php` | `reload()` picks `sales/register` or `sales/register_modern`. `getCatalog()` serves the touch product grid. |
+| `app/Controllers/Sales.php` | `reload()` picks `sales/register` or `sales/register_modern`. `getCatalog()` serves the touch product grid, ordered by pins or by search relevance; `postPinCatalogItem()` pins and unpins. |
+| `app/Views/partial/app_shell.php`, `app_rail.php`, `public/css/app_shell.css`, `app_rail.css` | The app shell (rail, fixed top bar, footer) on every page, register included |
 | `app/Views/sales/register.php` | The traditional register. Do not change it for modern work. |
 | `app/Views/sales/register_modern.php` | Prepares view data, the `pm-config` JSON and the hidden forms; includes the parts below |
 | `app/Views/sales/modern/touch.php`, `scanner.php`, `checkout.php`, `dialogs.php`, `rail_icons.php` | The markup |

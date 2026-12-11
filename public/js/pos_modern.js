@@ -2,6 +2,8 @@
     'use strict';
 
     const SCREEN_KEY = 'osposModernScreen';
+    const SELECT_ON_FOCUS = '.pm-modal input.form-control';
+    const PIN_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4z"></path><path d="M12 14v7"></path></svg>';
     const TINTS = [
         ['#E7EEF5', '#2c3e50'],
         ['#E4F2EC', '#0E5C4C'],
@@ -601,7 +603,7 @@
 
     function initDialogs() {
         if (window.dialog_support) {
-            dialog_support.init('#sales-register a.modal-dlg, #sales-register button.modal-dlg');
+            dialog_support.init('#sales-register a.modal-dlg, #sales-register button.modal-dlg, #app-rail a.modal-dlg, .topbar a.modal-dlg');
         }
         if (window.table_support) {
             table_support.handle_submit = function (resource, response, stayOpen) {
@@ -717,7 +719,19 @@
         }
 
         grid.textContent = '';
-        catalog.items.forEach((entry) => {
+        const grouped = catalog.term === '' && catalog.items.some((entry) => entry.pinned);
+        const head = (label) => {
+            const element = document.createElement('div');
+            element.className = 'pm-grid-head';
+            element.textContent = label;
+            grid.appendChild(element);
+        };
+        catalog.items.forEach((entry, index) => {
+            if (grouped && index === 0) {
+                head(text('pinned'));
+            } else if (grouped && !entry.pinned && catalog.items[index - 1].pinned) {
+                head(text('otherItems'));
+            }
             const isKit = entry.value.startsWith('KIT ');
             const [tint, ink] = TINTS[isKit ? 5 : hash(entry.name) % 5];
             const tile = document.createElement('button');
@@ -743,7 +757,21 @@
             foot.append(price, stock);
             tile.append(art, name, foot);
             tile.addEventListener('click', () => queueItem(entry.value, entry.value));
-            grid.appendChild(tile);
+            const pin = document.createElement('button');
+            pin.type = 'button';
+            pin.className = 'pm-tile-pin';
+            pin.setAttribute('aria-pressed', entry.pinned ? 'true' : 'false');
+            pin.setAttribute('aria-label', (entry.pinned ? text('unpin') : text('pin')) + ': ' + entry.name);
+            pin.title = entry.pinned ? text('unpin') : text('pin');
+            const mark = document.createElement('span');
+            mark.className = 'pm-tile-pin-mark';
+            mark.innerHTML = PIN_ICON;
+            pin.appendChild(mark);
+            pin.addEventListener('click', () => togglePin(entry));
+            const wrap = document.createElement('div');
+            wrap.className = 'pm-tile-wrap';
+            wrap.append(tile, pin);
+            grid.appendChild(wrap);
         });
         if (catalog.more) {
             const more = document.createElement('button');
@@ -765,6 +793,29 @@
         }
         grid.classList.toggle('is-loading', catalog.loading);
         grid.scrollTop = catalog.scroll;
+    }
+
+    function togglePin(entry) {
+        const pinned = !entry.pinned;
+        $.ajax({
+            url: url('sales/pinCatalogItem'),
+            type: 'post',
+            data: {item: entry.value, pinned: pinned ? '1' : '0'},
+            dataType: 'json',
+            timeout: 20000,
+        }).done((response) => {
+            if (!response || response.success !== true) {
+                notify(text('pinFailed'), 'danger');
+                return;
+            }
+            entry.pinned = pinned;
+            if (state.catalog.term === '') {
+                loadCatalog();
+            } else {
+                renderCatalog();
+            }
+        }).fail(() => notify(text('pinFailed'), 'danger'));
+        focusSearch();
     }
 
     function initCatalog() {
@@ -1272,6 +1323,21 @@
         $(document).on('change', '#sales-register #price_work_orders', function () {
             $.post(url('sales/setPriceWorkOrders'), {price_work_orders: this.checked});
         });
+        $(document).on('focus', SELECT_ON_FOCUS, function () {
+            this.select();
+        });
+        $(document).on('mousedown', SELECT_ON_FOCUS, function () {
+            if (document.activeElement !== this) {
+                this.dataset.pmSelectOnRelease = '1';
+            }
+        });
+        $(document).on('mouseup', SELECT_ON_FOCUS, function (event) {
+            if (this.dataset.pmSelectOnRelease === '1') {
+                delete this.dataset.pmSelectOnRelease;
+                event.preventDefault();
+                this.select();
+            }
+        });
         $(document).on('submit', '#pm-line-form', submitLineEditor);
         $(document).on('submit', '#pm-bill-discount-form', (event) => {
             event.preventDefault();
@@ -1330,7 +1396,7 @@
     $(() => {
         const element = document.getElementById('sales-register');
         if (element && element.classList.contains('pm')) {
-            document.documentElement.classList.add('pm-page');
+            document.documentElement.classList.add('pm-page', 'app-fill');
             bindDocument();
             mount(element);
         }

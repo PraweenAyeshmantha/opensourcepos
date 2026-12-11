@@ -34,6 +34,7 @@ A scan is the barcode's characters followed by Enter. Typing a term and pressing
 | **Nothing matches** | The term goes to the backend unchanged, so kit numbers (`KIT 12`), receipt numbers in return mode, price- or weight-embedded barcodes and item ids still work. If the backend can't add it, the usual error message shows. |
 
 - **Multiplier:** `3*` before a scan or a term adds 3. If the term then matches several items, the multiplier is kept for the item the cashier picks.
+- **Search order:** matches come back best first: an exact name or item number, then names starting with the term, names with a word starting with it, item numbers starting with it, then any other match. Pinned items get no priority while a term is typed; they lead the grid only when the search is empty.
 - **Typing in the touch layout:** typing in the search filters the grid 250ms after the last key. A scan finishes long before that, and pressing Enter cancels the pending filter.
 - **Explicit picks are final:** a tile tap or a chosen suggestion adds exactly that item (`selected_item_id`). It is never asked about again.
 - **Queued scans:** scans that arrive while a request is running wait in a queue and are added in order. None are dropped.
@@ -66,6 +67,7 @@ The Alt shortcuts configured in OSPOS keep working on top of these. The scanner 
 - **Touch:** tapping a line opens the line editor. The −/+ stepper changes quantity directly; it is disabled for serialized items.
 - **Scanner:** click or ↑/↓ selects a line. Double-click, Enter or Q opens the editor.
 - The line just added gets `pm-line-new`. With `3*`, the label "just scanned" is added to its sub line once.
+- In the line editor, the bill discount and the sale-item editor, a field's whole value is selected when it is entered by click, tap or Tab, so typing replaces it. A second click inside a field that already has focus places the caret as usual.
 - The line editor covers name, price (read-only without the change-price permission), quantity, discount and type, total for amount-entry items, description, serial number, and item number for temporary items. It also has a Remove item button.
 
 ## Checkout

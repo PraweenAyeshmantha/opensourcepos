@@ -562,6 +562,22 @@ class HomeTest extends CIUnitTestCase
         $this->assertStringContainsString('no_access', $response->getRedirectUrl());
     }
 
+    public function testGetIndex_AcceptsApplicationShellWithRailTopBarAndFooter(): void
+    {
+        $this->loginAs(1);
+
+        $body = $this->get('/home')->getBody();
+
+        $this->assertStringContainsString('href="' . base_url('css/app_shell.css') . '"', $body);
+        $this->assertMatchesRegularExpression('/<template id="app-shell-rail">\s*<nav class="app-rail" id="app-rail"/', $body);
+        $this->assertSame(1, substr_count($body, 'id="app-rail"'));
+        $this->assertStringContainsString('class="app-rail-link" title="' . lang('Module.sales') . '"', html_entity_decode($body));
+        $this->assertLessThan(strpos($body, '<body>'), strpos($body, '<template id="app-shell-rail">'));
+        $this->assertStringContainsString('<div class="topbar">', $body);
+        $this->assertStringContainsString('<div id="footer">', $body);
+        $this->assertStringContainsString(esc(lang('Common.custom_version', [CUSTOM_VERSION])), $body);
+    }
+
     public function testGetIndex_RequiresSeasonalSettingForDecorations(): void
     {
         model(Appconfig::class)->batch_save(['seasonal_theme' => 'off', 'seasonal_period' => 'always']);

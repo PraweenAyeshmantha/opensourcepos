@@ -367,3 +367,5 @@
         }
     </style>
 <?php endif; ?>
+
+<?= view('partial/app_shell') ?>

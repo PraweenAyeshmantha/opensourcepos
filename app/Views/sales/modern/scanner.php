@@ -13,54 +13,50 @@ $functionKeys = [
 ];
 ?>
 <div class="pm-scanner-layout">
-    <header class="pm-bar">
-        <a class="pm-bar-brand" href="<?= site_url() ?>">OSPOS</a>
-        <div class="pm-bar-info">
+    <div class="pm-scan-wrap">
+        <div class="pm-scan-row">
+            <?= form_open('sales/add', ['id' => 'pm-add-form', 'class' => 'pm-scan', 'autocomplete' => 'off']) ?>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2c3e50" stroke-width="2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"></path></svg>
+                <label class="pm-sr-only" for="item"><?= lang('Sales.find_or_scan_item_or_receipt') ?></label>
+                <input id="item" name="item" type="text" placeholder="<?= esc(lang('Sales.pos_scan_placeholder'), 'attr') ?>" autocomplete="off">
+                <span class="pm-ready"><span class="pm-ready-dot"></span><?= esc(lang('Sales.pos_scanner_ready')) ?></span>
+            <?= form_close() ?>
+
+            <div class="dropdown">
+                <button type="button" class="pm-btn" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="<?= esc(lang('Sales.mode'), 'attr') ?>"><?= esc($modes[$mode] ?? $mode_label) ?> <span aria-hidden="true">▾</span></button>
+                <ul class="dropdown-menu dropdown-menu-right pm-menu">
+                    <?php foreach ($modes as $modeKey => $modeName): ?>
+                        <li class="<?= $modeKey === $mode ? 'active' : '' ?>"><a href="#" data-pm-mode="<?= esc($modeKey, 'attr') ?>"><?= esc($modeName) ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+
             <?php if (count($stock_locations) > 1): ?>
-                <span class="dropdown">
-                    <button type="button" class="pm-bar-link" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="<?= esc(lang('Sales.stock_location'), 'attr') ?>"><?= esc($locationName) ?> ▾</button>
-                    <ul class="dropdown-menu pm-menu">
+                <div class="dropdown">
+                    <button type="button" class="pm-btn" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="<?= esc(lang('Sales.stock_location'), 'attr') ?>"><?= esc($locationName) ?> <span aria-hidden="true">▾</span></button>
+                    <ul class="dropdown-menu dropdown-menu-right pm-menu">
                         <?php foreach ($stock_locations as $locationId => $locationLabel): ?>
                             <li class="<?= (string) $locationId === (string) $stock_location ? 'active' : '' ?>"><a href="#" data-pm-location="<?= esc((string) $locationId, 'attr') ?>"><?= esc($locationLabel) ?></a></li>
                         <?php endforeach; ?>
                     </ul>
-                </span>
-            <?php else: ?>
-                <span><?= esc($locationName) ?></span>
+                </div>
             <?php endif; ?>
+
             <?php if ($config['dinner_table_enable']): ?>
-                ·
-                <span class="dropdown">
-                    <button type="button" class="pm-bar-link" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><?= esc(lang('Sales.table') . ' ' . $tableName) ?> ▾</button>
-                    <ul class="dropdown-menu pm-menu">
+                <div class="dropdown">
+                    <button type="button" class="pm-btn" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="<?= esc(lang('Sales.table'), 'attr') ?>"><?= esc(lang('Sales.table') . ': ' . $tableName) ?> <span aria-hidden="true">▾</span></button>
+                    <ul class="dropdown-menu dropdown-menu-right pm-menu">
                         <?php foreach ($empty_tables as $tableId => $tableLabel): ?>
                             <li class="<?= (string) $tableId === (string) $selected_table ? 'active' : '' ?>"><a href="#" data-pm-table="<?= esc((string) $tableId, 'attr') ?>"><?= esc($tableLabel) ?></a></li>
                         <?php endforeach; ?>
                     </ul>
-                </span>
+                </div>
             <?php endif; ?>
-            ·
-            <a class="pm-bar-link modal-dlg" href="<?= site_url("home/changePassword/{$user_info->person_id}") ?>" data-btn-submit="<?= lang('Common.submit') ?>" title="<?= esc(lang('Employees.change_password'), 'attr') ?>"><?= esc($employeeName) ?></a>
-        </div>
-        <div class="pm-bar-spacer"></div>
-        <div class="pm-segments" role="radiogroup" aria-label="<?= esc(lang('Sales.mode'), 'attr') ?>">
-            <?php foreach ($modes as $modeKey => $modeName): ?>
-                <button type="button" role="radio" aria-checked="<?= $modeKey === $mode ? 'true' : 'false' ?>" data-pm-mode="<?= esc($modeKey, 'attr') ?>"><?= esc($modeName) ?></button>
-            <?php endforeach; ?>
-        </div>
-        <?php if ($can_view_takings): ?>
-            <a class="pm-bar-btn" href="<?= site_url('sales/manage') ?>" id="sales_takings_button"><?= esc(lang('Sales.takings')) ?></a>
-        <?php endif; ?>
-        <a class="pm-bar-btn" href="<?= site_url('home/logout') ?>"><?= esc(lang('Login.logout')) ?></a>
-    </header>
 
-    <div class="pm-scan-wrap">
-        <?= form_open('sales/add', ['id' => 'pm-add-form', 'class' => 'pm-scan', 'autocomplete' => 'off']) ?>
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2c3e50" stroke-width="2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"></path></svg>
-            <label class="pm-sr-only" for="item"><?= lang('Sales.find_or_scan_item_or_receipt') ?></label>
-            <input id="item" name="item" type="text" placeholder="<?= esc(lang('Sales.pos_scan_placeholder'), 'attr') ?>" autocomplete="off">
-            <span class="pm-ready"><span class="pm-ready-dot"></span><?= esc(lang('Sales.pos_scanner_ready')) ?></span>
-        <?= form_close() ?>
+            <?php if ($can_view_takings): ?>
+                <a class="pm-btn" href="<?= site_url('sales/manage') ?>" id="sales_takings_button"><?= esc(lang('Sales.takings')) ?></a>
+            <?php endif; ?>
+        </div>
         <div class="pm-tip"><?= lang('Sales.pos_scanner_tip', ['<b>3*</b>']) ?></div>
     </div>
 

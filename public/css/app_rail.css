@@ -1,4 +1,4 @@
-/* Left navigation rail shared by the modern register and the settings page (docs/design-system/components.md). */
+/* Left navigation rail on every signed-in page (docs/design-system/components.md); app_shell.css places it. */
 
 .app-rail {
     --rail-navy: #2c3e50;
@@ -19,7 +19,7 @@
     line-height: 1.4;
 }
 
-.app-rail.is-ready {
+.app-shell-ready .app-rail {
     transition: flex-basis .18s ease, width .18s ease;
 }
 

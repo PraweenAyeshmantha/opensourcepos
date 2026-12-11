@@ -302,68 +302,91 @@ class Config extends Secure_Controller
     }
 
     /**
-     * Sections of the settings home and sidebar. Each section maps onto one existing form pane, so saving
-     * keeps going through that form's own endpoint.
+     * Sections of the settings home and sidebar, grouped as in the settings mockup. Each section shows one or
+     * more existing form panes (saving keeps going through each form's own endpoint); two sections can share a
+     * pane, in which case the second one opens it at its anchor field.
      */
     private function settingsGroups(array $data): array
     {
         $config          = $this->config;
         $on              = lang('Config.settings_on');
         $off             = lang('Config.settings_off');
+        $state           = static fn (bool $enabled): string => mb_strtolower($enabled ? $on : $off);
         $posUi           = in_array($config['pos_ui'] ?? '', POS_UI_OPTIONS, true) ? $config['pos_ui'] : POS_UI_TRADITIONAL;
         $receiptTemplate = ($config['receipt_template'] ?? '') === 'receipt_short' ? 'receipt_short' : 'receipt_default';
-        $protocol        = (string) ($config['protocol'] ?? '');
+        $discount        = (string) (float) ($config['default_sales_discount'] ?? 0);
+        $taxRates        = count(array_filter(
+            [$config['default_tax_1_rate'] ?? '', $config['default_tax_2_rate'] ?? ''],
+            static fn ($rate): bool => is_numeric($rate) && (float) $rate > 0,
+        ));
+        $email   = $this->emailDeliveryReady();
+        $sms     = trim((string) ($config['msg_uid'] ?? '')) !== '';
+        $dateTip = strtr((string) ($config['dateformat'] ?? ''), ['d' => 'dd', 'j' => 'd', 'm' => 'mm', 'n' => 'm', 'M' => 'mmm', 'F' => 'mmmm', 'Y' => 'yyyy', 'y' => 'yy']);
 
         $groups = [
             'business' => [
-                'store_profile'   => ['info_tab', [$config['company'] ?? '', $config['phone'] ?? '']],
-                'stock_locations' => ['stock_tab', [
+                'store_profile'   => [['info_tab'], [$config['company'] ?? '', $config['phone'] ?? '']],
+                'stock_locations' => [['stock_tab'], [
                     lang('Config.settings_location_count', [count($data['stock_locations'])]),
                     implode(', ', array_column($data['stock_locations'], 'location_name')),
                 ]],
-                'tables' => ['table_tab', empty($config['dinner_table_enable'])
+                'tables' => [['table_tab'], empty($config['dinner_table_enable'])
                     ? [$off]
                     : [$on, lang('Config.settings_table_count', [count($data['dinner_tables'])])]],
-                'regional' => ['locale_tab', [
-                    $config['currency_code'] ?? '',
-                    ucfirst((string) ($config['language'] ?? '')),
-                    $config['timezone'] ?? '',
-                ]],
             ],
             'selling' => [
-                'register' => ['general_tab', [lang('Config.pos_ui_' . $posUi), ucfirst((string) ($config['theme'] ?? ''))]],
-                'tax'      => ['tax_tab', [
-                    is_numeric($config['default_tax_1_rate'] ?? null) ? to_tax_decimals($config['default_tax_1_rate']) . '%' : '',
-                    lang(empty($config['tax_included']) ? 'Config.settings_tax_excluded' : 'Config.settings_tax_included'),
+                'register' => [['general_tab'], [
+                    lang('Config.pos_ui_' . $posUi),
+                    lang('Config.settings_default_discount', [(int) ($config['default_sales_discount_type'] ?? PERCENT) === FIXED ? to_currency($discount) : $discount . '%']),
                 ]],
-                'rewards' => ['reward_tab', empty($config['customer_reward_enable'])
+                'tax' => [['tax_tab'], [
+                    lang(empty($config['tax_included']) ? 'Config.settings_tax_excluded' : 'Config.settings_tax_included'),
+                    $taxRates > 0 ? lang('Config.settings_default_rate_count', [$taxRates]) : '',
+                ]],
+                'payments' => [['locale_tab'], [
+                    $config['currency_code'] ?? '',
+                    lang('Config.settings_decimals', [(int) ($config['currency_decimals'] ?? 0)]),
+                    implode(', ', array_values(get_payment_options())),
+                ]],
+                'rewards' => [['reward_tab'], empty($config['customer_reward_enable'])
                     ? [$off]
                     : [$on, lang('Config.settings_package_count', [count($data['customer_rewards'])])]],
-                'shortcuts' => ['shortcuts_tab', [lang('Config.settings_shortcut_count', [count($data['keyboardShortcuts'])])]],
             ],
             'documents' => [
-                'receipt' => ['receipt_tab', [
+                'receipt' => [['receipt_tab'], [
                     lang('Config.' . $receiptTemplate),
+                    empty($config['print_after_sale']) ? '' : lang('Config.settings_print_after_sale'),
                     lang('Config.settings_font_size', [(int) ($config['receipt_font_size'] ?? 0)]),
                 ]],
-                'invoices' => ['invoice_tab', [
-                    lang('Config.settings_invoices_state', [empty($config['invoice_enable']) ? $off : $on]),
-                    lang('Config.settings_work_orders_state', [empty($config['work_order_enable']) ? $off : $on]),
+                'invoices' => [['invoice_tab'], [
+                    lang('Config.settings_invoices_state', [$state(! empty($config['invoice_enable']))]),
+                    lang('Config.settings_quotes_state', [$state(! empty($config['invoice_enable']))]),
+                    lang('Config.settings_work_orders_state', [$state(! empty($config['work_order_enable']))]),
                 ]],
-                'barcodes' => ['barcode_tab', [
+                'barcodes' => [['barcode_tab'], [
                     $config['barcode_type'] ?? '',
                     lang('Config.settings_per_row', [(int) ($config['barcode_num_in_row'] ?? 0)]),
                 ]],
             ],
             'system' => [
-                'email'        => ['email_tabs', [strtoupper($protocol), $protocol === 'smtp' ? ($config['smtp_host'] ?? '') : '']],
-                'sms'          => ['message_tabs', [lang(empty($config['msg_uid']) ? 'Config.settings_not_set_up' : 'Config.settings_set_up')]],
-                'integrations' => ['integrations_tabs', [
+                'appearance' => [['general_tab'], [
+                    ucfirst((string) ($config['theme'] ?? '')),
+                    lang('Config.settings_seasonal_state', [$state(($config['seasonal_period'] ?? 'dates') !== 'off')]),
+                ], 'theme'],
+                'regional' => [['locale_tab'], [
+                    ucfirst((string) ($config['language'] ?? '')),
+                    $config['timezone'] ?? '',
+                    $dateTip,
+                ], 'language'],
+                'shortcuts' => [['shortcuts_tab'], [lang('Config.settings_shortcuts_summary')]],
+                'email'     => [['email_tabs', 'message_tabs'], $email || $sms
+                    ? [$email ? strtoupper((string) ($config['protocol'] ?? '')) : '', $email && ($config['protocol'] ?? '') === 'smtp' ? ($config['smtp_host'] ?? '') : '', $sms ? 'SMS' : '']
+                    : [lang('Config.settings_not_set_up')], '', ! $email && ! $sms],
+                'integrations' => [['integrations_tabs'], [
                     lang('Config.mailchimp'),
-                    lang(empty($data['mailchimp']['api_key_set']) ? 'Config.settings_not_set_up' : 'Config.settings_set_up'),
+                    lang(empty($data['mailchimp']['api_key_set']) ? 'Config.settings_not_connected' : 'Config.settings_connected'),
                 ]],
-                'system_info' => ['system_tabs', [config('App')->application_version, 'PHP ' . PHP_VERSION]],
-                'license'     => ['license_tabs', [lang('Config.settings_license_summary')]],
+                'system_info' => [['system_tabs', 'license_tabs'], [lang('Config.settings_system_info_summary')]],
             ],
         ];
 
@@ -372,12 +395,16 @@ class Config extends Secure_Controller
         foreach ($groups as $groupKey => $sections) {
             $items = [];
 
-            foreach ($sections as $sectionKey => [$pane, $summaryParts]) {
+            foreach ($sections as $sectionKey => $section) {
+                [$panes, $summaryParts] = $section;
+
                 $items[] = [
-                    'key'     => $sectionKey,
-                    'pane'    => $pane,
-                    'title'   => lang("Config.settings_section_{$sectionKey}"),
-                    'summary' => implode(' · ', array_filter(array_map('strval', $summaryParts), static fn (string $part): bool => trim($part) !== '')),
+                    'key'       => $sectionKey,
+                    'panes'     => $panes,
+                    'anchor'    => $section[2] ?? '',
+                    'attention' => $section[3] ?? false,
+                    'title'     => lang("Config.settings_section_{$sectionKey}"),
+                    'summary'   => implode(' · ', array_filter(array_map('strval', $summaryParts), static fn (string $part): bool => trim($part) !== '')),
                 ];
             }
 
@@ -387,23 +414,53 @@ class Config extends Secure_Controller
         return $result;
     }
 
+    private function emailDeliveryReady(): bool
+    {
+        $protocol = $this->config['protocol'] ?? '';
+
+        return ! (($protocol === 'smtp' && trim((string) ($this->config['smtp_host'] ?? '')) === '')
+            || ($protocol === 'sendmail' && trim((string) ($this->config['mailpath'] ?? '')) === ''));
+    }
+
+    /**
+     * Problems shown above the settings tiles, each with an icon (warning, mail or info), its action label and
+     * the section that fixes it.
+     */
     private function settingsAttention(): array
     {
-        $config    = $this->config;
-        $attention = [];
+        $config       = $this->config;
+        $attention    = [];
+        $returnPolicy = trim((string) ($config['return_policy'] ?? ''));
 
-        if (preg_match('/[\p{L}\p{N}]/u', (string) ($config['return_policy'] ?? '')) !== 1) {
-            $attention[] = ['section' => 'store_profile', 'message' => lang('Config.settings_attention_return_policy')];
+        if (preg_match('/[\p{L}\p{N}]/u', $returnPolicy) !== 1) {
+            $attention[] = [
+                'section' => 'store_profile',
+                'icon'    => 'warning',
+                'action'  => lang('Config.settings_fix'),
+                'message' => $returnPolicy === ''
+                    ? lang('Config.settings_attention_return_policy_empty')
+                    : lang('Config.settings_attention_return_policy', [mb_strimwidth($returnPolicy, 0, 24, '…')]),
+            ];
         }
 
-        if (trim((string) ($config['email'] ?? '')) === '') {
-            $attention[] = ['section' => 'store_profile', 'message' => lang('Config.settings_attention_store_email')];
+        if (! $this->emailDeliveryReady()) {
+            $attention[] = ['section' => 'email', 'icon' => 'mail', 'action' => lang('Config.settings_set_up'), 'message' => lang('Config.settings_attention_email_delivery')];
         }
 
-        $protocol = $config['protocol'] ?? '';
-        if (($protocol === 'smtp' && trim((string) ($config['smtp_host'] ?? '')) === '')
-            || ($protocol === 'sendmail' && trim((string) ($config['mailpath'] ?? '')) === '')) {
-            $attention[] = ['section' => 'email', 'message' => lang('Config.settings_attention_email_delivery')];
+        $missingEmail   = trim((string) ($config['email'] ?? '')) === '';
+        $missingWebsite = trim((string) ($config['website'] ?? '')) === '';
+
+        if ($missingEmail || $missingWebsite) {
+            $attention[] = [
+                'section' => 'store_profile',
+                'icon'    => 'info',
+                'action'  => lang('Config.settings_add'),
+                'message' => lang(match (true) {
+                    $missingEmail && $missingWebsite => 'Config.settings_attention_store_email_website',
+                    $missingEmail                    => 'Config.settings_attention_store_email',
+                    default                          => 'Config.settings_attention_store_website',
+                }),
+            ];
         }
 
         return $attention;
