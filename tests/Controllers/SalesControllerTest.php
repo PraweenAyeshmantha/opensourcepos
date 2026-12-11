@@ -2021,6 +2021,22 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertSame([$other], array_column(json_decode($unique->getJSON(), true), 'id'));
     }
 
+    public function testGetItemMatches_AcceptsExactMatchesFirstWithCategories(): void
+    {
+        $term = 'Zq' . uniqid();
+        $ids = [];
+        foreach (['Green ' . $term => 'Tea', $term . 'pot' => 'Kitchen', $term => 'Tea', $term . ' Cup' => 'Kitchen'] as $name => $category) {
+            $ids[$name] = $this->createTestItem();
+            Database::connect()->table('items')->where('item_id', $ids[$name])->update(['name' => $name, 'category' => $category]);
+        }
+        $this->loginAs($this->createCashierEmployee());
+
+        $matches = json_decode($this->get('/sales/itemMatches?term=' . rawurlencode($term))->getJSON(), true);
+
+        $this->assertSame([$ids[$term], $ids[$term . ' Cup'], $ids[$term . 'pot'], $ids['Green ' . $term]], array_column($matches, 'id'));
+        $this->assertSame(['Tea', 'Kitchen', 'Kitchen', 'Tea'], array_column($matches, 'category'));
+    }
+
     private function withPosUi(?string $posUi, callable $test): void
     {
         $config = config(OSPOS::class);
@@ -2065,6 +2081,9 @@ class SalesControllerTest extends CIUnitTestCase
             $this->assertStringNotContainsString('pm-config', $body);
             $this->assertStringNotContainsString('pos_modern.css', $body);
             $this->assertStringNotContainsString('pos_modern.js', $body);
+            $this->assertMatchesRegularExpression('/<div id="item-selection"[\s\S]*id="item-selection-search"[\s\S]*id="item-selection-category"[\s\S]*id="item-selection-rows"/', $body);
+            $this->assertStringContainsString('<th>' . lang('Items.category') . '</th>', $body);
+            $this->assertStringContainsString('const autoCollapse = true;', $body);
         });
     }
 
@@ -2122,6 +2141,7 @@ class SalesControllerTest extends CIUnitTestCase
             $active = $xpath->query('.//a[@aria-current="page"]', $rail)->item(0);
             $this->assertSame(base_url('sales'), $active->getAttribute('href'));
             $this->assertSame(lang('Module.sales'), trim($xpath->query('.//span[@class="app-rail-text"]', $active)->item(0)->textContent));
+            $this->assertStringContainsString('const autoCollapse = true;', $body);
         });
     }
 

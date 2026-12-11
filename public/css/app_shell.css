@@ -45,6 +45,12 @@ html.app-shell .wrapper > .navbar + .container {
     padding: 20px 39px 0;
 }
 
+/* Home and Office module icons wrap onto several rows; give each row the same space-6 gap below it. */
+html.app-shell .module_item {
+    margin-bottom: 24px;
+    vertical-align: top;
+}
+
 html.app-shell-ready body {
     transition: padding-left .18s ease;
 }

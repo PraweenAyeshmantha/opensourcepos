@@ -568,7 +568,7 @@ class HomeTest extends CIUnitTestCase
 
         $body = $this->get('/home')->getBody();
 
-        $this->assertStringContainsString('href="' . base_url('css/app_shell.css?v=2') . '"', $body);
+        $this->assertStringContainsString('href="' . base_url('css/app_shell.css?v=3') . '"', $body);
         $this->assertMatchesRegularExpression('/html\.app-shell \.wrapper > \.navbar \+ \.container \{\s*padding: 20px 39px 0;/', (string) file_get_contents(FCPATH . 'css/app_shell.css'));
         $this->assertMatchesRegularExpression('/<template id="app-shell-rail">\s*<nav class="app-rail" id="app-rail"/', $body);
         $this->assertSame(1, substr_count($body, 'id="app-rail"'));
@@ -577,6 +577,8 @@ class HomeTest extends CIUnitTestCase
         $this->assertStringContainsString('<div class="topbar">', $body);
         $this->assertStringContainsString('<div id="footer">', $body);
         $this->assertStringContainsString(esc(lang('Common.custom_version', [CUSTOM_VERSION])), $body);
+        $this->assertStringContainsString('const autoCollapse = false;', $body);
+        $this->assertMatchesRegularExpression('/html\.app-shell \.module_item \{\s*margin-bottom: 24px;/', (string) file_get_contents(FCPATH . 'css/app_shell.css'));
     }
 
     public function testGetIndex_RequiresSeasonalSettingForDecorations(): void

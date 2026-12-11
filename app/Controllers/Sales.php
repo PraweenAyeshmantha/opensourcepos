@@ -795,7 +795,7 @@ class Sales extends Secure_Controller
         }
         $db = db_connect();
         $base = static function () use ($db) {
-            return $db->table('items')->select('item_id, name, pack_name, item_number, unit_price')
+            return $db->table('items')->select('item_id, name, pack_name, item_number, unit_price, category')
                 ->where('deleted', 0)->whereIn('item_type', [ITEM, ITEM_AMOUNT_ENTRY]);
         };
         $query = $base();
@@ -817,8 +817,9 @@ class Sales extends Secure_Controller
         }
         $rows = $query->orderBy('name')->orderBy('item_id')->get()->getResult();
         if ($selectedId === '' && count($rows) === 0) {
-            $rows = $base()->groupStart()->like('name', $term)->orLike('item_number', $term)->groupEnd()
-                ->orderBy('name')->orderBy('item_id')->get()->getResult();
+            $fallback = $base()->groupStart()->like('name', $term)->orLike('item_number', $term)->groupEnd();
+            $this->orderCatalogByRelevance($fallback, $db, $term, 'name', 'item_number');
+            $rows = $fallback->orderBy('name')->orderBy('item_id')->get()->getResult();
         }
         $location = $this->sale_lib->get_sale_location();
         $stocks = [];
@@ -837,6 +838,7 @@ class Sales extends Secure_Controller
                 'barcode' => $row->item_number ?? '',
                 'price' => to_currency_no_money($row->unit_price),
                 'stock' => to_quantity_decimals($stocks[(int) $row->item_id] ?? 0),
+                'category' => (string) ($row->category ?? ''),
             ];
         }
         return $matches;

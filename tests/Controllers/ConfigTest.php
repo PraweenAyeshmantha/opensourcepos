@@ -878,7 +878,7 @@ class ConfigTest extends CIUnitTestCase
 
         $this->assertStringContainsString('<nav class="app-rail" id="app-rail"', $template);
         $this->assertStringContainsString('href="' . base_url('css/app_rail.css?v=2') . '"', $body);
-        $this->assertStringContainsString('href="' . base_url('css/app_shell.css?v=2') . '"', $body);
+        $this->assertStringContainsString('href="' . base_url('css/app_shell.css?v=3') . '"', $body);
         $this->assertMatchesRegularExpression('/<a href="' . preg_quote(base_url('config'), '/') . '" class="app-rail-link is-active"[^>]*aria-current="page">/', $template);
         $this->assertStringContainsString('class="app-rail-text">' . lang('Module.config') . '</span>', $template);
         $this->assertStringContainsString('data-rail-toggle aria-controls="app-rail" aria-expanded="false"', $template);

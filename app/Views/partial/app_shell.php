@@ -15,17 +15,20 @@ if (! isset($user_info, $allowed_modules)) {
 }
 
 $activeModule = (string) Services::request()->getUri()->getSegment(1);
+// The register needs every pixel, so it always opens with the rail collapsed and leaves the saved choice alone.
+$autoCollapse = $activeModule === 'sales';
 ?>
 <link rel="stylesheet" href="<?= base_url('css/app_rail.css?v=2') ?>">
-<link rel="stylesheet" href="<?= base_url('css/app_shell.css?v=2') ?>">
+<link rel="stylesheet" href="<?= base_url('css/app_shell.css?v=3') ?>">
 <template id="app-shell-rail"><?= view('partial/app_rail', ['activeModule' => $activeModule, 'allowed_modules' => $allowed_modules, 'user_info' => $user_info]) ?></template>
 <script>
     (function() {
         const html = document.documentElement;
         const storageKey = 'ospos.rail.expanded';
+        const autoCollapse = <?= json_encode($autoCollapse) ?>;
         let expanded = false;
         try {
-            expanded = window.localStorage.getItem(storageKey) === '1';
+            expanded = !autoCollapse && window.localStorage.getItem(storageKey) === '1';
         } catch (error) {
             expanded = false;
         }
@@ -61,6 +64,9 @@ $activeModule = (string) Services::request()->getUri()->getSegment(1);
             toggle.addEventListener('click', () => {
                 expanded = !rail.classList.contains('is-expanded');
                 apply(rail, toggle, expanded);
+                if (autoCollapse) {
+                    return;
+                }
                 try {
                     window.localStorage.setItem(storageKey, expanded ? '1' : '0');
                 } catch (error) {

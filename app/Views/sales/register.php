@@ -527,6 +527,10 @@ use App\Models\Employee;
     #bill_discount_form { margin-top: 6px; }
     #bill_discount_form .input-group { display: table; width: 100%; }
     #bill_discount_form .toggle.btn, #bill_discount_form .toggle-group > .btn { margin: 0; }
+    #item-selection .item-selection-filters { display: flex; gap: 8px; margin-bottom: 12px; }
+    #item-selection #item-selection-search { flex: 1 1 auto; }
+    #item-selection #item-selection-category { flex: 0 0 220px; width: 220px; }
+    #item-selection-rows tr { cursor: pointer; }
 </style>
 
 <?php
@@ -549,7 +553,13 @@ helper('url');
 <div id="item-selection" class="modal fade" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="item-selection-title">
     <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
         <div class="modal-header"><h4 id="item-selection-title" class="modal-title"><?= lang('Sales.item_name') ?></h4></div>
-        <div class="modal-body"><div style="max-height: 50vh; overflow: auto"><table class="table table-hover"><thead><tr><th><?= lang('Sales.item_name') ?></th><th><?= lang('Items.item_number') ?></th><th><?= lang('Sales.price') ?></th><th><?= lang('Sales.stock') ?></th></tr></thead><tbody id="item-selection-rows"></tbody></table></div></div>
+        <div class="modal-body">
+            <div class="item-selection-filters">
+                <input type="search" id="item-selection-search" class="form-control" placeholder="<?= esc(lang('Common.search'), 'attr') ?>" aria-label="<?= esc(lang('Common.search'), 'attr') ?>" aria-controls="item-selection-rows" autocomplete="off">
+                <select id="item-selection-category" class="form-control" aria-label="<?= esc(lang('Items.category'), 'attr') ?>" aria-controls="item-selection-rows"><option value=""><?= esc(lang('Sales.catalog_all')) ?></option></select>
+            </div>
+            <div style="max-height: 50vh; overflow: auto"><table class="table table-hover"><thead><tr><th><?= lang('Sales.item_name') ?></th><th><?= lang('Items.item_number') ?></th><th><?= lang('Items.category') ?></th><th><?= lang('Sales.price') ?></th><th><?= lang('Sales.stock') ?></th></tr></thead><tbody id="item-selection-rows" role="listbox" aria-labelledby="item-selection-title"></tbody></table></div>
+        </div>
         <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal"><?= lang('Sales.cancel_sale') ?></button><button type="button" class="btn btn-primary" id="item-selection-confirm"><?= lang('Common.submit') ?></button></div>
     </div></div>
 </div>
@@ -1337,32 +1347,68 @@ helper('url');
             submitItem();
             <?php endif; ?>
         }
+        let selectionVisible = [];
+        const selectionSearch = $('#item-selection-search');
+        const selectionCategory = $('#item-selection-category');
         function highlightSelection() {
-            const rows = $('#item-selection-rows tr');
+            const rows = $('#item-selection-rows tr[role="option"]');
             rows.removeClass('active').attr('aria-selected', 'false');
             const row = rows.eq(selectionIndex).addClass('active').attr('aria-selected', 'true');
             if (row[0]) row[0].scrollIntoView({block: 'nearest'});
         }
         function confirmSelection() {
-            if (!selectionRows.length || selectionConfirmed) return;
+            if (!selectionVisible.length || selectionConfirmed) return;
             selectionConfirmed = true;
-            selectedId(selectionRows[selectionIndex].id);
+            selectedId(selectionVisible[selectionIndex].id);
             selection.modal('hide');
         }
-        function showSelection(matches) {
-            selectionRows = matches;
+        // Same order as the server: exact name or barcode, name prefix, word prefix, barcode prefix, then anywhere.
+        function selectionRank(item, term) {
+            if (term === '') return 4;
+            const name = String(item.name).toLowerCase();
+            const barcode = String(item.barcode).toLowerCase();
+            if (name === term || barcode === term) return 0;
+            if (name.startsWith(term)) return 1;
+            if (name.includes(' ' + term)) return 2;
+            if (barcode.startsWith(term)) return 3;
+            return name.includes(term) || barcode.includes(term) ? 4 : -1;
+        }
+        function renderSelection() {
+            const term = selectionSearch.val().trim().toLowerCase();
+            const category = selectionCategory.val();
+            selectionVisible = selectionRows
+                .map(function(item, index) { return {item: item, index: index, rank: selectionRank(item, term)}; })
+                .filter(function(entry) { return entry.rank >= 0 && (category === '' || entry.item.category === category); })
+                .sort(function(a, b) { return a.rank - b.rank || a.index - b.index; })
+                .map(function(entry) { return entry.item; });
             selectionIndex = 0;
-            selectionConfirmed = false;
             const body = $('#item-selection-rows').empty();
-            matches.forEach(function(item, index) {
+            if (!selectionVisible.length) {
+                $('<tr>').append($('<td>', {colspan: 5, class: 'text-center text-muted'}).text(<?= json_encode(lang('Sales.catalog_empty')) ?>)).appendTo(body);
+            }
+            selectionVisible.forEach(function(item, index) {
                 const row = $('<tr>', {role: 'option', 'aria-selected': 'false'}).appendTo(body);
-                [item.name, item.barcode, item.price, item.stock].forEach(function(value) { $('<td>').text(value).appendTo(row); });
+                [item.name, item.barcode, item.category, item.price, item.stock].forEach(function(value) { $('<td>').text(value).appendTo(row); });
                 row.on('click', function() { selectionIndex = index; highlightSelection(); });
                 row.on('dblclick', confirmSelection);
             });
+            $('#item-selection-confirm').prop('disabled', !selectionVisible.length);
+            highlightSelection();
+        }
+        function showSelection(matches) {
+            selectionRows = matches;
+            selectionConfirmed = false;
+            selectionSearch.val('');
+            const categories = Array.from(new Set(matches.map(function(item) { return item.category || ''; }).filter(Boolean))).sort(function(a, b) { return a.localeCompare(b); });
+            selectionCategory.find('option:not(:first)').remove();
+            categories.forEach(function(category) { $('<option>').val(category).text(category).appendTo(selectionCategory); });
+            selectionCategory.val('').toggle(categories.length > 1);
+            renderSelection();
             $('#item').autocomplete('close');
             selection.modal({backdrop: 'static', keyboard: true});
         }
+        selectionSearch.on('input', renderSelection);
+        selectionCategory.on('change', renderSelection);
         addForm.on('submit', function(event) {
             event.preventDefault();
             if (editPending) {
@@ -1436,15 +1482,16 @@ helper('url');
                 if (!failedEdits.size) window.location.assign(target);
             });
         });
-        selection.on('shown.bs.modal', function() { highlightSelection(); selection.trigger('focus'); });
+        selection.on('shown.bs.modal', function() { highlightSelection(); selectionSearch.trigger('focus'); });
         selection.on('hidden.bs.modal', function() {
             if (selectionConfirmed) { $('#item').val(selectionTerm); continueAdd(); }
             else { selectedId(null); $('#item').val('').focus(); }
         });
         selection.on('keydown', function(event) {
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && event.target !== selectionCategory[0]) {
                 event.preventDefault(); event.stopPropagation();
-                selectionIndex = (selectionIndex + (event.key === 'ArrowDown' ? 1 : -1) + selectionRows.length) % selectionRows.length;
+                if (!selectionVisible.length) return;
+                selectionIndex = (selectionIndex + (event.key === 'ArrowDown' ? 1 : -1) + selectionVisible.length) % selectionVisible.length;
                 highlightSelection();
             } else if (event.key === 'Enter') {
                 event.preventDefault(); event.stopPropagation(); confirmSelection();
