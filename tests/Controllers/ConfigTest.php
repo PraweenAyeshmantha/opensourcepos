@@ -889,6 +889,11 @@ class ConfigTest extends CIUnitTestCase
         $this->assertStringNotContainsString('#footer { display: none', $body);
     }
 
+    public function testGetIndex_AcceptsHomeFillingTheStage(): void
+    {
+        $this->assertStringContainsString('.cfg-home { padding: 28px 32px 40px; box-sizing: border-box; }', $this->renderSettings());
+    }
+
     public function testGetIndex_AcceptsSaveBarWithDiscardAndSave(): void
     {
         $body = $this->renderSettings();

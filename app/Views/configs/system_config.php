@@ -60,7 +60,7 @@ foreach ($settingsGroups as $group) {
     html.cfg-page body { background: #EEF1F4; }
     html.app-shell-ready .cfg { transition: left .18s ease; }
     .cfg-stage { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; }
-    .cfg-home { max-width: 1400px; padding: 28px 32px 40px; box-sizing: border-box; }
+    .cfg-home { padding: 28px 32px 40px; box-sizing: border-box; }
     .cfg[hidden], .cfg [hidden] { display: none !important; }
     .cfg a { color: var(--navy); }
     .cfg a:hover, .cfg a:focus { color: var(--navy-hover); }
