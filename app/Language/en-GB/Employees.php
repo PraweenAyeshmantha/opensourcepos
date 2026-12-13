@@ -29,6 +29,7 @@ return [
     'error_deleting_admin'                  => '',
     'error_deleting_demo_admin'             => 'You cannot delete the demo admin user.',
     'error_grant_change_disallowed'         => 'Grant changes are disabled in this demo.',
+    'error_out_of_scope'                    => 'You are not authorized to modify this employee.',
     'error_password_change_disallowed'      => 'Password changes are disabled in this demo.',
     'error_updating_admin'                  => '',
     'error_updating_demo_admin'             => 'You cannot change the demo admin user.',

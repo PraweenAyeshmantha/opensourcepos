@@ -29,6 +29,7 @@ return [
     'error_deleting_admin'                  => '',
     'error_deleting_demo_admin'             => 'Demo administrator istifadəçisini silə bilməzsiniz.',
     'error_grant_change_disallowed'         => 'Bu demodan icazə dəyişiklikləri deaktivdir.',
+    'error_out_of_scope'                    => '',
     'error_password_change_disallowed'      => 'Bu demodan şifrə dəyişiklikləri deaktivdir.',
     'error_updating_admin'                  => '',
     'error_updating_demo_admin'             => 'Demo administrator istifadəçisini dəyişə bilməzsiniz.',

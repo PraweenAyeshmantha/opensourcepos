@@ -29,6 +29,7 @@ return [
     'error_deleting_admin'                  => '',
     'error_deleting_demo_admin'             => 'You can not delete the demo admin user.',
     'error_grant_change_disallowed'         => 'Ang mga pagbabago sa pahintulot ay hindi pinagana sa demo na ito.',
+    'error_out_of_scope'                    => '',
     'error_password_change_disallowed'      => 'Ang mga pagbabago ng password ay hindi pinagana sa demo na ito.',
     'error_updating_admin'                  => '',
     'error_updating_demo_admin'             => 'You can not change the demo admin user.',

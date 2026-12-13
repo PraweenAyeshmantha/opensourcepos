@@ -29,6 +29,7 @@ return [
     'error_deleting_admin'                  => '',
     'error_deleting_demo_admin'             => 'You can not delete the demo admin user.',
     'error_grant_change_disallowed'         => 'Rettighedsændringer er deaktiveret i denne demo.',
+    'error_out_of_scope'                    => '',
     'error_password_change_disallowed'      => 'Adgangskodeændringer er deaktiveret i denne demo.',
     'error_updating_admin'                  => '',
     'error_updating_demo_admin'             => 'You can not change the demo admin user.',
