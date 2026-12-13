@@ -2341,16 +2341,7 @@ class Sales extends Secure_Controller
      */
     public function postChangeItemNumber(): ResponseInterface
     {
-        $item_id = $this->request->getPost('item_id', FILTER_SANITIZE_NUMBER_INT);
-        $item_number = $this->request->getPost('item_number', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-        $this->item->update_item_number($item_id, $item_number);
-        $cart = $this->sale_lib->get_cart();
-        $x = $this->search_cart_for_item_id($item_id, $cart);
-        if ($x !== null) {
-            $cart[$x]['item_number'] = $item_number;
-        }
-        $this->sale_lib->set_cart($cart);
-        return $this->response->setJSON(['success' => true]);
+        return $this->postChangeItemField('item_number', 'item_number');
     }
 
     /**
@@ -2372,19 +2363,37 @@ class Sales extends Secure_Controller
      */
     public function postChangeItemDescription(): ResponseInterface
     {
-        $item_id = $this->request->getPost('item_id', FILTER_SANITIZE_NUMBER_INT);
-        $description = $this->request->getPost('item_description', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        return $this->postChangeItemField('item_description', 'description');
+    }
 
-        $this->item->update_item_description($item_id, $description);
+    /**
+     * Allowed for a temporary item already in the cart, or when the user holds the items grant.
+     */
+    private function postChangeItemField(string $requestKey, string $cartField): ResponseInterface
+    {
+        $itemId = (int) $this->request->getPost('item_id', FILTER_SANITIZE_NUMBER_INT);
+        $fieldValue = $this->request->getPost($requestKey, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
 
         $cart = $this->sale_lib->get_cart();
-        $x = $this->search_cart_for_item_id($item_id, $cart);
+        $line = $this->search_cart_for_item_id($itemId, $cart);
+        $itemInfo = $this->item->getInfo($itemId);
+        $isTempItem = isset($itemInfo->item_type) && (int) $itemInfo->item_type === ITEM_TEMP;
 
-        if ($x !== null) {
-            $cart[$x]['description'] = $description;
+        if (!($isTempItem && $line !== null) && !$this->employee->has_grant('items', $this->employee->get_logged_in_employee_info()->person_id)) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Sales.not_authorized')]);
         }
 
+        if ($cartField === 'item_number') {
+            $this->item->update_item_number($itemId, $fieldValue);
+        } else {
+            $this->item->update_item_description($itemId, $fieldValue);
+        }
+
+        if ($line !== null) {
+            $cart[$line][$cartField] = $fieldValue;
+        }
         $this->sale_lib->set_cart($cart);
+
         return $this->response->setJSON(['success' => true]);
     }
 

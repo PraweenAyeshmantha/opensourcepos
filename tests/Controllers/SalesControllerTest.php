@@ -2414,4 +2414,57 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertCount(1, $cart);
         $this->assertSame($itemId, (int) $cart[0]['item_id']);
     }
+
+    private function insertItemForChange(string $itemNumber, int $itemType): int
+    {
+        $db = Database::connect();
+        $db->table('items')->insert([
+            'name'        => 'Change ' . $itemNumber,
+            'category'    => 'Test',
+            'description' => 'Original description',
+            'cost_price'  => 1,
+            'unit_price'  => 1,
+            'item_number' => $itemNumber,
+            'item_type'   => $itemType,
+        ]);
+
+        return (int) $db->insertID();
+    }
+
+    public function testPostChangeItemNumber_RejectsCashierWithoutItemsGrant(): void
+    {
+        $itemId = $this->insertItemForChange('STAND-' . uniqid(), ITEM);
+        $this->loginAs($this->createCashierEmployee());
+
+        $response = $this->post('/sales/changeItemNumber', ['item_id' => $itemId, 'item_number' => 'CHANGED']);
+
+        $this->assertFalse(json_decode($response->getJSON(), true)['success']);
+        $row = Database::connect()->table('items')->where('item_id', $itemId)->get()->getRowArray();
+        $this->assertNotSame('CHANGED', $row['item_number']);
+    }
+
+    public function testPostChangeItemDescription_RejectsCashierWithoutItemsGrant(): void
+    {
+        $itemId = $this->insertItemForChange('STAND-' . uniqid(), ITEM);
+        $this->loginAs($this->createCashierEmployee());
+
+        $response = $this->post('/sales/changeItemDescription', ['item_id' => $itemId, 'item_description' => 'Tampered']);
+
+        $this->assertFalse(json_decode($response->getJSON(), true)['success']);
+        $row = Database::connect()->table('items')->where('item_id', $itemId)->get()->getRowArray();
+        $this->assertSame('Original description', $row['description']);
+    }
+
+    public function testPostChangeItemDescription_AcceptsCashierForTemporaryItemInCart(): void
+    {
+        $itemId = $this->insertItemForChange('TEMP-' . uniqid(), ITEM_TEMP);
+        $this->loginAs($this->createCashierEmployee());
+        $this->seedCartLine(1, '1.00', $itemId);
+
+        $response = $this->post('/sales/changeItemDescription', ['item_id' => $itemId, 'item_description' => 'Typed at till']);
+
+        $this->assertTrue(json_decode($response->getJSON(), true)['success']);
+        $row = Database::connect()->table('items')->where('item_id', $itemId)->get()->getRowArray();
+        $this->assertSame('Typed at till', $row['description']);
+    }
 }
