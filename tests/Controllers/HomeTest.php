@@ -578,6 +578,7 @@ class HomeTest extends CIUnitTestCase
         $this->assertStringContainsString('<div id="footer">', $body);
         $this->assertStringContainsString(esc(lang('Common.custom_version', [CUSTOM_VERSION])), $body);
         $this->assertStringContainsString('const autoCollapse = false;', $body);
+        $this->assertStringNotContainsString('html:not(.config-ready)', $body);
         $this->assertMatchesRegularExpression('/html\.app-shell \.module_item \{\s*margin-bottom: 24px;/', (string) file_get_contents(FCPATH . 'css/app_shell.css'));
     }
 

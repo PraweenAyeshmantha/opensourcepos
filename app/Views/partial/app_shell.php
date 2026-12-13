@@ -20,6 +20,13 @@ $autoCollapse = $activeModule === 'sales';
 ?>
 <link rel="stylesheet" href="<?= base_url('css/app_rail.css?v=2') ?>">
 <link rel="stylesheet" href="<?= base_url('css/app_shell.css?v=3') ?>">
+<?php if ($activeModule === 'config') : ?>
+    <style>
+        /* configs/system_config.php rebuilds the tab panes into the settings shell; keep the raw tabs hidden until then. */
+        html:not(.config-ready) ul.nav-tabs[data-tabs] { display: none !important; }
+        html:not(.config-ready) .tab-content > .tab-pane:not(#system_tab) { display: none !important; }
+    </style>
+<?php endif; ?>
 <template id="app-shell-rail"><?= view('partial/app_rail', ['activeModule' => $activeModule, 'allowed_modules' => $allowed_modules, 'user_info' => $user_info]) ?></template>
 <script>
     (function() {

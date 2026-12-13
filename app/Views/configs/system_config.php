@@ -394,7 +394,7 @@ foreach ($settingsGroups as $group) {
         document.getElementById('system_tab').remove();
 
         content.querySelectorAll(':scope > .tab-pane').forEach((pane) => pane.classList.remove('active', 'in', 'fade'));
-        content.classList.remove('config-loading');
+        document.documentElement.classList.add('config-ready');
         document.getElementById('receipt_tab').appendChild(document.getElementById('cfg-receipt-preview'));
 
         // A pane shared by two sections is searched under the first; the second only opens it at its anchor.

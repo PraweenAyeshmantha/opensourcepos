@@ -838,6 +838,19 @@ class ConfigTest extends CIUnitTestCase
         $this->assertStringNotContainsString('<style>', substr($body, strpos($body, 'id="system_tab"'), $shell - strpos($body, 'id="system_tab"')));
     }
 
+    public function testGetIndex_RequiresRawTabsHiddenFromTheHeadUntilTheShellIsReady(): void
+    {
+        $body = $this->renderSettings();
+
+        $guard = strpos($body, 'html:not(.config-ready) .tab-content > .tab-pane:not(#system_tab) { display: none !important; }');
+        $this->assertNotFalse($guard);
+        $this->assertStringContainsString('html:not(.config-ready) ul.nav-tabs[data-tabs] { display: none !important; }', $body);
+        $this->assertLessThan(strpos($body, '<body>'), $guard);
+        $this->assertLessThan(strpos($body, 'data-tabs="tabs"'), $guard);
+        $this->assertStringContainsString("document.documentElement.classList.add('config-ready');", $body);
+        $this->assertStringNotContainsString('config-loading', $body);
+    }
+
     public function testGetIndex_RequiresSectionLinksToCarryTheConfigUrlBecauseOfTheBaseHref(): void
     {
         $body = $this->renderSettings(['return_policy' => '---']);
