@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Productnaam',
     'mode'                         => 'Order type',
     'new_supplier'                 => 'N. Leverancier',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'order(s)',
     'print_after_sale'             => 'Print Ticket',
     'quantity'                     => 'Aantal',

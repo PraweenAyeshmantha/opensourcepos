@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'ឈ្មោះទំនិញ',
     'mode'                         => 'របៀបទទួល',
     'new_supplier'                 => 'អ្នកផ្គត់ផ្គង់ថ្មី',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'ការទទួល(s)',
     'print_after_sale'             => 'បោះពុម្ពបន្ទាប់ពីការលក់',
     'quantity'                     => 'ចំនួន',

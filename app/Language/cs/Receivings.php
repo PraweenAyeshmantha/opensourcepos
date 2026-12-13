@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Název položky',
     'mode'                         => 'Druh příjmu',
     'new_supplier'                 => 'Nový dodavatel',
+    'not_authorized'               => '',
     'one_or_multiple'              => '',
     'print_after_sale'             => 'Vytisknout po příjmu',
     'quantity'                     => 'Ks.',

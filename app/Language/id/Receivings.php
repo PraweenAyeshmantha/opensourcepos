@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Nama Item',
     'mode'                         => 'Jenis Pembelian',
     'new_supplier'                 => 'Pemasok Baru',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'penerimaan',
     'print_after_sale'             => 'Cetak Faktur setelah penjualan',
     'quantity'                     => 'Jumlah',

@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Nombre del Articulo',
     'mode'                         => 'Modo de Recepción',
     'new_supplier'                 => 'Nuevo Proveedor',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'recepción(es)',
     'print_after_sale'             => 'Imprimir después de la Venta',
     'quantity'                     => 'Cant.',

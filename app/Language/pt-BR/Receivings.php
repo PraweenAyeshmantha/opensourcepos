@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Nome do item',
     'mode'                         => 'Tipo Recebimento',
     'new_supplier'                 => 'Novo Fornecedor',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'recebimento(s)',
     'print_after_sale'             => 'Imprimir ao concluir',
     'quantity'                     => 'Qtde.',

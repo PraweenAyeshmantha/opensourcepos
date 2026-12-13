@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Artikelname',
     'mode'                         => 'Eingangsmodus',
     'new_supplier'                 => 'Neuer Lieferant',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'Wareneingäng(e)',
     'print_after_sale'             => 'Drucke Bon nach Verkauf',
     'quantity'                     => 'Menge',

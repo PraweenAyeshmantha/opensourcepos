@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Termék neve',
     'mode'                         => 'Átvétel módja',
     'new_supplier'                 => 'Új beszállitó',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'átvétel(ek)',
     'print_after_sale'             => 'Nyomtatás eladás után',
     'quantity'                     => 'Menny.',

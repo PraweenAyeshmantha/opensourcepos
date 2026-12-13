@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'yeni tədarükçü',
     'mode'                         => 'Qəbul Rejimi',
     'new_supplier'                 => 'Yeni Təchizatçı',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'qəbul (lar)',
     'print_after_sale'             => 'alış haqqında kvitansiya',
     'quantity'                     => 'Sayı',

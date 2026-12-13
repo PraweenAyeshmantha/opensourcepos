@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Namn på artikel',
     'mode'                         => 'Inleveransläge',
     'new_supplier'                 => 'Ny leverantör',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'Inleveranser',
     'print_after_sale'             => 'Skriv ut efter försäljning',
     'quantity'                     => 'Antal.',

@@ -28,6 +28,7 @@ return [
     'item_name'                    => '产品名称',
     'mode'                         => '进货方式',
     'new_supplier'                 => '新建供应商',
+    'not_authorized'               => '',
     'one_or_multiple'              => '收货记录',
     'print_after_sale'             => '出貨時打印收據',
     'quantity'                     => '數量.',

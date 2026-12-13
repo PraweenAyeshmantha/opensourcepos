@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Naziv artikla',
     'mode'                         => 'Ulazni mod',
     'new_supplier'                 => 'Novi dobavljač',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'Primka(e)',
     'print_after_sale'             => 'Štampaj poslije prodaje',
     'quantity'                     => 'Količina',

@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Jina la Bidhaa',
     'mode'                         => 'Hali ya Manunuzi',
     'new_supplier'                 => 'Msambazaji Mpya',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'Manunuzi',
     'print_after_sale'             => 'Chapisha Baada ya Mauzo',
     'quantity'                     => 'Kiasi',

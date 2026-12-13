@@ -28,6 +28,7 @@ return [
     'item_name'                    => 'Nombre del Artículo',
     'mode'                         => 'Modo de Entradas',
     'new_supplier'                 => 'Nuevo Proveedor',
+    'not_authorized'               => '',
     'one_or_multiple'              => 'Ingreso(s)',
     'print_after_sale'             => 'Imprimir recibo después de una venta',
     'quantity'                     => 'Cant.',
