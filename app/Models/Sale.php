@@ -567,6 +567,12 @@ class Sale extends Model
         $this->db->transStart();
 
         if ($saleId != NEW_ENTRY) {
+            if (!$this->lockSuspendedSale($saleId)) {
+                $this->db->transComplete();
+
+                return -1;
+            }
+
             $this->clear_suspended_sale_detail($saleId);
         }
 
@@ -700,6 +706,25 @@ class Sale extends Model
         $this->db->transComplete();
 
         return $this->db->transStatus() ? $saleId : -1;
+    }
+
+    /**
+     * Locks the sale row until the current transaction ends, so two tills cannot complete the same suspended sale.
+     */
+    private function lockSuspendedSale(int $saleId): bool
+    {
+        $query = $this->db->query(
+            'SELECT sale_status FROM ' . $this->db->prefixTable('sales') . ' WHERE sale_id = ? FOR UPDATE',
+            [$saleId]
+        );
+
+        if ($query === false) {
+            return false;
+        }
+
+        $sale = $query->getRow();
+
+        return $sale !== null && (int) $sale->sale_status === SUSPENDED;
     }
 
     /**

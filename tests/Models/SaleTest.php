@@ -6,6 +6,7 @@ use App\Models\Sale;
 use CodeIgniter\Database\Config;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
+use Config\Database;
 use Tests\Support\EmployeeFixtureTrait;
 use Tests\Support\FailedQueryConnectionTrait;
 use Tests\Support\ItemFixtureTrait;
@@ -498,4 +499,298 @@ class SaleTest extends CIUnitTestCase
         $this->assertSame('Renamed inventory item', $model->get_sale_items_ordered($saleId)->getRow()->name);
     }
 
+
+    public function testSaveValue_RejectsCompletingSaleThatIsNoLongerSuspended(): void
+    {
+        $employeeId = $this->createEmployee();
+        $giftcardNumber = $this->createGiftcard(100.00);
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $saleModel = model(Sale::class);
+        $saleStatus = SUSPENDED;
+        $items = $this->buildCartLine($itemId, 1, 30.00);
+        $salesTaxes = [[], []];
+        $payments = [
+            [
+                'payment_type' => lang('Sales.giftcard') . ':' . $giftcardNumber,
+                'payment_amount' => 30.00,
+                'cash_refund' => 0,
+                'cash_adjustment' => 0,
+                'reference_code' => null,
+            ],
+        ];
+
+        $saleId = $saleModel->save_value(
+            NEW_ENTRY,
+            $saleStatus,
+            $items,
+            NEW_ENTRY,
+            $employeeId,
+            'test suspended sale',
+            null,
+            null,
+            null,
+            SALE_TYPE_POS,
+            [],
+            null,
+            $salesTaxes
+        );
+
+        $this->assertGreaterThan(0, $saleId);
+        $this->assertEqualsWithDelta(100.00, $this->getGiftcardValue($giftcardNumber), 0.001);
+
+        $saleStatus = COMPLETED;
+        $result = $saleModel->save_value(
+            $saleId,
+            $saleStatus,
+            $items,
+            NEW_ENTRY,
+            $employeeId,
+            'test completed sale',
+            null,
+            null,
+            null,
+            SALE_TYPE_POS,
+            $payments,
+            null,
+            $salesTaxes
+        );
+
+        $this->assertSame($saleId, $result);
+        $balanceAfterCompletion = $this->getGiftcardValue($giftcardNumber);
+        $this->assertEqualsWithDelta(70.00, $balanceAfterCompletion, 0.001);
+
+        $db = Database::connect();
+        $paymentColumns = 'sale_id, payment_type, payment_amount, cash_refund, cash_adjustment, employee_id, reference_code';
+        $paymentsAfterCompletion = $db->table('sales_payments')->select($paymentColumns)->where('sale_id', $saleId)->orderBy('payment_id', 'ASC')->get()->getResultArray();
+        $itemsAfterCompletion = $db->table('sales_items')->where('sale_id', $saleId)->orderBy('line', 'ASC')->get()->getResultArray();
+        $statusAfterCompletion = (int) $db->table('sales')->where('sale_id', $saleId)->get()->getRow()->sale_status;
+        $this->assertCount(1, $paymentsAfterCompletion);
+        $this->assertCount(1, $itemsAfterCompletion);
+        $this->assertSame(COMPLETED, $statusAfterCompletion);
+
+        $result = $saleModel->save_value(
+            $saleId,
+            $saleStatus,
+            $items,
+            NEW_ENTRY,
+            $employeeId,
+            'test completed sale',
+            null,
+            null,
+            null,
+            SALE_TYPE_POS,
+            $payments,
+            null,
+            $salesTaxes
+        );
+
+        $this->assertSame(-1, $result);
+        $this->assertEqualsWithDelta($balanceAfterCompletion, $this->getGiftcardValue($giftcardNumber), 0.001);
+        $this->assertSame($paymentsAfterCompletion, $db->table('sales_payments')->select($paymentColumns)->where('sale_id', $saleId)->orderBy('payment_id', 'ASC')->get()->getResultArray());
+        $this->assertSame($itemsAfterCompletion, $db->table('sales_items')->where('sale_id', $saleId)->orderBy('line', 'ASC')->get()->getResultArray());
+        $this->assertSame($statusAfterCompletion, (int) $db->table('sales')->where('sale_id', $saleId)->get()->getRow()->sale_status);
+    }
+
+    public function testSaveValue_AcceptsResuspendingSuspendedSale(): void
+    {
+        $employeeId = $this->createEmployee();
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $saleModel = model(Sale::class);
+        $saleStatus = SUSPENDED;
+        $items = $this->buildCartLine($itemId, 1, 30.00);
+        $salesTaxes = [[], []];
+
+        $saleId = $saleModel->save_value(
+            NEW_ENTRY,
+            $saleStatus,
+            $items,
+            NEW_ENTRY,
+            $employeeId,
+            'test suspended sale',
+            null,
+            null,
+            null,
+            SALE_TYPE_POS,
+            [],
+            null,
+            $salesTaxes
+        );
+
+        $this->assertGreaterThan(0, $saleId);
+
+        $items = $this->buildCartLine($itemId, 2.5, 12.00);
+        $payments = [
+            [
+                'payment_type' => lang('Sales.cash'),
+                'payment_amount' => 30.00,
+                'cash_refund' => 0,
+                'cash_adjustment' => 0,
+                'reference_code' => null,
+            ],
+        ];
+
+        $result = $saleModel->save_value(
+            $saleId,
+            $saleStatus,
+            $items,
+            NEW_ENTRY,
+            $employeeId,
+            'test suspended sale',
+            null,
+            null,
+            null,
+            SALE_TYPE_POS,
+            $payments,
+            null,
+            $salesTaxes
+        );
+
+        $this->assertSame($saleId, $result);
+
+        $db = Database::connect($this->DBGroup);
+        $this->assertSame(SUSPENDED, (int) $db->table('sales')->where('sale_id', $saleId)->get()->getRow()->sale_status);
+        $savedItems = $db->table('sales_items')->where('sale_id', $saleId)->get()->getResultArray();
+        $savedPayments = $db->table('sales_payments')->where('sale_id', $saleId)->get()->getResultArray();
+        $this->assertCount(1, $savedItems);
+        $this->assertCount(1, $savedPayments);
+        $this->assertSame($items[0]['item_id'], (int) $savedItems[0]['item_id']);
+        $this->assertSame($items[0]['quantity'], (float) $savedItems[0]['quantity_purchased']);
+        $this->assertSame($items[0]['price'], (float) $savedItems[0]['item_unit_price']);
+        $this->assertSame($payments[0]['payment_type'], $savedPayments[0]['payment_type']);
+        $this->assertSame($payments[0]['payment_amount'], (float) $savedPayments[0]['payment_amount']);
+    }
+
+    public function testSaveValue_RejectsUnknownSaleId(): void
+    {
+        $employeeId = $this->createEmployee();
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $saleModel = model(Sale::class);
+        $saleStatus = COMPLETED;
+        $items = $this->buildCartLine($itemId, 1, 30.00);
+        $salesTaxes = [[], []];
+        $payments = [
+            [
+                'payment_type' => lang('Sales.cash'),
+                'payment_amount' => 30.00,
+                'cash_refund' => 0,
+                'cash_adjustment' => 0,
+                'reference_code' => null,
+            ],
+        ];
+        $db = Database::connect($this->DBGroup);
+        $unknownSaleId = (int) $db->table('sales')->selectMax('sale_id')->get()->getRow()->sale_id + 1;
+        $salesBefore = $this->countSalesRows();
+        $itemsBefore = $db->table('sales_items')->countAllResults();
+        $paymentsBefore = $db->table('sales_payments')->countAllResults();
+
+        $result = $saleModel->save_value(
+            $unknownSaleId,
+            $saleStatus,
+            $items,
+            NEW_ENTRY,
+            $employeeId,
+            'test unknown sale',
+            null,
+            null,
+            null,
+            SALE_TYPE_POS,
+            $payments,
+            null,
+            $salesTaxes
+        );
+
+        $this->assertSame(-1, $result);
+        $this->assertSame($salesBefore, $this->countSalesRows());
+        $this->assertSame($itemsBefore, $db->table('sales_items')->countAllResults());
+        $this->assertSame($paymentsBefore, $db->table('sales_payments')->countAllResults());
+        $this->assertSame(0, $db->transDepth);
+    }
+
+    public function testSaveValue_CommitsValidSaleOnSameConnectionAfterRejectedSave(): void
+    {
+        $employeeId = $this->createEmployee();
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $saleModel = model(Sale::class);
+        $saleStatus = COMPLETED;
+        $items = $this->buildCartLine($itemId, 1, 30.00);
+        $salesTaxes = [[], []];
+        $payments = [
+            [
+                'payment_type' => lang('Sales.cash'),
+                'payment_amount' => 30.00,
+                'cash_refund' => 0,
+                'cash_adjustment' => 0,
+                'reference_code' => null,
+            ],
+        ];
+
+        $saleId = $saleModel->save_value(
+            NEW_ENTRY,
+            $saleStatus,
+            $items,
+            NEW_ENTRY,
+            $employeeId,
+            'test completed sale',
+            null,
+            null,
+            null,
+            SALE_TYPE_POS,
+            $payments,
+            null,
+            $salesTaxes
+        );
+
+        $this->assertGreaterThan(0, $saleId);
+
+        $result = $saleModel->save_value(
+            $saleId,
+            $saleStatus,
+            $items,
+            NEW_ENTRY,
+            $employeeId,
+            'test rejected sale',
+            null,
+            null,
+            null,
+            SALE_TYPE_POS,
+            $payments,
+            null,
+            $salesTaxes
+        );
+
+        $this->assertSame(-1, $result);
+
+        $db = Database::connect($this->DBGroup);
+        $this->assertSame(0, $db->transDepth);
+        $newSaleId = $saleModel->save_value(
+            NEW_ENTRY,
+            $saleStatus,
+            $items,
+            NEW_ENTRY,
+            $employeeId,
+            'test sale after rejected save',
+            null,
+            null,
+            null,
+            SALE_TYPE_POS,
+            $payments,
+            null,
+            $salesTaxes
+        );
+
+        $this->assertGreaterThan(0, $newSaleId);
+        $this->assertNotSame($saleId, $newSaleId);
+        $this->assertSame(0, $db->transDepth);
+        $otherConnection = Database::connect($this->DBGroup, false);
+
+        try {
+            $committedSale = $otherConnection->table('sales')->where('sale_id', $newSaleId)->get()->getRowArray();
+            $this->assertNotNull($committedSale);
+            $this->assertSame($newSaleId, (int) $committedSale['sale_id']);
+            $this->assertSame(COMPLETED, (int) $committedSale['sale_status']);
+        } finally {
+            $otherConnection->transRollback();
+            $otherConnection->close();
+        }
+    }
 }
