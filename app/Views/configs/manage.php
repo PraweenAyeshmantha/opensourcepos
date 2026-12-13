@@ -12,7 +12,11 @@
     dialog_support.init("a.modal-dlg");
 </script>
 
-<ul class="nav nav-tabs" data-tabs="tabs">
+<style>
+    .config-loading > .tab-pane:not(#system_tab) { display: none !important; }
+</style>
+
+<ul class="nav nav-tabs" data-tabs="tabs" style="display: none;">
     <li class="active" role="presentation">
         <a data-toggle="tab" href="#info_tab" title="<?= lang('Config.info_configuration') ?>"><?= lang('Config.info') ?></a>
     </li>
@@ -51,7 +55,7 @@
     </li>
 </ul>
 
-<div class="tab-content">
+<div class="tab-content config-loading">
     <div class="tab-pane fade in active" id="info_tab">
         <?= view('configs/info_config') ?>
     </div>
