@@ -82,6 +82,9 @@
             <p class="pl-sub"><?= lang('Employees.list_subtitle') ?></p>
         </div>
         <div class="pl-head-actions">
+            <?php if (model('Employee')->canViewActiveUsers((int) session()->get('person_id'))) { ?>
+                <a class="btn pl-btn" href="<?= site_url('home/activeUsers') ?>"><?= esc(lang('Employees.active_users')) ?></a>
+            <?php } ?>
             <button class="btn pl-btn pl-btn-primary modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= esc("$controller_name/view") ?>" title="<?= lang('Employees.new') ?>">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 <?= lang('Employees.new') ?>

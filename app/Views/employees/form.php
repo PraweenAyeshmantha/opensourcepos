@@ -115,6 +115,16 @@
                     <span id="pl-perm-count" class="pl-eyebrow" aria-live="polite"></span>
                 </div>
 
+                <?php if ($canManageActiveUsersGrant) { ?>
+                    <?= form_hidden('active_users_permission_present', '1') ?>
+                    <div class="pl-perm pl-perm-extra">
+                        <?= form_checkbox('grant_active_users', '1', $activeUsersGranted, ['class' => 'pl-switch', 'id' => 'grant_active_users']) ?>
+                        <div class="pl-perm-text">
+                            <label for="grant_active_users"><?= esc(lang('Employees.active_users')) ?></label>
+                        </div>
+                    </div>
+                <?php } ?>
+
                 <ul id="permission_list">
                     <?= form_hidden('module_validation', '1', 'class="module"') ?>
                     <?php foreach ($all_modules as $module) { ?>

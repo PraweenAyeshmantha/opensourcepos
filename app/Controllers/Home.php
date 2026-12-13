@@ -4,6 +4,8 @@ namespace App\Controllers;
 
 use App\Libraries\MY_Migration;
 use App\Models\Employee;
+use App\Models\ActiveSession;
+use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -27,6 +29,15 @@ class Home extends Secure_Controller
     public function getIndex(): string
     {
         return view('home/home');
+    }
+
+    public function getActiveUsers(): string
+    {
+        if (!$this->employee->canViewActiveUsers((int) session()->get('person_id'))) {
+            throw new RedirectException('no_access/employees/employees_active_users');
+        }
+
+        return view('employees/active_users', ['sessions' => model(ActiveSession::class)->currentSessions()]);
     }
 
     /**

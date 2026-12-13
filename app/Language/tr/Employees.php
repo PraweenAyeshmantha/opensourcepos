@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'active_users'                                           => '',
+    'active_users_explanation'                                           => '',
+    'active_users_idle'                                           => '',
+    'active_users_last_activity'                                           => '',
+    'active_users_name'                                           => '',
+    'active_users_none'                                           => '',
+    'active_users_recent'                                           => '',
+    'active_users_refresh'                                           => '',
+    'active_users_signed_in'                                           => '',
+    'active_users_status'                                           => '',
+    'active_users_username'                                           => '',
     'administrator'                         => '',
     'basic_information'                     => 'Personel Temel Bilgileri',
     'cannot_be_deleted'                     => 'Seçili personel silinemedi, personellerin satışları var ya da kendinizi silmeye çalışıyorsunuz.',

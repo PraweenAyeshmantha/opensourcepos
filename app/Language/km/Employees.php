@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'active_users'                                           => '',
+    'active_users_explanation'                                           => '',
+    'active_users_idle'                                           => '',
+    'active_users_last_activity'                                           => '',
+    'active_users_name'                                           => '',
+    'active_users_none'                                           => '',
+    'active_users_recent'                                           => '',
+    'active_users_refresh'                                           => '',
+    'active_users_signed_in'                                           => '',
+    'active_users_status'                                           => '',
+    'active_users_username'                                           => '',
     'administrator'                         => '',
     'basic_information'                     => 'ព៌តមាន',
     'cannot_be_deleted'                     => 'មិនអាចលុបបុគ្គលិកដែលបានជ្រើសរើស, មួយ ឬក៏ច្រើន នៃការលក់ ឬអ្នកកំពុងព្យាយាមលុបគណនីរបស់ខ្លួន។',

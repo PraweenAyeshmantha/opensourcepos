@@ -128,7 +128,7 @@ class Employee extends Person
     /**
      * Inserts or updates an employee
      */
-    public function save_employee(array &$person_data, array &$employee_data, array &$grants_data, int $employee_id = NEW_ENTRY): bool
+    public function save_employee(array &$person_data, array &$employee_data, array &$grants_data, int $employee_id = NEW_ENTRY, ?bool $activeUsersGrant = null): bool
     {
         $success = true;
         $isNewEmployee = ($employee_id == NEW_ENTRY || !$this->exists($employee_id));
@@ -178,6 +178,13 @@ class Employee extends Person
             }
         }
 
+        if (!$grantChangeDisallowed && $activeUsersGrant !== null && $success) {
+            $this->db->table('active_user_grants')->where('person_id', $employee_id)->delete();
+            if ($activeUsersGrant) {
+                $this->db->table('active_user_grants')->insert(['person_id' => $employee_id]);
+            }
+        }
+
         $this->db->transComplete();
 
         $success = $success && $this->db->transStatus();
@@ -204,6 +211,7 @@ class Employee extends Person
         $builder = $this->db->table('grants');
 
         if ($builder->delete(['person_id' => $employee_id])) {
+            $this->db->table('active_user_grants')->delete(['person_id' => $employee_id]);
             $builder = $this->db->table('employees');
             $builder->where('person_id', $employee_id);
             $success = $builder->update(['deleted' => 1]);
@@ -233,6 +241,7 @@ class Employee extends Person
         $builder->whereIn('person_id', $person_ids);
         // Delete permissions
         if ($builder->delete()) {
+            $this->db->table('active_user_grants')->whereIn('person_id', $person_ids)->delete();
             // Delete from employee table
             $builder = $this->db->table('employees');
             $builder->whereIn('person_id', $person_ids);
@@ -415,7 +424,13 @@ class Employee extends Person
      */
     public function logout(): void
     {
+        model(ActiveSession::class)->endSession();
         session()->destroy();
+    }
+
+    public function canViewActiveUsers(int $personId): bool
+    {
+        return $this->db->table('active_user_grants')->where('person_id', $personId)->countAllResults() > 0;
     }
 
     /**

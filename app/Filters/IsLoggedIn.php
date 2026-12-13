@@ -3,6 +3,7 @@
 namespace App\Filters;
 
 use App\Models\Employee;
+use App\Models\ActiveSession;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\RequestInterface;
@@ -26,6 +27,8 @@ class IsLoggedIn implements FilterInterface
 
             throw new RedirectException('login');
         }
+
+        model(ActiveSession::class)->touchSession((int) session()->get('person_id'));
 
         return null;
     }

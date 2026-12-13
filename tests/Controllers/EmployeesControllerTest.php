@@ -392,6 +392,25 @@ class EmployeesControllerTest extends CIUnitTestCase
         $this->assertStringNotContainsString('glyphicon-user', $body);
     }
 
+    public function testGetIndex_ShowsActiveUsersLinkOnlyWithGrant(): void
+    {
+        $this->loginAsAdmin();
+        $this->db->table('active_user_grants')->where('person_id', 1)->delete();
+
+        $this->assertStringNotContainsString('home/activeUsers', $this->renderPage('/employees'));
+
+        $this->db->table('active_user_grants')->insert(['person_id' => 1]);
+
+        try {
+            $body = $this->renderPage('/employees');
+        } finally {
+            $this->db->table('active_user_grants')->where('person_id', 1)->delete();
+        }
+
+        $this->assertMatchesRegularExpression('#<a class="btn pl-btn" href="[^"]*home/activeUsers">#', $body);
+        $this->assertStringContainsString(esc(lang('Employees.active_users')), $body);
+    }
+
     public function testGetView_RendersPermissionSwitchesAndChips(): void
     {
         $this->loginAsAdmin();
@@ -416,6 +435,10 @@ class EmployeesControllerTest extends CIUnitTestCase
         $this->assertStringContainsString("addClass('pl-dialog')", $body);
         $this->assertStringContainsString(json_encode(lang('Datepicker.cancel')), $body);
         $this->assertStringContainsString('<span>' . lang('Common.gender_male') . '</span>', $body);
+        $this->assertStringContainsString('class="pl-perm pl-perm-extra"', $body);
+        $this->assertMatchesRegularExpression('#<input type="checkbox" name="grant_active_users" value="1"[^>]*class="pl-switch"#', $body);
+        $this->assertStringContainsString('<label for="grant_active_users">', $body);
+        $this->assertStringContainsString('name="active_users_permission_present" value="1"', $body);
     }
 
     public function testPostSave_AcceptsGrantsFromRedesignedPermissionForm(): void

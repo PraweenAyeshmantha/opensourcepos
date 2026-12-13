@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'active_users'                                           => 'View logged-in users',
+    'active_users_explanation'                                           => 'Sessions are shown until logout or session expiry. Recent activity means activity in the last five minutes.',
+    'active_users_idle'                                           => 'Idle',
+    'active_users_last_activity'                                           => 'Last activity',
+    'active_users_name'                                           => 'Name',
+    'active_users_none'                                           => 'No logged-in users found.',
+    'active_users_recent'                                           => 'Active recently',
+    'active_users_refresh'                                           => 'Refresh',
+    'active_users_signed_in'                                           => 'Signed in',
+    'active_users_status'                                           => 'Status',
+    'active_users_username'                                           => 'Username',
     'administrator'                         => '',
     'basic_information'                     => 'Information',
     'cannot_be_deleted'                     => 'Unable to delete selected employee(s), one or more of the has processed sales or you are trying to delete your account.',
