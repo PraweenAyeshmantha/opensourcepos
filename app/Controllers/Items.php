@@ -113,7 +113,16 @@ class Items extends Secure_Controller
         $offset = $this->request->getGet('offset', FILTER_SANITIZE_NUMBER_INT);
         $order = $this->request->getGet('order', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
 
-        $this->item_lib->set_item_location($this->request->getGet('stock_location'));
+        $requestedLocation = $this->request->getGet('stock_location');
+
+        if ($requestedLocation !== null && $requestedLocation !== '') {
+            if (!is_scalar($requestedLocation) || !$this->stock_location->is_allowed_location((int) $requestedLocation, 'items')) {
+                return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => lang('Items.not_authorized')]);
+            }
+            $requestedLocation = (string) (int) $requestedLocation;
+        }
+
+        $this->item_lib->set_item_location($requestedLocation);
 
         $definitionNamesWithTypes = $this->attribute->getDefinitionsByFlags(Attribute::SHOW_IN_ITEMS, true);
         $definitionIds = array_keys($definitionNamesWithTypes);
@@ -134,9 +143,17 @@ class Items extends Secure_Controller
             'definition_ids'    => $definitionIds
         ];
 
-        // Check if any filter is set in the multiselect dropdown
-        $requestFilters = array_fill_keys($this->request->getGet('filters', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? [], true);
-        $filters = array_merge($filters, $requestFilters);
+        // Only the multiselect's own flags may be switched on; other keys (e.g. stock_location_id) stay server-controlled.
+        $allowedFilters = ['empty_upc', 'low_inventory', 'is_serialized', 'no_description', 'search_custom', 'is_deleted', 'temporary'];
+        $requestFilters = $this->request->getGet('filters', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? [];
+        if (is_array($requestFilters)) {
+            foreach ($requestFilters as $key => $value) {
+                $filterName = is_numeric($key) ? (string) $value : (string) $key;
+                if (in_array($filterName, $allowedFilters, true)) {
+                    $filters[$filterName] = true;
+                }
+            }
+        }
 
         // When search_custom is enabled, include attributes that are searchable but may not be visible in table
         if (!empty($filters['search_custom'])) {
@@ -535,16 +552,47 @@ class Items extends Secure_Controller
 
         $data['item_info'] = $item_info;
         $data['stock_locations'] = [];
-        $stock_locations = $this->stock_location->get_undeleted_all()->getResultArray();
+        $data['item_quantities'] = [];
+        $allowedLocations = $this->stock_location->get_allowed_locations('items');
+        $stockLocations = $this->stock_location->get_undeleted_all()->getResultArray();
 
-        foreach ($stock_locations as $location) {
+        foreach ($stockLocations as $location) {
+            if (!array_key_exists($location['location_id'], $allowedLocations)) {
+                continue;
+            }
             $quantity = $this->item_quantity->get_item_quantity($item_id, $location['location_id'])->quantity;
 
             $data['stock_locations'][$location['location_id']] = $location['location_name'];
             $data['item_quantities'][$location['location_id']] = $quantity;
         }
 
+        $inventoryData = $this->buildInventoryData($item_id, array_keys($data['stock_locations']));
+        $data['inventory_data'] = $inventoryData['inventory_data'];
+        $data['employee_names'] = $inventoryData['employee_names'];
+
         return view('items/form_count_details', $data);
+    }
+
+    private function buildInventoryData(int $itemId, array $allowedLocationIds): array
+    {
+        if (empty($allowedLocationIds)) {
+            return ['inventory_data' => [], 'employee_names' => []];
+        }
+
+        $allowedLocationIds = array_map('intval', $allowedLocationIds);
+
+        $inventoryData = array_values(array_filter(
+            $this->inventory->get_inventory_data_for_item($itemId)->getResultArray(),
+            fn ($row) => in_array((int) $row['trans_location'], $allowedLocationIds, true)
+        ));
+
+        $employeeNames = [];
+        foreach ($inventoryData as $row) {
+            $employee = $this->employee->get_info($row['trans_user']);
+            $employeeNames[] = $employee->first_name . ' ' . $employee->last_name;
+        }
+
+        return ['inventory_data' => $inventoryData, 'employee_names' => $employeeNames];
     }
 
     /**

@@ -3,10 +3,9 @@
  * @var object $item_info
  * @var array $stock_locations
  * @var array $item_quantities
+ * @var array $inventory_data
+ * @var array $employee_names
  */
-
-use App\Models\Employee;
-use App\Models\Inventory;
 ?>
 
 <?= form_open('items', ['id' => 'item_form', 'class' => 'form-horizontal']) ?>
@@ -72,7 +71,7 @@ use App\Models\Inventory;
                     'id'       => 'quantity',
                     'class'    => 'form-control input-sm',
                     'disabled' => '',
-                    'value'    => to_quantity_decimals(current($item_quantities))
+                    'value'    => to_quantity_decimals((string) (current($item_quantities) ?: 0))
                 ]) ?>
             </div>
         </div>
@@ -92,21 +91,7 @@ use App\Models\Inventory;
             <th style="width: 30%;"><?= lang('Items.inventory_remarks') ?></th>
         </tr>
     </thead>
-    <tbody id="inventory_result">
-        <?php
-        // The tbody content of the table will be filled in by the javascript (see bottom of page)
-        $employee = model(Employee::class);
-        $inventory = model(Inventory::class);
-
-        $inventory_array = $inventory->get_inventory_data_for_item($item_info->item_id)->getResultArray();
-        $employee_name = [];
-
-        foreach ($inventory_array as $row) {
-            $employee_data = $employee->get_info($row['trans_user']);
-            $employee_name[] = $employee_data->first_name . ' ' . $employee_data->last_name;
-        }
-        ?>
-    </tbody>
+    <tbody id="inventory_result"></tbody>
 </table>
 
 <script type="text/javascript">
@@ -116,10 +101,12 @@ use App\Models\Inventory;
 
     function display_stock(location_id) {
         const item_quantities = <?= json_encode(esc($item_quantities, 'raw')) ?>;
-        document.getElementById("quantity").value = parseFloat(item_quantities[location_id]).toFixed(<?= quantity_decimals() ?>);
+        const quantity = item_quantities[location_id];
+        const formattedQuantity = quantity === undefined || quantity === null || quantity === '' ? 0 : parseFloat(quantity);
+        document.getElementById("quantity").value = formattedQuantity.toFixed(<?= quantity_decimals() ?>);
 
-        const inventory_data = <?= json_encode(esc($inventory_array, 'raw')) ?>;
-        const employee_data = <?= json_encode(esc($employee_name, 'raw')) ?>;
+        const inventory_data = <?= json_encode(esc($inventory_data, 'raw')) ?>;
+        const employee_data = <?= json_encode(esc($employee_names, 'raw')) ?>;
 
         const table = document.getElementById("inventory_result");
 
