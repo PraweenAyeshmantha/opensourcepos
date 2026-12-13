@@ -195,6 +195,8 @@ Lists keep `table_support` and the module's `search` endpoint. Formatters receiv
 
 The OSPOS dialog around a record's form, put into this style by `partial/modern_dialog.php` (adds `pl-dialog`, or `pl-dialog-narrow` for one-field forms, and a **Cancel** button that closes it).
 
+- No flash of the old layout: the dialog opens empty and its form's ready handler adds `pl-dialog`, so `people_lists.css` keeps the dialog box invisible while it is still loading or while it holds a modern form without `pl-dialog`. A new modern form must add its form id to that rule. Build tiles and chips before rendering `modern_dialog`, because the dialog shows as soon as the class is added. After 2s the dialog is shown anyway, so a failing script never hides it.
+
 - 720px wide (580px narrow), `radius-3xl`, header with the 18px/700 title and a 44px close button, footer on `pm-surface-head` with Cancel (white) and the dialog's own Submit (`pm-navy`), both 44px.
 - Fields stack: a 13px/600 label above a 44px control (`radius-lg`); required labels stay `pm-danger`, as the "Fields in red are required" note says. Two-way radios (gender) become a segmented control. Tabs become a segmented control on `pm-surface-sunken`, the active tab `pm-navy`.
 - Choices that were selects become tiles or chips, with the original control kept hidden in the form so the posted fields do not change: attribute **Type** and supplier **Category** as 56px radio tiles with a one-line hint (`pl-type`; `pl-types-2` for two), attribute visibility as toggle chips (`pl-chip`, `aria-pressed`), dropdown values as removable chips.

@@ -4,6 +4,24 @@
  * forms; this file only restyles them. Loaded from partial/app_shell.php on those modules.
  */
 
+/*
+ * A dialog opens empty, fetches its form, and the form's ready handler then adds .pl-dialog (partial/modern_dialog).
+ * Until then the browser would paint the old layout for a moment. Keep the dialog box invisible while it is still
+ * loading, or while it holds a modern form not yet styled. Other dialogs show once their content arrives. The
+ * animation reveals the box after 2s anyway, so a form whose script fails is never left hidden.
+ */
+.modal.bootstrap-dialog:not(.pl-dialog):has(.bootstrap-dialog-message > div:empty) .modal-dialog,
+.modal.bootstrap-dialog:not(.pl-dialog):has(#attribute_form, #customer_form, #employee_form, #expense_category_edit_form, #item_form, #item_kit_form, #supplier_form) .modal-dialog {
+    visibility: hidden;
+    animation: pl-dialog-reveal 0s 2s forwards;
+}
+
+@keyframes pl-dialog-reveal {
+    to {
+        visibility: visible;
+    }
+}
+
 .pl-page,
 .pl-dialog {
     --pl-navy: #2c3e50;
