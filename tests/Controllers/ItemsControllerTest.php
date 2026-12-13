@@ -13,13 +13,16 @@ use App\Models\Item_taxes;
 use App\Models\Attribute;
 use App\Models\Stock_location;
 use App\Models\Supplier;
+use Config\OSPOS;
 use Tests\Support\EmployeeFixtureTrait;
+use Tests\Support\PageRenderTrait;
 
 class ItemsControllerTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
     use FeatureTestTrait;
     use EmployeeFixtureTrait;
+    use PageRenderTrait;
 
     protected $migrate = true;
     protected $migrateOnce = true;
@@ -1464,6 +1467,60 @@ class ItemsControllerTest extends CIUnitTestCase
         $csvLocationName = 'Warehouse';
         $isValid = in_array($csvLocationName, $allowedLocations);
         $this->assertTrue($isValid, 'Valid location name should pass validation');
+    }
+
+    public function testGetIndex_RendersFilterChipsOverTheOriginalMultiselect(): void
+    {
+        config(OSPOS::class)->update_settings();
+        $this->loginAsItemsEmployee($this->createItemsEmployee());
+
+        $body = $this->renderPage('/items', ['filters' => ['low_inventory']]);
+
+        $this->assertStringContainsString('css/people_lists.css?v=2', $body);
+        $this->assertStringContainsString('class="pl-page"', $body);
+        $this->assertStringContainsString(lang('Items.list_subtitle'), $body);
+        $this->assertStringContainsString('id="pl-filters" class="pl-filters print_hide"', $body);
+        $this->assertMatchesRegularExpression('/<select name="filters\[\]"[^>]*id="filters"/', $body);
+        $this->assertStringContainsString('<option value="low_inventory" selected="selected">', $body);
+        $this->assertStringContainsString('data-filter="low_inventory" aria-pressed="true"', $body);
+
+        foreach (['empty_upc', 'is_serialized', 'no_description', 'search_custom', 'is_deleted', 'temporary'] as $filter) {
+            $this->assertStringContainsString('data-filter="' . $filter . '" aria-pressed="false"', $body, $filter);
+        }
+
+        // The filter strip lives outside #toolbar, whose buttons are disabled while no row is selected.
+        $this->assertLessThan(strpos($body, 'id="pl-filters"'), strpos($body, 'id="generate_barcodes"'));
+        $this->assertLessThan(strpos($body, 'id="table_holder"'), strpos($body, 'id="pl-filters"'));
+        $this->assertStringContainsString("return column.field !== 'item_pic';", $body);
+        $this->assertStringContainsString('let new_url = window.location.pathname;', $body);
+    }
+
+    public function testGetView_GroupsFieldsAndKeepsPostedNames(): void
+    {
+        config(OSPOS::class)->update_settings();
+        $this->loginAsItemsEmployee($this->createItemsEmployee());
+
+        $response = $this->get('/items/view');
+        $response->assertStatus(200);
+        $body = $response->response()->getBody();
+
+        $this->assertStringContainsString("$('#item_form').closest('.modal')", $body);
+        $this->assertStringContainsString('<div class="col-xs-8 pl-tiles">', $body);
+        $this->assertStringContainsString('<span><b>' . lang('Items.standard') . '</b><small>' . lang('Items.type_hint_standard') . '</small></span>', $body);
+        $this->assertStringContainsString('<span><b>' . lang('Items.kit') . '</b><small>' . lang('Items.type_hint_kit') . '</small></span>', $body);
+        $this->assertStringContainsString('<span>' . lang('Items.nonstock') . '</span>', $body);
+        $this->assertStringContainsString(lang('Items.section_pricing'), $body);
+        $this->assertStringContainsString(lang('Items.section_details'), $body);
+
+        $options = substr($body, strpos($body, '<div class="pl-options">'));
+        $options = substr($options, 0, strpos($options, '</fieldset>'));
+        foreach (['allow_alt_description', 'allow_separate_sale_lines', 'is_serialized', 'is_deleted'] as $option) {
+            $this->assertMatchesRegularExpression('/<input type="checkbox" name="' . $option . '" value="1"/', $options, $option);
+        }
+
+        foreach (['item_number', 'name', 'category', 'supplier_id', 'item_type', 'stock_type', 'cost_price', 'unit_price', 'receiving_quantity', 'reorder_level', 'description', 'items_image'] as $field) {
+            $this->assertStringContainsString('name="' . $field . '"', $body, $field);
+        }
     }
 }
 

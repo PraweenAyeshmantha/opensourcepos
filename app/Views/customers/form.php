@@ -35,14 +35,16 @@
     <div class="tab-content">
         <div class="tab-pane fade in active" id="customer_basic_info">
             <fieldset>
-                <div class="form-group form-group-sm">
+                <div class="form-group form-group-sm pl-switch-row">
                     <?= form_label(lang('Customers.consent'), 'consent', ['class' => 'control-label col-xs-3 text-danger required']) ?>
                     <div class="col-xs-1">
-                        <?= form_checkbox('consent', 1, $person_info->consent == '' ? !$config['enforce_privacy'] : (bool)$person_info->consent) ?>
+                        <?= form_checkbox(['name' => 'consent', 'id' => 'consent', 'class' => 'pl-switch'], 1, $person_info->consent == '' ? !$config['enforce_privacy'] : (bool) $person_info->consent) ?>
                     </div>
                 </div>
 
                 <?= view('people/form_basic_info') ?>
+
+                <p class="pl-eyebrow pl-section"><?= lang('Customers.section_account') ?></p>
 
                 <div class="form-group form-group-sm">
                     <?= form_label(lang('Customers.discount_type'), 'discount_type', ['class' => 'control-label col-xs-3']) ?>
@@ -54,7 +56,7 @@
                                 'id'      => 'discount_type',
                                 'value'   => 0,
                                 'checked' => $person_info->discount_type == PERCENT
-                            ]) ?> <?= lang('Customers.discount_percent') ?>
+                            ]) ?><span><?= lang('Customers.discount_percent') ?></span>
                         </label>
                         <label class="radio-inline">
                             <?= form_radio([
@@ -63,7 +65,7 @@
                                 'id'      => 'discount_type',
                                 'value'   => 1,
                                 'checked' => $person_info->discount_type == FIXED
-                            ]) ?> <?= lang('Customers.discount_fixed') ?>
+                            ]) ?><span><?= lang('Customers.discount_fixed') ?></span>
                         </label>
                     </div>
                 </div>
@@ -146,10 +148,10 @@
                     </div>
                 <?php endif; ?>
 
-                <div class="form-group form-group-sm">
+                <div class="form-group form-group-sm pl-switch-row">
                     <?= form_label(lang('Customers.taxable'), 'taxable', ['class' => 'control-label col-xs-3']) ?>
                     <div class="col-xs-1">
-                        <?= form_checkbox('taxable', 1, $person_info->taxable == 1) ?>
+                        <?= form_checkbox(['name' => 'taxable', 'id' => 'taxable', 'class' => 'pl-switch'], 1, $person_info->taxable == 1) ?>
                     </div>
                 </div>
 
@@ -347,10 +349,10 @@
                         </div>
                     </div>
 
-                    <div class="form-group form-group-sm">
+                    <div class="form-group form-group-sm pl-switch-row">
                         <?= form_label(lang('Customers.mailchimp_vip'), 'mailchimp_vip', ['class' => 'control-label col-xs-3']) ?>
                         <div class="col-xs-1">
-                            <?= form_checkbox('mailchimp_vip', 1, $mailchimp_info['vip'] == 1) ?>
+                            <?= form_checkbox(['name' => 'mailchimp_vip', 'id' => 'mailchimp_vip', 'class' => 'pl-switch'], 1, $mailchimp_info['vip'] == 1) ?>
                         </div>
                     </div>
 
@@ -468,6 +470,8 @@
             select: fill_value,
             focus: fill_value
         });
+
+        <?= view('partial/modern_dialog', ['formId' => 'customer_form']) ?>
 
         $('#customer_form').validate($.extend({
             submitHandler: function(form) {

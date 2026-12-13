@@ -79,39 +79,22 @@
             </div>
         </div>
 
-        <div id="attributes">
+        <div class="form-group form-group-sm">
+            <?= form_label(lang('Items.supplier'), 'supplier', ['class' => 'control-label col-xs-3']) ?>
+            <div class="col-xs-8">
+                <?= form_dropdown('supplier_id', $suppliers, $selected_supplier, ['class' => 'form-control']) ?>
+            </div>
+        </div>
+
+        <div id="attributes" class="pl-full">
             <script type="text/javascript">
                 $('#attributes').load('<?= "items/attributes/$item_info->item_id" ?>');
             </script>
         </div>
 
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Items.stock_type'), 'stock_type', !empty($basic_version) ? ['class' => 'control-label col-xs-3 text-danger required'] : ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-8">
-                <label class="radio-inline">
-                    <?= form_radio([
-                        'name'    => 'stock_type',
-                        'type'    => 'radio',
-                        'id'      => 'stock_type',
-                        'value'   => 0,
-                        'checked' => $item_info->stock_type == HAS_STOCK
-                    ]) ?> <?= lang('Items.stock') ?>
-                </label>
-                <label class="radio-inline">
-                    <?= form_radio([
-                        'name'    => 'stock_type',
-                        'type'    => 'radio',
-                        'id'      => 'stock_type',
-                        'value'   => 1,
-                        'checked' => $item_info->stock_type == HAS_NO_STOCK
-                    ]) ?><?= lang('Items.nonstock') ?>
-                </label>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
+        <div class="form-group form-group-sm pl-full">
             <?= form_label(lang('Items.type'), 'item_type', !empty($basic_version) ? ['class' => 'control-label col-xs-3 text-danger required'] : ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-8">
+            <div class="col-xs-8 pl-tiles">
                 <label class="radio-inline">
                     <?php
                     $radio_button = [
@@ -125,7 +108,7 @@
                     if ($standard_item_locked) {
                         $radio_button['disabled'] = true;
                     }
-                    echo form_radio($radio_button) ?> <?= lang('Items.standard') ?>
+                    echo form_radio($radio_button) ?><span><b><?= lang('Items.standard') ?></b><small><?= lang('Items.type_hint_standard') ?></small></span>
                 </label>
                 <label class="radio-inline">
                     <?php
@@ -140,7 +123,7 @@
                     if ($item_kit_disabled) {
                         $radio_button['disabled'] = true;
                     }
-                    echo form_radio($radio_button) ?> <?= lang('Items.kit') ?>
+                    echo form_radio($radio_button) ?><span><b><?= lang('Items.kit') ?></b><small><?= lang('Items.type_hint_kit') ?></small></span>
                 </label>
                 <?php if ($config['derive_sale_quantity'] == '1') { ?>
                     <label class="radio-inline">
@@ -150,7 +133,7 @@
                             'id'      => 'item_type',
                             'value'   => 2,
                             'checked' => $item_info->item_type == ITEM_AMOUNT_ENTRY
-                        ]) ?><?= lang('Items.amount_entry') ?>
+                        ]) ?><span><b><?= lang('Items.amount_entry') ?></b><small><?= lang('Items.type_hint_amount_entry') ?></small></span>
                     </label>
                 <?php } ?>
                 <?php if ($allow_temp_item == 1) { ?>
@@ -161,18 +144,53 @@
                             'id'      => 'item_type',
                             'value'   => 3,
                             'checked' => $item_info->item_type == ITEM_TEMP
-                        ]) ?> <?= lang('Items.temp') ?>
+                        ]) ?><span><b><?= lang('Items.temp') ?></b><small><?= lang('Items.type_hint_temp') ?></small></span>
                     </label>
                 <?php } ?>
             </div>
         </div>
 
         <div class="form-group form-group-sm">
-            <?= form_label(lang('Items.supplier'), 'supplier', ['class' => 'control-label col-xs-3']) ?>
+            <?= form_label(lang('Items.stock_type'), 'stock_type', !empty($basic_version) ? ['class' => 'control-label col-xs-3 text-danger required'] : ['class' => 'control-label col-xs-3']) ?>
             <div class="col-xs-8">
-                <?= form_dropdown('supplier_id', $suppliers, $selected_supplier, ['class' => 'form-control']) ?>
+                <label class="radio-inline">
+                    <?= form_radio([
+                        'name'    => 'stock_type',
+                        'type'    => 'radio',
+                        'id'      => 'stock_type',
+                        'value'   => 0,
+                        'checked' => $item_info->stock_type == HAS_STOCK
+                    ]) ?><span><?= lang('Items.stock') ?></span>
+                </label>
+                <label class="radio-inline">
+                    <?= form_radio([
+                        'name'    => 'stock_type',
+                        'type'    => 'radio',
+                        'id'      => 'stock_type',
+                        'value'   => 1,
+                        'checked' => $item_info->stock_type == HAS_NO_STOCK
+                    ]) ?><span><?= lang('Items.nonstock') ?></span>
+                </label>
             </div>
         </div>
+
+        <?php if ($include_hsn): ?>
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Items.hsn_code'), 'category', ['class' => 'control-label col-xs-3']) ?>
+                <div class="col-xs-8">
+                    <div class="input-group">
+                        <?= form_input([
+                            'name'  => 'hsn_code',
+                            'id'    => 'hsn_code',
+                            'class' => 'form-control input-sm',
+                            'value' => $hsn_code
+                        ]) ?>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <p class="pl-eyebrow pl-section"><?= lang('Items.section_pricing') ?></p>
 
         <div class="form-group form-group-sm">
             <?= form_label(lang('Items.cost_price'), 'cost_price', ['class' => 'control-label col-xs-3 text-danger required']) ?>
@@ -217,7 +235,7 @@
         </div>
 
         <?php if (!$use_destination_based_tax) { ?>
-            <div class="form-group form-group-sm">
+            <div class="form-group form-group-sm pl-pair">
                 <?= form_label(lang('Items.tax_1'), 'tax_percent_1', ['class' => 'control-label col-xs-3']) ?>
                 <div class="col-xs-4">
                     <?= form_input([
@@ -240,7 +258,7 @@
                 </div>
             </div>
 
-            <div class="form-group form-group-sm">
+            <div class="form-group form-group-sm pl-pair">
                 <?= form_label(lang('Items.tax_2'), 'tax_percent_2', ['class' => 'control-label col-xs-3']) ?>
                 <div class="col-xs-4">
                     <?= form_input([
@@ -282,21 +300,7 @@
             </div>
         <?php endif; ?>
 
-        <?php if ($include_hsn): ?>
-            <div class="form-group form-group-sm">
-                <?= form_label(lang('Items.hsn_code'), 'category', ['class' => 'control-label col-xs-3']) ?>
-                <div class="col-xs-8">
-                    <div class="input-group">
-                        <?= form_input([
-                            'name'  => 'hsn_code',
-                            'id'    => 'hsn_code',
-                            'class' => 'form-control input-sm',
-                            'value' => $hsn_code
-                        ]) ?>
-                    </div>
-                </div>
-            </div>
-        <?php endif; ?>
+        <p class="pl-eyebrow pl-section"><?= lang('Items.stock') ?></p>
 
         <?php foreach ($stock_locations as $key => $location_detail) { ?>
             <div class="form-group form-group-sm">
@@ -339,75 +343,6 @@
             </div>
         </div>
 
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Items.description'), 'description', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-8">
-                <?= form_textarea([
-                    'name'  => 'description',
-                    'id'    => 'description',
-                    'class' => 'form-control input-sm',
-                    'value' => $item_info->description
-                ]) ?>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Items.image'), 'items_image', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-8">
-                <div class="fileinput <?= $logo_exists ? 'fileinput-exists' : 'fileinput-new' ?>" data-provides="fileinput">
-                    <div class="fileinput-new thumbnail" style="width: 100px; height: 100px;"></div>
-                    <div class="fileinput-preview fileinput-exists thumbnail" style="max-width: 100px; max-height: 100px;">
-                        <img data-src="holder.js/100%x100%" alt="<?= lang('Items.image') ?>"
-                            src="<?= $image_path ?>"
-                            style="max-height: 100%; max-width: 100%;">
-                    </div>
-                    <div>
-                        <span class="btn btn-default btn-sm btn-file">
-                            <span class="fileinput-new"><?= lang('Items.select_image') ?></span>
-                            <span class="fileinput-exists"><?= lang('Items.change_image') ?></span>
-                            <input type="file" name="items_image" accept="image/*">
-                        </span>
-                        <a href="#" class="btn btn-default btn-sm fileinput-exists" data-dismiss="fileinput"><?= lang('Items.remove_image') ?></a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Items.allow_alt_description'), 'allow_alt_description', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-1">
-                <?= form_checkbox([
-                    'name'    => 'allow_alt_description',
-                    'id'      => 'allow_alt_description',
-                    'value'   => 1,
-                    'checked' => $item_info->allow_alt_description == 1
-                ]) ?>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Items.allow_separate_sale_lines'), 'allow_separate_sale_lines', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-1">
-                <?= form_checkbox([
-                    'name'    => 'allow_separate_sale_lines',
-                    'id'      => 'allow_separate_sale_lines',
-                    'value'   => 1,
-                    'checked' => $item_info->allow_separate_sale_lines == 1
-                ]) ?>
-            </div>
-        </div>
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Items.is_serialized'), 'is_serialized', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-1">
-                <?= form_checkbox([
-                    'name'    => 'is_serialized',
-                    'id'      => 'is_serialized',
-                    'value'   => 1,
-                    'checked' => $item_info->is_serialized == 1
-                ]) ?>
-            </div>
-        </div>
-
         <?php if ($config['multi_pack_enabled'] == '1') { ?>
             <div class="form-group form-group-sm">
                 <?= form_label(lang('Items.qty_per_pack'), 'qty_per_pack', ['class' => 'control-label col-xs-3']) ?>
@@ -431,7 +366,7 @@
                     ]) ?>
                 </div>
             </div>
-            <div class="form-group  form-group-sm">
+            <div class="form-group form-group-sm pl-full">
                 <?= form_label(lang('Items.low_sell_item'), 'low_sell_item_name', ['class' => 'control-label col-xs-3']) ?>
                 <div class="col-xs-8">
                     <div class="input-group input-group-sm">
@@ -447,15 +382,89 @@
             </div>
         <?php } ?>
 
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Items.is_deleted'), 'is_deleted', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-1">
-                <?= form_checkbox([
-                    'name'    => 'is_deleted',
-                    'id'      => 'is_deleted',
-                    'value'   => 1,
-                    'checked' => $item_info->deleted == 1
+        <p class="pl-eyebrow pl-section"><?= lang('Items.section_details') ?></p>
+
+        <div class="form-group form-group-sm pl-full">
+            <?= form_label(lang('Items.description'), 'description', ['class' => 'control-label col-xs-3']) ?>
+            <div class="col-xs-8">
+                <?= form_textarea([
+                    'name'  => 'description',
+                    'id'    => 'description',
+                    'class' => 'form-control input-sm',
+                    'value' => $item_info->description
                 ]) ?>
+            </div>
+        </div>
+
+        <div class="form-group form-group-sm pl-full">
+            <?= form_label(lang('Items.image'), 'items_image', ['class' => 'control-label col-xs-3']) ?>
+            <div class="col-xs-8">
+                <div class="fileinput <?= $logo_exists ? 'fileinput-exists' : 'fileinput-new' ?>" data-provides="fileinput">
+                    <div class="fileinput-new thumbnail" style="width: 100px; height: 100px;"></div>
+                    <div class="fileinput-preview fileinput-exists thumbnail" style="max-width: 100px; max-height: 100px;">
+                        <img data-src="holder.js/100%x100%" alt="<?= lang('Items.image') ?>"
+                            src="<?= $image_path ?>"
+                            style="max-height: 100%; max-width: 100%;">
+                    </div>
+                    <div>
+                        <span class="btn btn-default btn-sm btn-file">
+                            <span class="fileinput-new"><?= lang('Items.select_image') ?></span>
+                            <span class="fileinput-exists"><?= lang('Items.change_image') ?></span>
+                            <input type="file" name="items_image" accept="image/*">
+                        </span>
+                        <a href="#" class="btn btn-default btn-sm fileinput-exists" data-dismiss="fileinput"><?= lang('Items.remove_image') ?></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pl-options">
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Items.allow_alt_description'), 'allow_alt_description', ['class' => 'control-label col-xs-3']) ?>
+                <div class="col-xs-1">
+                    <?= form_checkbox([
+                        'name'    => 'allow_alt_description',
+                        'id'      => 'allow_alt_description',
+                        'value'   => 1,
+                        'checked' => $item_info->allow_alt_description == 1
+                    ]) ?>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Items.allow_separate_sale_lines'), 'allow_separate_sale_lines', ['class' => 'control-label col-xs-3']) ?>
+                <div class="col-xs-1">
+                    <?= form_checkbox([
+                        'name'    => 'allow_separate_sale_lines',
+                        'id'      => 'allow_separate_sale_lines',
+                        'value'   => 1,
+                        'checked' => $item_info->allow_separate_sale_lines == 1
+                    ]) ?>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Items.is_serialized'), 'is_serialized', ['class' => 'control-label col-xs-3']) ?>
+                <div class="col-xs-1">
+                    <?= form_checkbox([
+                        'name'    => 'is_serialized',
+                        'id'      => 'is_serialized',
+                        'value'   => 1,
+                        'checked' => $item_info->is_serialized == 1
+                    ]) ?>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm pl-option-danger">
+                <?= form_label(lang('Items.is_deleted'), 'is_deleted', ['class' => 'control-label col-xs-3']) ?>
+                <div class="col-xs-1">
+                    <?= form_checkbox([
+                        'name'    => 'is_deleted',
+                        'id'      => 'is_deleted',
+                        'value'   => 1,
+                        'checked' => $item_info->deleted == 1
+                    ]) ?>
+                </div>
             </div>
         </div>
 
@@ -630,5 +639,7 @@
         };
 
         init_validation();
+
+        <?= view('partial/modern_dialog', ['formId' => 'item_form']) ?>
     });
 </script>

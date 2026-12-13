@@ -1,7 +1,7 @@
 /*
- * List pages and their edit dialogs in the modern style (docs/design-system): Employees, Attributes and
- * Expense categories. Lists keep bootstrap-table and the dialogs keep their forms; this file only restyles
- * them. Loaded from partial/app_shell.php on those modules.
+ * List pages and their edit dialogs in the modern style (docs/design-system): Employees, Attributes, Expense
+ * categories, Customers, Suppliers, Items and Item kits. Lists keep bootstrap-table and the dialogs keep their
+ * forms; this file only restyles them. Loaded from partial/app_shell.php on those modules.
  */
 
 .pl-page,
@@ -1151,6 +1151,408 @@
     content: "×";
     font-size: 18px;
     line-height: 1;
+}
+
+/* ---------- Catalog and contact lists: Customers, Suppliers, Items, Item kits ---------- */
+
+.pl-avatar-square {
+    border-radius: 8px;
+}
+
+/* Item art: the picture when there is one, else the initials on a tint (like the register's product tiles). */
+.pl-thumb {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pl-thumb[data-initials]::before {
+    content: attr(data-initials);
+}
+
+.pl-thumb a.rollover,
+.pl-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pl-page .pl-strong {
+    font-weight: 600;
+}
+
+.pl-page .pl-qty-low {
+    color: var(--pl-danger);
+    font-weight: 600;
+}
+
+.pl-page .pl-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--pl-line-soft);
+    background: var(--pl-head);
+}
+
+.pl-page .pl-filters .form-control {
+    width: auto;
+    min-width: 220px;
+    height: 36px;
+    border: 1px solid var(--pl-line);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--pl-ink);
+    box-shadow: none;
+}
+
+.pl-page .pl-filters .bootstrap-select > .btn {
+    height: 36px;
+    border: 1px solid var(--pl-line);
+    border-radius: 8px;
+    background: var(--pl-surface);
+    color: var(--pl-ink);
+    font-size: 13px;
+}
+
+.pl-filters-sep {
+    width: 1px;
+    height: 24px;
+    margin: 0 4px;
+    background: var(--pl-line);
+}
+
+.pl-page .pl-filters .pl-chip {
+    height: 36px;
+    padding: 0 14px;
+}
+
+/* ---------- Catalog and contact dialogs ---------- */
+
+.pl-dialog #customer_basic_info fieldset,
+.pl-dialog #supplier_basic_info,
+.pl-dialog #item_basic_info,
+.pl-dialog #item_kit_basic_info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+}
+
+.pl-dialog .pl-full,
+.pl-dialog #customer_basic_info .form-group:has(#comments),
+.pl-dialog #supplier_basic_info .form-group:has(#comments) {
+    grid-column: 1 / -1;
+}
+
+.pl-dialog .pl-section {
+    grid-column: 1 / -1;
+    margin: 4px 0 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--pl-line-soft);
+}
+
+/* A name and a percent side by side (item taxes). */
+.pl-dialog .form-horizontal .form-group.pl-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 120px;
+    column-gap: 8px;
+}
+
+.pl-dialog .form-horizontal .form-group.pl-pair > .control-label {
+    grid-column: 1 / -1;
+}
+
+/* A lone checkbox as a switch beside its label (customer consent and taxable, Mailchimp VIP). */
+.pl-dialog .form-horizontal .form-group.pl-switch-row {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+}
+
+.pl-dialog .form-horizontal .form-group.pl-switch-row > .control-label {
+    width: auto;
+    margin: 0;
+}
+
+.pl-dialog .form-horizontal .form-group.pl-switch-row > [class*="col-xs-"]:not(.control-label) {
+    display: flex;
+    width: auto;
+}
+
+.pl-dialog #customer_basic_info .pl-switch-row {
+    order: 1;
+}
+
+/* Radio choices that need a line of explanation become tiles (item type, kit price option). */
+.pl-dialog .form-group:has(input[type="radio"]) > .pl-tiles[class*="col-xs-"]:not(.control-label) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+    height: auto;
+    padding: 0;
+    border: 0;
+}
+
+.pl-dialog .pl-tiles .radio-inline span {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    height: auto;
+    min-height: 56px;
+    padding: 8px 12px;
+    border: 1px solid var(--pl-line);
+    border-radius: 10px;
+    text-align: left;
+}
+
+.pl-dialog .pl-tiles .radio-inline b {
+    font-size: 14px;
+}
+
+.pl-dialog .pl-tiles .radio-inline small {
+    font-size: 12px;
+    color: var(--pl-muted);
+}
+
+.pl-dialog .pl-tiles .radio-inline input:checked + span {
+    padding: 7px 11px;
+    border: 2px solid var(--pl-navy);
+    background: var(--pl-blue-tint);
+    color: var(--pl-navy);
+    font-weight: 400;
+}
+
+.pl-dialog .pl-tiles .radio-inline input:disabled + span {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.pl-dialog .pl-types-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pl-dialog .pl-types-2 .pl-type b {
+    text-transform: none;
+}
+
+.pl-dialog #supplier_form .form-group:has(#category) select {
+    display: none;
+}
+
+/* Item options: each checkbox and its label as one toggle chip. */
+.pl-dialog .pl-options {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
+.pl-dialog .form-horizontal .pl-options .form-group {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    height: 40px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--pl-line);
+    border-radius: 999px;
+    background: var(--pl-surface);
+}
+
+.pl-dialog .form-horizontal .pl-options .form-group > .control-label {
+    width: auto;
+    margin: 0;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.pl-dialog .form-horizontal .pl-options .form-group > [class*="col-xs-"]:not(.control-label) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+}
+
+.pl-dialog .form-horizontal .pl-options .form-group:has(input:checked) {
+    border-color: var(--pl-navy);
+    background: var(--pl-blue-tint);
+}
+
+.pl-dialog .form-horizontal .pl-options .form-group:has(input:checked) > .control-label {
+    color: var(--pl-navy);
+    font-weight: 600;
+}
+
+.pl-dialog .form-horizontal .pl-options .form-group:has(input:checked) > .control-label::before {
+    content: "✓ ";
+}
+
+.pl-dialog .form-horizontal .pl-options .form-group.pl-option-danger > .control-label {
+    color: var(--pl-danger);
+}
+
+.pl-dialog .form-horizontal .pl-options .form-group.pl-option-danger:has(input:checked) {
+    border-color: var(--pl-danger);
+    background: var(--pl-surface);
+}
+
+.pl-dialog .pl-options .form-group:has(input:focus-visible) {
+    box-shadow: var(--pl-focus);
+}
+
+.pl-dialog .fileinput .thumbnail {
+    width: 112px !important;
+    height: 112px !important;
+    margin: 0 0 8px;
+    padding: 0;
+    border: 1px solid var(--pl-line-card);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.pl-dialog .fileinput .btn {
+    height: 36px;
+    border: 1px solid var(--pl-line);
+    border-radius: 8px;
+    background: var(--pl-surface);
+    color: var(--pl-ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 34px;
+    padding: 0 12px;
+}
+
+/* Customer stats as figure cards; the total leads on navy. */
+.pl-dialog #customer_stats_info fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.pl-dialog .form-horizontal #customer_stats_info .form-group {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--pl-line-card);
+    border-radius: 14px;
+}
+
+.pl-dialog .form-horizontal #customer_stats_info .form-group > .control-label {
+    margin-bottom: 4px;
+    font-weight: 400;
+    color: var(--pl-muted);
+}
+
+.pl-dialog #customer_stats_info .input-group {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.pl-dialog #customer_stats_info .form-control,
+.pl-dialog #customer_stats_info .input-group-addon {
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--pl-ink);
+    font-size: 24px;
+    font-weight: 700;
+    opacity: 1;
+    cursor: default;
+}
+
+.pl-dialog #customer_stats_info .input-group-addon {
+    font-size: 16px;
+    color: var(--pl-muted);
+}
+
+.pl-dialog .form-horizontal #customer_stats_info .form-group:first-child {
+    grid-column: 1 / -1;
+    border-color: var(--pl-navy);
+    background: var(--pl-navy);
+}
+
+.pl-dialog .form-horizontal #customer_stats_info .form-group:first-child > .control-label,
+.pl-dialog #customer_stats_info .form-group:first-child .input-group-addon {
+    color: #C9D4DF;
+}
+
+.pl-dialog #customer_stats_info .form-group:first-child .form-control {
+    color: #fff;
+    font-size: 36px;
+}
+
+/* The items in a kit. */
+.pl-dialog #item_kit_items {
+    grid-column: 1 / -1;
+    margin: 0 0 16px;
+    border: 1px solid var(--pl-line-card);
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.pl-dialog #item_kit_items > thead > tr > th {
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--pl-line-card);
+    background: var(--pl-head);
+    color: var(--pl-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pl-dialog #item_kit_items > tbody > tr > td {
+    padding: 8px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--pl-line-faint);
+    background: var(--pl-surface);
+    vertical-align: middle;
+}
+
+.pl-dialog #item_kit_items > tbody > tr:last-child > td {
+    border-bottom: 0;
+}
+
+.pl-dialog #item_kit_items .form-control {
+    width: 88px;
+    height: 36px;
+    text-align: right;
+}
+
+.pl-dialog .pl-row-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--pl-line);
+    border-radius: 8px;
+    background: var(--pl-surface);
+    color: var(--pl-danger);
+    text-decoration: none;
+}
+
+.pl-dialog .pl-row-remove:hover,
+.pl-dialog .pl-row-remove:focus {
+    border-color: var(--pl-danger);
+    color: var(--pl-danger);
 }
 
 @media print {

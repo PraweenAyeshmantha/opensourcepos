@@ -37,13 +37,36 @@ final class CustomersControllerTest extends CIUnitTestCase
         $this->withSession(['person_id' => 1, 'menu_group' => 'office']);
     }
 
-    public function testGetIndex_KeepsSharedPeopleList(): void
+    public function testGetIndex_RendersModernList(): void
     {
         $body = $this->renderPage('/customers');
 
-        $this->assertStringContainsString('data-href="customers/view"', $body);
-        $this->assertStringContainsString('glyphicon-user', $body);
-        $this->assertStringNotContainsString('class="pl-page"', $body);
-        $this->assertStringNotContainsString('css/people_lists.css', $body);
+        $this->assertStringContainsString('css/people_lists.css?v=2', $body);
+        $this->assertStringContainsString('class="pl-page"', $body);
+        $this->assertStringContainsString(lang('Customers.list_subtitle'), $body);
+        $this->assertMatchesRegularExpression('/class="btn pl-btn pl-btn-primary modal-dlg"[^>]*data-href="customers\/view"/', $body);
+        $this->assertMatchesRegularExpression('/class="btn pl-btn modal-dlg"[^>]*data-href="customers\/csvImport"/', $body);
+        $this->assertStringContainsString('id="delete" class="btn pl-btn pl-btn-danger"', $body);
+        $this->assertStringContainsString('id="email" class="btn pl-btn"', $body);
+        $this->assertStringContainsString(json_encode(lang('Customers.name')), $body);
+        $this->assertStringContainsString("uniqueId: 'people.person_id'", $body);
+    }
+
+    public function testGetView_RendersModernDialogAndKeepsFields(): void
+    {
+        $response = $this->get('/customers/view');
+        $response->assertStatus(200);
+        $body = $response->response()->getBody();
+
+        $this->assertStringContainsString("$('#customer_form').closest('.modal')", $body);
+        $this->assertStringContainsString(lang('Customers.section_account'), $body);
+        $this->assertMatchesRegularExpression('/<input type="checkbox" name="consent" value="1"[^>]*id="consent"[^>]*class="pl-switch"/', $body);
+        $this->assertMatchesRegularExpression('/<input type="checkbox" name="taxable" value="1"[^>]*id="taxable"[^>]*class="pl-switch"/', $body);
+        $this->assertStringContainsString('<span>' . lang('Customers.discount_percent') . '</span>', $body);
+        $this->assertStringContainsString('<span>' . lang('Customers.discount_fixed') . '</span>', $body);
+
+        foreach (['first_name', 'last_name', 'email', 'phone_number', 'discount_type', 'discount', 'company_name', 'account_number', 'tax_id'] as $field) {
+            $this->assertStringContainsString('name="' . $field . '"', $body, $field);
+        }
     }
 }

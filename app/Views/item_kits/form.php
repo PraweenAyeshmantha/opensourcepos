@@ -6,6 +6,9 @@
  * @var array $item_kit_items
  * @var string $controller_name
  */
+
+$removeLink = '<a href="#" class="pl-row-remove" title="' . esc(lang('Common.delete'), 'attr') . '" aria-label="' . esc(lang('Common.delete'), 'attr')
+    . '" onclick="return delete_item_kit_row(this);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></a>';
 ?>
 
 <div id="required_fields_message"><?= lang('Common.fields_required_message') ?></div>
@@ -41,7 +44,7 @@
             </div>
         </div>
 
-        <div class="form-group  form-group-sm">
+        <div class="form-group form-group-sm pl-full">
             <?= form_label(lang('Item_kits.find_kit_item'), 'item_name', ['class' => 'control-label col-xs-3']) ?>
             <div class="col-xs-8">
                 <div class="input-group input-group-sm">
@@ -67,7 +70,7 @@
                         'type'    => 'radio',
                         'value'   => 0,
                         'checked' => $item_kit_info->kit_discount_type == PERCENT
-                    ]) ?> <?= lang('Item_kits.discount_percent') ?>
+                    ]) ?><span><?= lang('Item_kits.discount_percent') ?></span>
                 </label>
                 <label class="radio-inline">
                     <?= form_radio([
@@ -75,7 +78,7 @@
                         'type'    => 'radio',
                         'value'   => 1,
                         'checked' => $item_kit_info->kit_discount_type == FIXED
-                    ]) ?> <?= lang('Item_kits.discount_fixed') ?>
+                    ]) ?><span><?= lang('Item_kits.discount_fixed') ?></span>
                 </label>
             </div>
         </div>
@@ -96,16 +99,16 @@
             </div>
         </div>
 
-        <div class="form-group form-group-sm">
+        <div class="form-group form-group-sm pl-full">
             <?= form_label(lang('Item_kits.price_option'), 'price_option', !empty($basic_version) ? ['class' => 'control-label col-xs-3 text-danger required'] : ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-8">
+            <div class="col-xs-8 pl-tiles">
                 <label class="radio-inline">
                     <?= form_radio([
                         'name'    => 'price_option',
                         'type'    => 'radio',
                         'value'   => 0,
                         'checked' => $item_kit_info->price_option == PRICE_ALL
-                    ]) ?> <?= lang('Item_kits.kit_and_components') ?>
+                    ]) ?><span><b><?= lang('Item_kits.kit_and_components') ?></b><small><?= lang('Item_kits.price_hint_all') ?></small></span>
                 </label>
                 <label class="radio-inline">
                     <?= form_radio([
@@ -113,7 +116,7 @@
                         'type'    => 'radio',
                         'value'   => 1,
                         'checked' => $item_kit_info->price_option == PRICE_KIT
-                    ]) ?> <?= lang('Item_kits.kit_only') ?>
+                    ]) ?><span><b><?= lang('Item_kits.kit_only') ?></b><small><?= lang('Item_kits.price_hint_kit') ?></small></span>
                 </label>
                 <label class="radio-inline">
                     <?= form_radio([
@@ -121,12 +124,12 @@
                         'type'    => 'radio',
                         'value'   => 2,
                         'checked' => $item_kit_info->price_option == PRICE_KIT_ITEMS    // TODO: === for all of these?
-                    ]) ?> <?= lang('Item_kits.kit_and_stock') ?>
+                    ]) ?><span><b><?= lang('Item_kits.kit_and_stock') ?></b><small><?= lang('Item_kits.price_hint_kit_items') ?></small></span>
                 </label>
             </div>
         </div>
 
-        <div class="form-group form-group-sm">
+        <div class="form-group form-group-sm pl-full">
             <?= form_label(lang('Item_kits.print_option'), 'print_option', !empty($basic_version) ? ['class' => 'control-label col-xs-3 text-danger required'] : ['class' => 'control-label col-xs-3']) ?>
             <div class="col-xs-8">
                 <label class="radio-inline">
@@ -135,7 +138,7 @@
                         'type'    => 'radio',
                         'value'   => 0,
                         'checked' => $item_kit_info->print_option == PRINT_ALL
-                    ]) ?> <?= lang('Item_kits.all') ?>
+                    ]) ?><span><?= lang('Item_kits.all') ?></span>
                 </label>
                 <label class="radio-inline">
                     <?= form_radio([
@@ -143,7 +146,7 @@
                         'type'    => 'radio',
                         'value'   => 1,
                         'checked' => $item_kit_info->print_option == PRINT_PRICED
-                    ]) ?> <?= lang('Item_kits.priced_only') ?>
+                    ]) ?><span><?= lang('Item_kits.priced_only') ?></span>
                 </label>
                 <label class="radio-inline">
                     <?= form_radio([
@@ -151,13 +154,13 @@
                         'type'    => 'radio',
                         'value'   => 2,
                         'checked' => $item_kit_info->print_option == PRINT_KIT
-                    ]) ?> <?= lang('Item_kits.kit_only') ?>
+                    ]) ?><span><?= lang('Item_kits.kit_only') ?></span>
                 </label>
             </div>
         </div>
 
 
-        <div class="form-group form-group-sm">
+        <div class="form-group form-group-sm pl-full">
             <?= form_label(lang('Item_kits.description'), 'description', ['class' => 'control-label col-xs-3']) ?>
             <div class="col-xs-8">
                 <?= form_textarea([
@@ -169,7 +172,7 @@
             </div>
         </div>
 
-        <div class="form-group form-group-sm">
+        <div class="form-group form-group-sm pl-full">
             <?= form_label(lang('Item_kits.add_item'), 'item', ['class' => 'control-label col-xs-3']) ?>
             <div class="col-xs-8">
                 <?= form_input([
@@ -192,7 +195,7 @@
             <tbody>
                 <?php foreach ($item_kit_items as $item_kit_item) { ?>
                     <tr>
-                        <td><a href="#" onclick="return delete_item_kit_row(this);"><span class="glyphicon glyphicon-trash"></span></a></td>
+                        <td><?= $removeLink ?></td>
                         <td><input class="quantity form-control input-sm" id="item_seq_<?= $item_kit_item['item_id'] ?>" name="item_kit_seq[<?= $item_kit_item['item_id'] ?>]" value="<?= parse_decimals($item_kit_item['kit_sequence'], 0) ?>"></td>
                         <td><?= esc($item_kit_item['name']) ?></td>
                         <td><input class="quantity form-control input-sm" id="item_qty_<?= $item_kit_item['item_id'] ?>" name="item_kit_qty[<?= $item_kit_item['item_id'] ?>]" value="<?= to_quantity_decimals($item_kit_item['quantity']) ?>"></td>
@@ -214,11 +217,12 @@
             delay: 10,
             appendTo: '.modal-content',
             select: function(e, ui) {
-                if ($('#item_kit_item_' + ui.item.value).length == 1) {
-                    $('#item_kit_item_' + ui.item.value).val(parseFloat($('#item_kit_item_' + ui.item.value).val()) + 1);
+                const $quantity = $('#item_qty_' + ui.item.value);
+                if ($quantity.length == 1) {
+                    $quantity.val(parseFloat($quantity.val()) + 1);
                 } else {
                     $('#item_kit_items').append('<tr>' +
-                        '<td><a href="#" onclick="return delete_item_kit_row(this);"><span class="glyphicon glyphicon-trash"></span></a></td>' +
+                        '<td>' + <?= json_encode($removeLink) ?> + '</td>' +
                         '<td><input class="quantity form-control input-sm" id="item_seq_' + ui.item.value + '" name="item_kit_seq[' + ui.item.value + ']" value="0"></td>' +
                         '<td>' + DOMPurify.sanitize(ui.item.label) + '</td>' +
                         '<td><input class="quantity form-control input-sm" id="item_qty_' + ui.item.value + '" name="item_kit_qty[' + ui.item.value + ']" value="1"></td>' +
@@ -251,6 +255,8 @@
             select: fill_value,
             focus: fill_value
         });
+
+        <?= view('partial/modern_dialog', ['formId' => 'item_kit_form']) ?>
 
         $('#item_kit_form').validate($.extend({
             submitHandler: function(form) {

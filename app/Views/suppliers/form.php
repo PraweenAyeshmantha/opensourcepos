@@ -25,13 +25,6 @@
         </div>
 
         <div class="form-group form-group-sm">
-            <?= form_label(lang('Suppliers.category'), 'category', ['class' => 'control-label col-xs-3 text-danger required']) ?>
-            <div class="col-xs-6">
-                <?= form_dropdown('category', $categories, $person_info->category, ['class' => 'form-control', 'id' => 'category']) ?>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
             <?= form_label(lang('Suppliers.agency_name'), 'agency_name', ['class' => 'control-label col-xs-3']) ?>
             <div class="col-xs-8">
                 <?= form_input([
@@ -42,6 +35,15 @@
                 ]) ?>
             </div>
         </div>
+
+        <div class="form-group form-group-sm pl-full">
+            <?= form_label(lang('Suppliers.category'), 'category', ['class' => 'control-label col-xs-3 text-danger required']) ?>
+            <div class="col-xs-6">
+                <?= form_dropdown('category', $categories, $person_info->category, ['class' => 'form-control', 'id' => 'category']) ?>
+            </div>
+        </div>
+
+        <p class="pl-eyebrow pl-section"><?= lang('Suppliers.contact') ?></p>
 
         <?= view('people/form_basic_info') ?>
 
@@ -75,6 +77,31 @@
 <script type="text/javascript">
     // Validation and submit handling
     $(document).ready(function() {
+        // Category as picker tiles; the original select stays in the form, hidden, and carries the value.
+        const categoryHints = <?= json_encode([GOODS_SUPPLIER => lang('Suppliers.category_hint_goods'), COST_SUPPLIER => lang('Suppliers.category_hint_cost')]) ?>;
+        const $category = $('#category');
+        const $categoryTiles = $('<div class="pl-types pl-types-2" role="radiogroup"></div>')
+            .attr('aria-label', $('label[for="category"]').text());
+        const renderCategoryTiles = function() {
+            $categoryTiles.empty();
+            $('option', $category).each(function() {
+                const $option = $(this);
+                $('<button type="button" class="pl-type" role="radio"></button>')
+                    .val($option.val())
+                    .attr('aria-checked', String($option.val() === $category.val()))
+                    .append($('<b>').text($option.text()), $('<span>').text(categoryHints[$option.val()] || ''))
+                    .appendTo($categoryTiles);
+            });
+        };
+        $categoryTiles.on('click', 'button', function() {
+            $category.val($(this).val()).trigger('change');
+            renderCategoryTiles();
+        });
+        $category.after($categoryTiles);
+        renderCategoryTiles();
+
+        <?= view('partial/modern_dialog', ['formId' => 'supplier_form']) ?>
+
         $('#supplier_form').validate($.extend({
             submitHandler: function(form) {
                 $(form).ajaxSubmit({

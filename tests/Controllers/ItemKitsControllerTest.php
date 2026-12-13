@@ -11,11 +11,13 @@ use App\Models\Item;
 use App\Models\Item_kit;
 use Config\OSPOS;
 use Exception;
+use Tests\Support\PageRenderTrait;
 
 class ItemKitsControllerTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
     use FeatureTestTrait;
+    use PageRenderTrait;
 
     protected $migrate = true;
     protected $migrateOnce = true;
@@ -135,5 +137,49 @@ class ItemKitsControllerTest extends CIUnitTestCase
 
         $response->assertStatus(200);
         $this->assertStringContainsString('KIT ' . $itemKitId, $response->getBody());
+    }
+
+    public function testGetIndex_RendersModernList(): void
+    {
+        $this->useStoredSettings();
+        $this->loginAsAdmin();
+
+        $body = $this->renderPage('/item_kits');
+
+        $this->assertStringContainsString('css/people_lists.css?v=2', $body);
+        $this->assertStringContainsString('class="pl-page"', $body);
+        $this->assertStringContainsString(lang('Item_kits.list_subtitle'), $body);
+        $this->assertMatchesRegularExpression('/class="btn pl-btn pl-btn-primary modal-dlg"[^>]*data-href="item_kits\/view"/', $body);
+        $this->assertStringContainsString('id="generate_barcodes" class="btn pl-btn"', $body);
+        $this->assertStringContainsString("uniqueId: 'item_kit_id'", $body);
+    }
+
+    public function testGetView_RendersPriceTilesAndKeepsPostedNames(): void
+    {
+        $itemKitId = $this->createItemKit();
+        $this->useStoredSettings();
+        $this->loginAsAdmin();
+
+        $response = $this->get('/item_kits/view/' . $itemKitId);
+        $response->assertStatus(200);
+        $body = $response->response()->getBody();
+
+        $this->assertStringContainsString("$('#item_kit_form').closest('.modal')", $body);
+        $this->assertStringContainsString('<div class="col-xs-8 pl-tiles">', $body);
+        $this->assertStringContainsString('<span><b>' . lang('Item_kits.kit_only') . '</b><small>' . lang('Item_kits.price_hint_kit') . '</small></span>', $body);
+        $this->assertStringContainsString('<span>' . lang('Item_kits.priced_only') . '</span>', $body);
+        $this->assertStringContainsString('pl-row-remove', $body);
+        // Adding an item that is already in the kit raises its quantity field instead of adding a second row.
+        $this->assertStringContainsString("const \$quantity = $('#item_qty_' + ui.item.value);", $body);
+
+        foreach (['item_kit_number', 'name', 'item_name', 'kit_item_id', 'kit_discount_type', 'kit_discount', 'price_option', 'print_option', 'description', 'item'] as $field) {
+            $this->assertStringContainsString('name="' . $field . '"', $body, $field);
+        }
+    }
+
+    private function useStoredSettings(): void
+    {
+        Factories::reset('config');
+        config(OSPOS::class)->update_settings();
     }
 }
