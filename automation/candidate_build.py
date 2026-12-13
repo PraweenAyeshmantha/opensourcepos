@@ -7,6 +7,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import subprocess
 import sys
 import tarfile
@@ -15,11 +16,60 @@ import tempfile
 from release_manifest import ManifestError, validate_manifest, verify_archive
 
 
+OVERLAY_MOUNT = '/tmp/candidate-context'
+
+
 def run(*args, input_bytes=None):
     result = subprocess.run(args, input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
     if result.returncode:
-        raise ManifestError(f'Command failed: {args[0]} {args[1]}')
+        detail = (result.stderr or b'').decode('utf-8', 'replace').strip().splitlines()[-1:]
+        suffix = f': {detail[0][-300:]}' if detail else ''
+        raise ManifestError(f'Command failed: {args[0]} {args[1]}{suffix}')
     return result.stdout
+
+
+def apply_script(changes):
+    """Shell script that applies every change in one image layer.
+
+    Each file is installed root:www-data 0644 like the former per-file COPY,
+    but existing directories keep their owner and mode, and a large release
+    adds one layer instead of one per file (deep images hit the overlay
+    mount limit)."""
+    lines = ['set -eu']
+    created = set()
+    for change in changes:
+        target = '/app/' + change['path']
+        if change['new'] is None:
+            lines.append(f'rm -f -- {shlex.quote(target)}')
+            continue
+        parts = change['path'].split('/')[:-1]
+        for depth in range(1, len(parts) + 1):
+            directory = '/app/' + '/'.join(parts[:depth])
+            if directory in created:
+                continue
+            created.add(directory)
+            quoted = shlex.quote(directory)
+            lines.append(f'[ -d {quoted} ] || {{ mkdir -- {quoted} && chown root:www-data {quoted} && chmod 755 {quoted}; }}')
+        source = shlex.quote(f'{OVERLAY_MOUNT}/overlay/{change["path"]}')
+        quoted = shlex.quote(target)
+        lines.append(f'rm -f -- {quoted}')
+        lines.append(f'cp -- {source} {quoted}')
+        lines.append(f'chown root:www-data {quoted}')
+        lines.append(f'chmod 644 {quoted}')
+    return '\n'.join(lines) + '\n'
+
+
+def check_candidate(candidate, changes):
+    for change in changes:
+        path = '/app/' + change['path']
+        if change['new'] is None:
+            if subprocess.run(('docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'sh', candidate, '-c', 'test ! -e "$1" && test ! -L "$1"', 'check', path),
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False).returncode:
+                raise ManifestError(f'Candidate still contains a removed file: {change["path"]}')
+            continue
+        data = run('docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'cat', candidate, path)
+        if blob_hash(data) != change['new']:
+            raise ManifestError(f'Candidate file differs from the manifest: {change["path"]}')
 
 
 def blob_hash(data):
@@ -102,19 +152,21 @@ def build(manifest_path, archive, releases, token):
                 for change in manifest['changes']:
                     if change['new'] is None:
                         continue
-                    path = scratch / change['path']
+                    path = scratch / 'overlay' / change['path']
                     path.parent.mkdir(parents=True, exist_ok=True)
                     with tar.extractfile(change['path']) as source, path.open('wb') as destination:
                         while chunk := source.read(1024 * 1024):
                             destination.write(chunk)
                     path.chmod(0o644)
+            (scratch / 'apply.sh').write_text(apply_script(manifest['changes']), encoding='utf-8')
+            user = run('docker', 'image', 'inspect', '-f', '{{.Config.User}}', image).decode().strip()
+            switch_user = user not in ('', 'root', '0', '0:0')
             dockerfile = [f'FROM {base_tag}']
-            for change in manifest['changes']:
-                path = change['path']
-                if change['new'] is None:
-                    dockerfile.append(f'RUN rm -f -- /app/{path}')
-                else:
-                    dockerfile.append(f'COPY --chown=root:www-data {path} /app/{path}')
+            if switch_user:
+                dockerfile.append('USER root')
+            dockerfile.append(f'RUN --mount=type=bind,target={OVERLAY_MOUNT} ["/bin/sh", "{OVERLAY_MOUNT}/apply.sh"]')
+            if switch_user:
+                dockerfile.append(f'USER {user}')
             (scratch / 'Dockerfile').write_text('\n'.join(dockerfile) + '\n', encoding='utf-8')
             run('docker', 'build', '--network', 'none', '--quiet', '--tag', tag, str(scratch))
             built = True
@@ -127,6 +179,10 @@ def build(manifest_path, archive, releases, token):
             raise ManifestError('Invalid candidate image identity')
         if run('docker', 'image', 'inspect', '-f', '{{.Architecture}}', candidate).strip() != b'arm64':
             raise ManifestError('Candidate image is not ARM64')
+        layers = [int(run('docker', 'image', 'inspect', '-f', '{{len .RootFS.Layers}}', checked).strip()) for checked in (image, candidate)]
+        if layers[1] != layers[0] + 1:
+            raise ManifestError('Candidate image must add exactly one layer')
+        check_candidate(candidate, manifest['changes'])
         for change in manifest['changes']:
             if change['new'] is not None and change['path'].endswith('.php'):
                 run('docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'php', candidate, '-l', '/app/' + change['path'])
