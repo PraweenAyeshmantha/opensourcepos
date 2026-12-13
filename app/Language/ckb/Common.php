@@ -74,6 +74,7 @@ return [
     'required'                       => 'پێویستە',
     'restore'                        => 'گەڕاندنەوە',
     'return_policy'                  => 'سیاسەتی گەڕانەوە',
+    'rows_selected'                  => '',
     'search'                         => 'گەڕان',
     'search_options'                 => 'هەڵبژاردەکانی گەڕان',
     'searched_for'                   => 'گەڕان بەدوای',

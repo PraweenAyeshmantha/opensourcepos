@@ -74,6 +74,7 @@ return [
     'required'                       => 'தேவை',
     'restore'                        => 'மீட்டமை',
     'return_policy'                  => 'திரும்ப பெரும் கொள்கை',
+    'rows_selected'                  => '',
     'search'                         => 'தேடல்',
     'search_options'                 => 'தேடல் விருப்பங்கள்',
     'searched_for'                   => 'தேடியது',

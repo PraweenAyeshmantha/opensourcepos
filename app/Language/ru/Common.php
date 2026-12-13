@@ -74,6 +74,7 @@ return [
     'required'                       => 'Обязательно',
     'restore'                        => 'Восстановить',
     'return_policy'                  => 'Политика возврата',
+    'rows_selected'                  => '',
     'search'                         => 'Поиск',
     'search_options'                 => 'Параметры поиска',
     'searched_for'                   => 'Найдено',

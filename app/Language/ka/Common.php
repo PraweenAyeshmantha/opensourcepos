@@ -74,6 +74,7 @@ return [
     'required'                       => 'საჭიროა',
     'restore'                        => 'აღდგენა',
     'return_policy'                  => 'დაბრუნების პოლიტიკა',
+    'rows_selected'                  => '',
     'search'                         => 'ძებნა',
     'search_options'                 => 'ძებნის მორგება',
     'searched_for'                   => 'ვეძებდი',

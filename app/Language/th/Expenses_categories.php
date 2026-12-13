@@ -10,6 +10,7 @@ return [
     'description'                       => 'คำอธิบายหมวดหมู่',
     'error_adding_updating'             => 'เกิดข้อผิดพลาดในการเพิ่ม / ปรับปรุงหมวดหมู่ค่าใช้จ่าย',
     'info'                              => 'ข้อมูลหมวดหมู่ค่าใช้จ่าย',
+    'list_subtitle'                     => '',
     'name'                              => 'ชื่อหมวดหมู่',
     'new'                               => 'หมวดหมู่ใหม่',
     'no_expenses_categories_to_display' => 'ไม่มีหมวดหมู่แสดง',

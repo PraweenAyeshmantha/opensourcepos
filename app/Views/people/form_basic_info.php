@@ -39,7 +39,7 @@
                 'id'      => 'gender',
                 'value'   => 1,
                 'checked' => $person_info->gender === '1'
-            ]) ?> <?= lang('Common.gender_male') ?>
+            ]) ?><span><?= lang('Common.gender_male') ?></span>
         </label>
         <label class="radio-inline">
             <?= form_radio([
@@ -48,7 +48,7 @@
                 'id'      => 'gender',
                 'value'   => 0,
                 'checked' => $person_info->gender === '0'
-            ]) ?> <?= lang('Common.gender_female') ?>
+            ]) ?><span><?= lang('Common.gender_female') ?></span>
         </label>
 
     </div>

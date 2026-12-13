@@ -10,6 +10,7 @@ return [
     'description'                       => 'Mô tả Thể loại',
     'error_adding_updating'             => 'Lỗi khi thêm/cập nhật Thể loại chi phí',
     'info'                              => 'Thông tin Thể loại chi phí',
+    'list_subtitle'                     => '',
     'name'                              => 'Tên thể loại',
     'new'                               => 'Thể loại mới',
     'no_expenses_categories_to_display' => 'Không có thể loại nào để hiển thị',

@@ -10,6 +10,7 @@ return [
     'description'                       => 'Kateqoriya təsviri',
     'error_adding_updating'             => 'Əlavədə Səhv/Xərcl Kategotiyasi yenilənir',
     'info'                              => 'Xərc kateqoriyası haqqında məlumat',
+    'list_subtitle'                     => '',
     'name'                              => 'Kateqoriya adı',
     'new'                               => 'Yeni Kateqoriya',
     'no_expenses_categories_to_display' => 'Heç bir kateqoriya göstərilmir',

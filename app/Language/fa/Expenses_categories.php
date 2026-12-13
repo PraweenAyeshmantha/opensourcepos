@@ -10,6 +10,7 @@ return [
     'description'                       => 'توضیحات رده',
     'error_adding_updating'             => 'خطا در افزودن / به روزرسانی دسته بندی هزینه',
     'info'                              => 'اطلاعات هزینه طبقه بندی',
+    'list_subtitle'                     => '',
     'name'                              => 'نام دسته',
     'new'                               => 'دسته بندی جدید',
     'no_expenses_categories_to_display' => 'هیچ گروهی برای نمایش',

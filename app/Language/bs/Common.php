@@ -74,6 +74,7 @@ return [
     'required'                       => 'Obavezan',
     'restore'                        => 'Vrati',
     'return_policy'                  => 'Povratna informacija',
+    'rows_selected'                  => '',
     'search'                         => 'Traži',
     'search_options'                 => 'Opcije pretrage',
     'searched_for'                   => 'Traženo',

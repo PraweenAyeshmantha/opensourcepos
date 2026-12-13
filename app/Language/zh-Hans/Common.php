@@ -74,6 +74,7 @@ return [
     'required'                       => '需要',
     'restore'                        => '恢复',
     'return_policy'                  => '退货政策',
+    'rows_selected'                  => '',
     'search'                         => '搜索',
     'search_options'                 => '搜索选项',
     'searched_for'                   => '查找',

@@ -10,6 +10,7 @@ return [
     'description'                       => 'Kategori Beskrivning',
     'error_adding_updating'             => 'Det gick inte att lägga till / uppdatera kostnadskategorin',
     'info'                              => 'Information kostnadskategori',
+    'list_subtitle'                     => '',
     'name'                              => 'Kategorinamn',
     'new'                               => 'Ny kategori',
     'no_expenses_categories_to_display' => 'Ingen kategori att visa',

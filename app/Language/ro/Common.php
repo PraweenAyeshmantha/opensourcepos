@@ -74,6 +74,7 @@ return [
     'required'                       => 'Necesar',
     'restore'                        => 'Restabilire',
     'return_policy'                  => 'Politica de returnare',
+    'rows_selected'                  => '',
     'search'                         => 'Caută',
     'search_options'                 => 'Opțiuni de căutare',
     'searched_for'                   => 'Căutat pentru',

@@ -10,6 +10,7 @@ return [
     'description'                       => 'وصف النوع',
     'error_adding_updating'             => 'مشكلة أثناء أضافة أو تعديل نوع المصاريف',
     'info'                              => 'معلومات عن نوع المصاريف',
+    'list_subtitle'                     => '',
     'name'                              => 'اسم الفئة',
     'new'                               => 'نوع جديد',
     'no_expenses_categories_to_display' => 'لا يجد أنواع للعرض',

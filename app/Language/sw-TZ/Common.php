@@ -74,6 +74,7 @@ return [
     'required'                       => 'Lazima',
     'restore'                        => 'Rejesha',
     'return_policy'                  => 'Sera ya Kurudisha',
+    'rows_selected'                  => '',
     'search'                         => 'Tafuta',
     'search_options'                 => 'Chaguo za Utafutaji',
     'searched_for'                   => 'Umetafuta',

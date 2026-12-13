@@ -10,6 +10,7 @@ return [
     'description'                       => '類別說明',
     'error_adding_updating'             => '新增或修改費用類別失敗',
     'info'                              => '費用類別資訊',
+    'list_subtitle'                     => '',
     'name'                              => '類別名稱',
     'new'                               => '新增類別',
     'no_expenses_categories_to_display' => '沒有可顯示的類別',

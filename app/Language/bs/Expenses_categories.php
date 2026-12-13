@@ -10,6 +10,7 @@ return [
     'description'                       => 'Opis Kategorije',
     'error_adding_updating'             => 'Greška prilikom dodavanja / ažuriranja kategorije',
     'info'                              => 'Informacije o Kategoriji',
+    'list_subtitle'                     => '',
     'name'                              => 'Naziv Kategorije',
     'new'                               => 'Nova Kategorija',
     'no_expenses_categories_to_display' => 'Nema kategorije za prikaz',

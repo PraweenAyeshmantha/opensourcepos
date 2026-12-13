@@ -22,6 +22,11 @@ class Employees extends Persons
         $this->module = model('Module');
     }
 
+    public function getIndex(): string
+    {
+        return view('employees/manage', ['table_headers' => get_people_manage_table_headers()]);
+    }
+
     /**
      * Returns employee table data rows. This will be called with AJAX.
      *

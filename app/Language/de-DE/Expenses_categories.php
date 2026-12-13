@@ -10,6 +10,7 @@ return [
     'description'                       => 'Beschreibung',
     'error_adding_updating'             => 'Fehler beim Hinzufügen/Ändern der Kategorie',
     'info'                              => 'Kategorie-Info',
+    'list_subtitle'                     => '',
     'name'                              => 'Name',
     'new'                               => 'Neue Kategorie',
     'no_expenses_categories_to_display' => 'Keine Kategorie zum Anzeigen',

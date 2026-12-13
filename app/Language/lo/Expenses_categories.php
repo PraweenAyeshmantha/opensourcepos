@@ -10,6 +10,7 @@ return [
     'description'                       => 'ຄຳອະທິບາຍປະເພດ',
     'error_adding_updating'             => 'ຜິດພາດ ການເພີ່ມ/ການແກ້ໄຂ ປະເພດຄ່າໃຊ້ຈ່າຍ',
     'info'                              => 'ຂໍ້ມູນປະເພດຄ່າໃຊ້ຈ່າຍ',
+    'list_subtitle'                     => '',
     'name'                              => 'ຊື່ປະເພດ',
     'new'                               => 'ປະເພດໃໝ່',
     'no_expenses_categories_to_display' => 'ບໍ່ມີປະເພດທີ່ຈະສະແດງ',

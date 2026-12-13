@@ -74,6 +74,7 @@ return [
     'required'                       => 'Kötelező',
     'restore'                        => '',
     'return_policy'                  => 'Visszatérítési politika',
+    'rows_selected'                  => '',
     'search'                         => 'Keres',
     'search_options'                 => 'Keresési opciók',
     'searched_for'                   => 'Keresett ',

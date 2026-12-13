@@ -74,6 +74,7 @@ return [
     'required'                       => 'Vereist',
     'restore'                        => 'Herstel',
     'return_policy'                  => 'Retourvoorwaarden',
+    'rows_selected'                  => '',
     'search'                         => 'Zoek',
     'search_options'                 => 'Zoek criteria',
     'searched_for'                   => 'Gezocht op',

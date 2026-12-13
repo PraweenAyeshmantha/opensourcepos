@@ -110,13 +110,30 @@
 
         <div class="tab-pane" id="employee_permission_info">
             <fieldset>
-                <p><?= lang('Employees.permission_desc') ?></p>
+                <div class="pl-perm-head">
+                    <p><?= lang('Employees.permission_hint') ?></p>
+                    <span id="pl-perm-count" class="pl-eyebrow" aria-live="polite"></span>
+                </div>
 
                 <ul id="permission_list">
                     <?= form_hidden('module_validation', '1', 'class="module"') ?>
                     <?php foreach ($all_modules as $module) { ?>
-                        <li>
-                            <?= form_checkbox("grant_$module->module_id", $module->module_id, $module->grant == 1, 'class="module-toggle"') ?>
+                        <?php
+                        $subpermissions = [];
+                        foreach ($all_subpermissions as $permission) {
+                            if ($permission->module_id != $module->module_id) {
+                                continue;
+                            }
+                            $explodedPermission = explode('_', $permission->permission_id, 2);
+                            $subpermissions[] = ['permission' => $permission, 'label' => ucwords(str_replace('_', ' ', $explodedPermission[1]))];
+                        }
+                        ?>
+                        <li class="pl-perm">
+                            <?= form_checkbox("grant_$module->module_id", $module->module_id, $module->grant == 1, ['class' => 'module-toggle', 'id' => "grant_$module->module_id"]) ?>
+                            <div class="pl-perm-text">
+                                <label for="grant_<?= esc($module->module_id) ?>"><?= lang("Module.$module->module_id") ?></label>
+                                <span><?= lang("Module.$module->module_id" . '_desc') ?></span>
+                            </div>
                             <?= form_dropdown(
                                 "menu_group_$module->module_id",
                                 [
@@ -124,32 +141,21 @@
                                     'office' => lang('Module.office'),
                                     'both'   => lang('Module.both')
                                 ],
-                                $module->menu_group
+                                $module->menu_group,
+                                ['class' => 'pl-menu-group', 'aria-label' => lang('Employees.permission_show_in')]
                             ) ?>
-
-                            <span class="medium"><?= lang("Module.$module->module_id") ?>:</span>
-                            <span class="small"><?= lang("Module.$module->module_id" . '_desc') ?></span>
-                            <?php
-                            foreach ($all_subpermissions as $permission) {
-                                $exploded_permission = explode('_', $permission->permission_id, 2);
-                                if ($permission->module_id == $module->module_id) {
-                                    $lang_key = $module->module_id . '.' . $exploded_permission[1];
-                                    $lang_line = lang(ucfirst($lang_key));
-                                    $lang_line = (lang(ucfirst($lang_key)) == $lang_line) ? ucwords(str_replace("_", " ", $exploded_permission[1])) : $lang_line;
-                                    if (!empty($lang_line)) {
-                            ?>
-                                        <ul>
-                                            <li>
-                                                <?= form_checkbox("grant_$permission->permission_id", $permission->permission_id, $permission->grant == 1) ?>
-                                                <?= form_hidden("menu_group_$permission->permission_id", "--") ?>
-                                                <span class="medium"><?= esc($lang_line) ?></span>
-                                            </li>
-                                        </ul>
-                            <?php
-                                    }
-                                }
-                            }
-                            ?>
+                            <?php if ($subpermissions !== []) { ?>
+                                <ul class="pl-subperms">
+                                    <?php foreach ($subpermissions as $subpermission) { ?>
+                                        <?php $permission = $subpermission['permission']; ?>
+                                        <li>
+                                            <?= form_hidden("menu_group_$permission->permission_id", '--') ?>
+                                            <?= form_checkbox("grant_$permission->permission_id", $permission->permission_id, $permission->grant == 1, ['class' => 'pl-chip-input', 'id' => "grant_$permission->permission_id"]) ?>
+                                            <label class="pl-chip" for="grant_<?= esc($permission->permission_id) ?>"><?= esc($subpermission['label']) ?></label>
+                                        </li>
+                                    <?php } ?>
+                                </ul>
+                            <?php } ?>
                         </li>
                     <?php } ?>
                 </ul>
@@ -192,6 +198,39 @@
                 updateInputs($this.is(':checked'));
             });
         });
+
+        // Home / Office / Both as a segmented control; the hidden select still carries the posted value.
+        const enabledLabel = <?= json_encode(lang('Employees.permissions_enabled', ['__ON__', '__ALL__'])) ?>;
+        const $toggles = $('ul#permission_list > li > input.module-toggle');
+        const updatePermissionCount = function() {
+            $('#pl-perm-count').text(enabledLabel.replace('__ON__', $toggles.filter(':checked').length).replace('__ALL__', $toggles.length));
+        };
+
+        $('select.pl-menu-group').each(function() {
+            const $select = $(this);
+            const $segment = $('<div class="pl-seg" role="group"></div>').attr('aria-label', $select.attr('aria-label'));
+            const refresh = function() {
+                $('button', $segment).each(function() {
+                    $(this).attr('aria-pressed', String($(this).val() === $select.val())).prop('disabled', $select.prop('disabled'));
+                });
+            };
+
+            $('option', $select).each(function() {
+                $('<button type="button"></button>').val($(this).val()).text($(this).text()).appendTo($segment);
+            });
+            $segment.on('click', 'button', function() {
+                $select.val($(this).val()).trigger('change');
+                refresh();
+            });
+            $select.siblings('input.module-toggle').on('change', refresh);
+            $select.after($segment);
+            refresh();
+        });
+
+        $toggles.on('change', updatePermissionCount);
+        updatePermissionCount();
+
+        <?= view('partial/modern_dialog', ['formId' => 'employee_form']) ?>
 
         $('#employee_form').validate($.extend({
             submitHandler: function(form) {

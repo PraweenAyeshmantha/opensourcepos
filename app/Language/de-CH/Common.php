@@ -74,6 +74,7 @@ return [
     'required'                       => 'Erforderlich',
     'restore'                        => '',
     'return_policy'                  => 'Rücknahmepolitik',
+    'rows_selected'                  => '',
     'search'                         => 'Suche',
     'search_options'                 => 'Suchkriterien',
     'searched_for'                   => 'Gescuht nach',

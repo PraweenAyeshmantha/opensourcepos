@@ -74,6 +74,7 @@ return [
     'required'                       => 'Yêu cầu',
     'restore'                        => 'Khôi phục',
     'return_policy'                  => 'Chính sách hoàn trả',
+    'rows_selected'                  => '',
     'search'                         => 'Tìm kiếm',
     'search_options'                 => 'Tùy chọn tìm kiếm',
     'searched_for'                   => 'Tìm kiếm bằng',

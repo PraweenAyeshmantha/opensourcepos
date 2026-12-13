@@ -74,6 +74,7 @@ return [
     'required'                       => 'Diperlukan',
     'restore'                        => 'Kembalikan',
     'return_policy'                  => 'Kebijakan Retur',
+    'rows_selected'                  => '',
     'search'                         => 'Cari',
     'search_options'                 => 'Pilihan pencarian',
     'searched_for'                   => 'Mencari untuk',

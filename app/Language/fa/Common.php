@@ -74,6 +74,7 @@ return [
     'required'                       => 'ضروری',
     'restore'                        => 'بازگرداندن',
     'return_policy'                  => 'خط مشی بازگشت',
+    'rows_selected'                  => '',
     'search'                         => 'جستجو کردن',
     'search_options'                 => 'گزینه های جستجو',
     'searched_for'                   => 'جستجو شد',

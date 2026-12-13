@@ -10,6 +10,7 @@ return [
     'description'                       => 'Category Description',
     'error_adding_updating'             => 'Error adding/updating Expense Category',
     'info'                              => 'Category Expense Info',
+    'list_subtitle'                     => 'Used to group expenses in Expenses and the expense reports',
     'name'                              => 'Category Name',
     'new'                               => 'New Category',
     'no_expenses_categories_to_display' => 'No Category to display',

@@ -10,6 +10,7 @@ return [
     'description'                       => 'زمرے کے تفصیلات',
     'error_adding_updating'             => '',
     'info'                              => '',
+    'list_subtitle'                     => '',
     'name'                              => '',
     'new'                               => '',
     'no_expenses_categories_to_display' => '',

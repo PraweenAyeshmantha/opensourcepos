@@ -10,6 +10,7 @@ return [
     'description'                       => 'ពិពណ៌នាអំពីប្រភេទ',
     'error_adding_updating'             => 'កំហុសក្នុងការបន្ថែម / ធ្វើបច្ចុប្បន្នភាពប្រភេទចំណាយ',
     'info'                              => 'ពត៌មានប្រភេទចំណាយ',
+    'list_subtitle'                     => '',
     'name'                              => 'ឈ្មោះប្រភេទ',
     'new'                               => 'ប្រភេទថ្មី',
     'no_expenses_categories_to_display' => 'គ្មានប្រភេទសំរាប់បង្ហាញ',

@@ -74,6 +74,7 @@ return [
     'required'                       => 'Vacib',
     'restore'                        => 'Bərpa Etmək',
     'return_policy'                  => 'Qaytarma siyasəti',
+    'rows_selected'                  => '',
     'search'                         => 'Axtarış',
     'search_options'                 => 'Axtarış variantları',
     'searched_for'                   => 'Axtarıldı',

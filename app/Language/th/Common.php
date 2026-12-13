@@ -74,6 +74,7 @@ return [
     'required'                       => 'จำเป็นต้องป้อน',
     'restore'                        => 'เรียกคืน',
     'return_policy'                  => 'นโยบายคืนสินค้า',
+    'rows_selected'                  => '',
     'search'                         => 'ค้นหา',
     'search_options'                 => 'ตัวเลือกการค้นหา',
     'searched_for'                   => 'การค้นหา',

@@ -154,6 +154,59 @@
             $.fn.selectpicker.call($selectpicker, $selectpicker.data());
         });
 
+        // Type as picker tiles and flags as chips. The original controls stay in the form, hidden, and carry the values.
+        const typeHints = {
+            GROUP: <?= json_encode(lang('Attributes.type_hint_group')) ?>,
+            DROPDOWN: <?= json_encode(lang('Attributes.type_hint_dropdown')) ?>,
+            DECIMAL: <?= json_encode(lang('Attributes.type_hint_decimal')) ?>,
+            TEXT: <?= json_encode(lang('Attributes.type_hint_text')) ?>,
+            DATE: <?= json_encode(lang('Attributes.type_hint_date')) ?>,
+            CHECKBOX: <?= json_encode(lang('Attributes.type_hint_checkbox')) ?>
+        };
+        const $definitionType = $('#definition_type');
+        const $typeTiles = $('<div class="pl-types" role="radiogroup"></div>')
+            .attr('aria-label', $('label[for="definition_type"]').text());
+        const renderTypeTiles = function() {
+            $typeTiles.empty();
+            $('option', $definitionType).each(function() {
+                const $option = $(this);
+                if ($option.css('display') === 'none') {
+                    return;
+                }
+                $('<button type="button" class="pl-type" role="radio"></button>')
+                    .val($option.val())
+                    .attr('aria-checked', String($option.val() === $definitionType.val()))
+                    .prop('disabled', $definitionType.prop('disabled'))
+                    .append($('<b>').text($option.text()), $('<span>').text(typeHints[$option.text()] || ''))
+                    .appendTo($typeTiles);
+            });
+        };
+        $typeTiles.on('click', 'button', function() {
+            $definitionType.val($(this).val()).trigger('change');
+            renderTypeTiles();
+        });
+        $definitionType.after($typeTiles);
+        renderTypeTiles();
+
+        const $definitionFlags = $('#definition_flags');
+        const $flagChips = $('<div class="pl-flag-chips"></div>');
+        $('option', $definitionFlags).each(function() {
+            const $option = $(this);
+            $('<button type="button" class="pl-chip"></button>')
+                .text($option.text())
+                .attr('aria-pressed', String($option.prop('selected')))
+                .on('click', function() {
+                    const selected = !$option.prop('selected');
+                    $option.prop('selected', selected);
+                    $(this).attr('aria-pressed', String(selected));
+                    $definitionFlags.selectpicker('refresh');
+                })
+                .appendTo($flagChips);
+        });
+        $definitionFlags.closest('.input-group').after($flagChips);
+
+        <?= view('partial/modern_dialog', ['formId' => 'attribute_form']) ?>
+
         const remove_attribute_value = function() {
             const value = $(this).parents("li").text();
 

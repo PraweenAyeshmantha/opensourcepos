@@ -10,6 +10,7 @@ return [
     'description'                       => 'Opis kategorii',
     'error_adding_updating'             => 'Błąd podczas dodawania lub aktualizowania Kategorii Wydatków',
     'info'                              => 'Kategoria Wydatków - Informacje',
+    'list_subtitle'                     => '',
     'name'                              => 'Nazwa Kategorii',
     'new'                               => 'Nowa Kategoria',
     'no_expenses_categories_to_display' => 'Brak Kategorii do wyświetlenia',

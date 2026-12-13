@@ -74,6 +74,7 @@ return [
     'required'                       => 'ចាំបាច់',
     'restore'                        => 'ស្ដារ',
     'return_policy'                  => 'គោលការណ៍ប្រគល់វិញ',
+    'rows_selected'                  => '',
     'search'                         => 'ស្វែងរក',
     'search_options'                 => 'ជម្រើសស្វែងរក',
     'searched_for'                   => 'ស្វែងរក',

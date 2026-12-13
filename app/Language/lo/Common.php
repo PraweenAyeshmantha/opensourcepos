@@ -74,6 +74,7 @@ return [
     'required'                       => 'ຈຳເປັນຕ້ອງໃຊ້',
     'restore'                        => 'ກູ້ຄືນ',
     'return_policy'                  => 'ນະໂຍບາຍການຄືນສິນຄ້າ',
+    'rows_selected'                  => '',
     'search'                         => 'ຊອກຫາ',
     'search_options'                 => 'ຕົວເລືອກການຊອກຫາ',
     'searched_for'                   => 'ຊອກຫາສຳຫຼັບ',

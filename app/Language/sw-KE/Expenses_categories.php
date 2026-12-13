@@ -10,6 +10,7 @@ return [
     'description'                       => 'Maelezo ya Kategoria',
     'error_adding_updating'             => 'Hitilafu katika kuongeza/kusasisha Kategoria ya Matumizi',
     'info'                              => 'Taarifa za Kategoria ya Matumizi',
+    'list_subtitle'                     => '',
     'name'                              => 'Jina la Kategoria',
     'new'                               => 'Kategoria Mpya',
     'no_expenses_categories_to_display' => 'Hakuna Kategoria ya kuonyesha',

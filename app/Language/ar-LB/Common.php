@@ -74,6 +74,7 @@ return [
     'required'                       => 'مطلوب',
     'restore'                        => 'الإستعادة',
     'return_policy'                  => 'سياسة الاسترجاع',
+    'rows_selected'                  => '',
     'search'                         => 'بحث',
     'search_options'                 => 'خيارات البحث',
     'searched_for'                   => 'بحث عن',

@@ -172,3 +172,35 @@ Entering what the customer hands over: the amount field, quick amounts, change, 
 - Keypad `pm-keypad`: 3 columns, 22px/600 digits, 00 and ⌫, pressed state `pm-blue-tint`. Cents mode: 1 2 3 4 types 12.34.
 
 Gift cards and reference codes swap the field's behaviour as described under PaymentMethods.
+
+## Lists and dialogs
+
+The back-office list pages and their edit dialogs, in the register's tokens. First used on Employees, Attributes and Expense categories (`app/Views/employees/manage.php`, `attributes/manage.php`, `expenses_categories/manage.php` and their `form.php`). Styles are in `public/css/people_lists.css`, which `partial/app_shell.php` loads on those modules only; every class starts with `pl-`, under a `.pl-page` or `.pl-dialog` root that defines the `--pl-*` variables (the same values as `--pm-*`). These screens move no money, so they carry no `pm-accent`: the primary action is navy.
+
+### ListPage
+
+A list of records: the page head, then one white card holding the toolbar, the table and the pager.
+
+- Head (`#title_bar.pl-head`): the module name at 22px/700 with a count pill (`pl-count`, `pm-blue-tint` on `pm-navy`, the table's total after each load), a 13px `pm-muted` sub line, and on the right the primary action (`pl-btn pl-btn-primary`: 48px, `radius-xl`, `pm-navy`, `+` icon and the module's **New …** label). The button keeps `modal-dlg` and its `data-href` / `data-btn-submit`.
+- Card: the bootstrap-table wrapper, white, `pm-line-card` border, `radius-2xl`. Its toolbar row holds, left to right, the selection pill (`pl-selected`, "N selected", hidden at zero), the bulk actions (`pl-btn`, 44px; Delete is `pl-btn-danger`), then the search field (44px, `radius-xl`, search icon, `focus-ring`), Columns and Export as 44px icon buttons. Bulk actions stay disabled until a row is selected.
+- Table: head `pm-surface-head` 12px/600 `pm-muted`; rows divide on `pm-line-faint`; hover `pm-surface-head`; a selected row is `pm-line-selected` with the 3px inset `pm-navy` marker, as in the cart. IDs use the mono stack (`pl-id`). Row actions (edit, SMS) are 36px bordered icon buttons.
+- Cells: people get a 32px initials avatar (`pl-avatar`, one of the six `tile-tint-N` pairs by a hash of the name, drawn from `data-initials` so exports read only the name); types and groups are 24px tags (`pl-tag`, `radius-sm`); an empty value is a `pm-muted` dash.
+- Pager: "Showing … rows" and the page size left, page buttons right (36px, `radius-md`, the current page `pm-navy`).
+
+Lists keep `table_support` and the module's `search` endpoint; formatters only wrap values the server has already escaped, and the Employees name formatter escapes the raw names itself.
+
+### EditDialog
+
+The OSPOS dialog around a record's form, put into this style by `partial/modern_dialog.php` (adds `pl-dialog`, or `pl-dialog-narrow` for one-field forms, and a **Cancel** button that closes it).
+
+- 720px wide (580px narrow), `radius-3xl`, header with the 18px/700 title and a 44px close button, footer on `pm-surface-head` with Cancel (white) and the dialog's own Submit (`pm-navy`), both 44px.
+- Fields stack: a 13px/600 label above a 44px control (`radius-lg`); required labels stay `pm-danger`, as the "Fields in red are required" note says. Two-way radios (gender) become a segmented control. Tabs become a segmented control on `pm-surface-sunken`, the active tab `pm-navy`.
+- Choices that were selects become tiles or chips, with the original control kept hidden in the form so the posted fields do not change: attribute **Type** as 56px radio tiles with a one-line hint (`pl-type`), attribute visibility as toggle chips (`pl-chip`, `aria-pressed`), dropdown values as removable chips.
+
+### PermissionList
+
+The Permissions tab of the employee dialog: one row per module (`li.pl-perm`).
+
+- A 40 × 24px switch (the module's checkbox, `module-toggle`), the module name (its label) and description, and a **Show in** segmented control (Home / Office / Both) that drives the hidden `menu_group_*` select.
+- Sub-permissions (stock locations, reports) sit under the module as chips (`pl-chip-input` + `pl-chip`), shown only while the module is on. Each `grant_*` checkbox stays a direct child of its `li`, which the form's validation relies on.
+- A counter above the list reads "N of M on". Off rows sit on `pm-surface-head` with their controls disabled.

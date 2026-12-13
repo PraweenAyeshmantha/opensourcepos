@@ -10,6 +10,7 @@ return [
     'description'                       => 'Kategori Tanımı',
     'error_adding_updating'             => 'Gider Kategorisi ekleme/güncelleme hatası',
     'info'                              => 'Giderler Kategorisi Bilgisi',
+    'list_subtitle'                     => '',
     'name'                              => 'Kategori Adı',
     'new'                               => 'Yeni Kategori',
     'no_expenses_categories_to_display' => 'Görüntülenecek Kategori yok',

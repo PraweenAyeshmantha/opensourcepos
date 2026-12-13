@@ -10,6 +10,7 @@ return [
     'description'                       => 'Description de la catégorie',
     'error_adding_updating'             => 'Erreur lors de l\'ajout / mise à jour de la catégorie de dépenses',
     'info'                              => 'Catégorie Info sur les dépenses',
+    'list_subtitle'                     => '',
     'name'                              => 'Nom de catégorie',
     'new'                               => 'Nouvelle catégorie',
     'no_expenses_categories_to_display' => 'Aucune catégorie à afficher',

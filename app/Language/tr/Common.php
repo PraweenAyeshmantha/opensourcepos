@@ -74,6 +74,7 @@ return [
     'required'                       => 'Zorunlu',
     'restore'                        => 'Onar',
     'return_policy'                  => 'İade Politikası',
+    'rows_selected'                  => '',
     'search'                         => 'Arama',
     'search_options'                 => 'Arama seçenekleri',
     'searched_for'                   => 'Şu arandı:',

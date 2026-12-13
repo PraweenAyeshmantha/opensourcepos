@@ -74,6 +74,7 @@ return [
     'required'                       => 'נדרש',
     'restore'                        => 'שחזור',
     'return_policy'                  => 'מדיניות החזרה',
+    'rows_selected'                  => '',
     'search'                         => 'חפש',
     'search_options'                 => 'אפשרויות חיפוש',
     'searched_for'                   => 'חיפוש עבור',

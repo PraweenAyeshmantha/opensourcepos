@@ -74,6 +74,7 @@ return [
     'required'                       => 'Krävs',
     'restore'                        => 'Återställ',
     'return_policy'                  => 'Retur policy',
+    'rows_selected'                  => '',
     'search'                         => 'Sök',
     'search_options'                 => 'Sökalternativ',
     'searched_for'                   => 'Sök efter',

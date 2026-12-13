@@ -74,6 +74,7 @@ return [
     'required'                       => 'Необходим',
     'restore'                        => 'Въстановяване',
     'return_policy'                  => 'Условия за връщане',
+    'rows_selected'                  => '',
     'search'                         => 'Търсене',
     'search_options'                 => 'Опции за търсене',
     'searched_for'                   => 'Търсене за',

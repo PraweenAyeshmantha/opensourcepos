@@ -74,6 +74,7 @@ return [
     'required'                       => 'Απαιτείται',
     'restore'                        => 'Επαναφορά',
     'return_policy'                  => 'Πολιτική Επιστροφών',
+    'rows_selected'                  => '',
     'search'                         => 'Αναζήτηση',
     'search_options'                 => 'Επιλογές αναζήτησης',
     'searched_for'                   => 'Αναζητήσατε για',

@@ -10,6 +10,7 @@ return [
     'description'                       => 'Deskripsi Kategori',
     'error_adding_updating'             => 'Galat menambah / memperbaharui Kategori Biaya',
     'info'                              => 'Info Kategori Biaya',
+    'list_subtitle'                     => '',
     'name'                              => 'Nama Kategori',
     'new'                               => 'Kategori Baru',
     'no_expenses_categories_to_display' => 'Belum ada Kategori yang dapat ditampilkan',

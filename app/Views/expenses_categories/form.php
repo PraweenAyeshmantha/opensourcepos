@@ -41,6 +41,8 @@
 <script type="text/javascript">
     // Validation and submit handling
     $(document).ready(function() {
+        <?= view('partial/modern_dialog', ['formId' => 'expense_category_edit_form', 'narrow' => true]) ?>
+
         $('#expense_category_edit_form').validate($.extend({
             submitHandler: function(form) {
                 $(form).ajaxSubmit({

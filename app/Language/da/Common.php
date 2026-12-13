@@ -74,6 +74,7 @@ return [
     'required'                       => 'Obligatorisk',
     'restore'                        => 'Gendan',
     'return_policy'                  => 'Returpolitik',
+    'rows_selected'                  => '',
     'search'                         => 'Søg',
     'search_options'                 => 'Søgeindstillinger',
     'searched_for'                   => 'Søgt efter',

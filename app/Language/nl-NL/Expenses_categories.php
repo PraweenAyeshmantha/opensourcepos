@@ -10,6 +10,7 @@ return [
     'description'                       => 'Categorie beschrijving',
     'error_adding_updating'             => 'Fout bij toevoegen/bijwerken onkosten categorie',
     'info'                              => 'Categorie onkosten info',
+    'list_subtitle'                     => '',
     'name'                              => 'Categorie naam',
     'new'                               => 'Nieuwe categorie',
     'no_expenses_categories_to_display' => 'Geen categorie om te weergeven',

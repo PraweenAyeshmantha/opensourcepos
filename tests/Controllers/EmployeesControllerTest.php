@@ -10,12 +10,14 @@ use CodeIgniter\Config\Services;
 use App\Models\Employee;
 use App\Models\Module;
 use Tests\Support\EmployeeFixtureTrait;
+use Tests\Support\PageRenderTrait;
 
 class EmployeesControllerTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
     use FeatureTestTrait;
     use EmployeeFixtureTrait;
+    use PageRenderTrait;
 
     protected $migrate     = true;
     protected $migrateOnce = true;
@@ -370,5 +372,87 @@ class EmployeesControllerTest extends CIUnitTestCase
 
         $employeeModel = model(Employee::class);
         $this->assertTrue($employeeModel->has_grant('customers', (int) $createdEmployee->person_id));
+    }
+
+    public function testGetIndex_RendersModernList(): void
+    {
+        $this->loginAsAdmin();
+
+        $body = $this->renderPage('/employees');
+
+        $this->assertStringContainsString('css/people_lists.css', $body);
+        $this->assertStringContainsString('<div class="pl-page">', $body);
+        $this->assertStringContainsString('id="pl-count"', $body);
+        $this->assertStringContainsString(lang('Employees.list_subtitle'), $body);
+        $this->assertStringContainsString('data-href="employees/view"', $body);
+        $this->assertStringContainsString('id="delete"', $body);
+        $this->assertStringContainsString('id="email"', $body);
+        $this->assertStringContainsString("column.field !== 'first_name'", $body);
+        $this->assertStringContainsString(json_encode(lang('Employees.name')), $body);
+        $this->assertStringNotContainsString('glyphicon-user', $body);
+    }
+
+    public function testGetView_RendersPermissionSwitchesAndChips(): void
+    {
+        $this->loginAsAdmin();
+
+        $response = $this->get('/employees/view/1');
+
+        $response->assertStatus(200);
+        $body = $response->response()->getBody();
+        $moduleCount = $this->db->table('modules')->countAllResults();
+        $subpermissionCount = $this->db->table('permissions')->where('permission_id != module_id')->countAllResults();
+        $modulesWithSubpermissions = count($this->db->table('permissions')->select('module_id')->where('permission_id != module_id')->groupBy('module_id')->get()->getResultArray());
+
+        $this->assertSame($moduleCount, substr_count($body, 'class="pl-perm"'));
+        $this->assertSame($moduleCount, substr_count($body, 'class="module-toggle"'));
+        $this->assertSame($moduleCount, substr_count($body, 'class="pl-menu-group"'));
+        $this->assertSame($subpermissionCount, substr_count($body, 'class="pl-chip-input"'));
+        $this->assertSame($modulesWithSubpermissions, substr_count($body, 'class="pl-subperms"'));
+        $this->assertStringContainsString('id="grant_employees"', $body);
+        $this->assertStringContainsString('<label for="grant_employees">', $body);
+        $this->assertStringContainsString("ul#permission_list > li > input.module-toggle", $body);
+        $this->assertStringContainsString('id="pl-perm-count"', $body);
+        $this->assertStringContainsString("addClass('pl-dialog')", $body);
+        $this->assertStringContainsString(json_encode(lang('Datepicker.cancel')), $body);
+        $this->assertStringContainsString('<span>' . lang('Common.gender_male') . '</span>', $body);
+    }
+
+    public function testPostSave_AcceptsGrantsFromRedesignedPermissionForm(): void
+    {
+        $this->loginAsAdmin();
+        $location = $this->db->table('permissions')->like('permission_id', 'sales_', 'after')->get()->getRow();
+        $this->assertNotNull($location, 'The test database needs a sales stock-location permission.');
+
+        $response = $this->post('/employees/save', [
+            'first_name'                         => 'Redesign',
+            'last_name'                          => 'Check',
+            'email'                              => 'redesign' . uniqid() . '@test.com',
+            'phone_number'                       => '',
+            'address_1'                          => '',
+            'address_2'                          => '',
+            'city'                               => '',
+            'state'                              => '',
+            'zip'                                => '',
+            'country'                            => '',
+            'comments'                           => '',
+            'username'                           => 'redesign_' . uniqid(),
+            'password'                           => 'password123',
+            'language'                           => 'en:english',
+            'grant_sales'                        => 'sales',
+            'menu_group_sales'                   => 'office',
+            "grant_{$location->permission_id}"      => $location->permission_id,
+            "menu_group_{$location->permission_id}" => '--'
+        ]);
+
+        $response->assertStatus(200);
+        $result = json_decode($response->getJSON(), true);
+        $this->assertTrue($result['success']);
+
+        $employeeId = (int) $result['id'];
+        $grants = $this->db->table('grants')->where('person_id', $employeeId)->get()->getResultArray();
+        $menuGroups = array_column($grants, 'menu_group', 'permission_id');
+        $this->assertSame('office', $menuGroups['sales'] ?? null);
+        $this->assertSame('--', $menuGroups[$location->permission_id] ?? null);
     }
 }

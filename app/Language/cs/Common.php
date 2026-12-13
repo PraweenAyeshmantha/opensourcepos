@@ -74,6 +74,7 @@ return [
     'required'                       => 'Vyžadováno',
     'restore'                        => 'Obnovit',
     'return_policy'                  => 'Podmínky pro vrácení',
+    'rows_selected'                  => '',
     'search'                         => 'Hledat',
     'search_options'                 => 'Volby pro hledání',
     'searched_for'                   => 'Hledat',

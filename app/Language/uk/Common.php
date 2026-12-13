@@ -74,6 +74,7 @@ return [
     'required'                       => 'Необхідне',
     'restore'                        => 'Відновити',
     'return_policy'                  => 'Правила повернення',
+    'rows_selected'                  => '',
     'search'                         => 'Пошук',
     'search_options'                 => 'Параметри пошуку',
     'searched_for'                   => 'Знайдено',

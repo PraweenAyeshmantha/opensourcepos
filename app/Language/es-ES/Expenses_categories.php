@@ -10,6 +10,7 @@ return [
     'description'                       => 'Descripcion Categoria',
     'error_adding_updating'             => 'Error actualizando/adicinando categoria',
     'info'                              => 'Informacion Categoria',
+    'list_subtitle'                     => '',
     'name'                              => 'Categorías de gastos',
     'new'                               => 'Nueva Categoria',
     'no_expenses_categories_to_display' => 'Ninguna categoria para mostrar',

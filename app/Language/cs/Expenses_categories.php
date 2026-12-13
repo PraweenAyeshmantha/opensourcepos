@@ -10,6 +10,7 @@ return [
     'description'                       => '',
     'error_adding_updating'             => '',
     'info'                              => '',
+    'list_subtitle'                     => '',
     'name'                              => '',
     'new'                               => '',
     'no_expenses_categories_to_display' => '',

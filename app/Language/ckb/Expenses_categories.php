@@ -10,6 +10,7 @@ return [
     'description'                       => 'دەربارەی پۆلێن',
     'error_adding_updating'             => 'زیادکردنی هەڵە/نوێکردنەوەی پۆلێنی خەرجی',
     'info'                              => 'زانیاری پۆلێنی خەرجی',
+    'list_subtitle'                     => '',
     'name'                              => 'ناوی پۆلێن',
     'new'                               => 'پۆلێنی نوێ',
     'no_expenses_categories_to_display' => 'هیچ پۆلێنێک بۆ نیشاندان نییە',
