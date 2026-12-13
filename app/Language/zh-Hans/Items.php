@@ -78,6 +78,7 @@ return [
     'none'                               => '無',
     'none_selected'                      => '您還沒有選擇任何產品進行編輯',
     'nonstock'                           => '',
+    'not_authorized'                     => '',
     'number_information'                 => '產品編號',
     'number_required'                    => 'UPC/EAN/ISBN is a required field',
     'one_or_multiple'                    => '產品',

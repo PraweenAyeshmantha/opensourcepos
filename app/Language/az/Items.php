@@ -78,6 +78,7 @@ return [
     'none'                               => 'Heçnə',
     'none_selected'                      => 'Siz redaktə etmək üçün hər hansı bir mal seçməmisiniz',
     'nonstock'                           => 'Əldə Olmayan',
+    'not_authorized'                     => '',
     'number_information'                 => 'Malın Nömrəsi',
     'number_required'                    => 'Barkod tələb olunan sahədir.',
     'one_or_multiple'                    => 'Mal (lar)',

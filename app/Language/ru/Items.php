@@ -78,6 +78,7 @@ return [
     'none'                               => 'Нет',
     'none_selected'                      => 'Вы не выбрали ни одного товара для редактирования',
     'nonstock'                           => 'Нет в наличии',
+    'not_authorized'                     => '',
     'number_information'                 => 'Номер товара',
     'number_required'                    => 'Штрихкод - обязательное поле для заполнения.',
     'one_or_multiple'                    => 'товар(ов)',

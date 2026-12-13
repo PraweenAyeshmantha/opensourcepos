@@ -78,6 +78,7 @@ return [
     'none'                               => '',
     'none_selected'                      => 'Debe elegir algún articulo para poder modificarlo',
     'nonstock'                           => '',
+    'not_authorized'                     => '',
     'number_information'                 => '',
     'number_required'                    => '',
     'one_or_multiple'                    => 'Articulos',
