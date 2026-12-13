@@ -473,7 +473,7 @@ class HomeTest extends CIUnitTestCase
 
         $response = $this->post('/home/save/' . $nonAdminId, [
             'username' => 'nonadminadminchange',
-            'current_password' => 'password123',
+            'current_password' => 'pointofsale',
             'password' => 'adminset123'
         ]);
 
@@ -698,5 +698,28 @@ class HomeTest extends CIUnitTestCase
         $this->assertStringContainsString('<style id="seasonal-theme" data-theme="vesak">', $body);
         $this->assertStringContainsString('season-sway', $body);
         $this->assertStringContainsString('Happy\20 Vesak', $body);
+    }
+
+    public function testPostSave_VerifiesCurrentUsersOwnPassword(): void
+    {
+        $nonAdminId = $this->createNonAdminEmployee([
+            'username' => 'boundcheckuser',
+            'password' => 'ownpass123',
+        ]);
+        $this->loginAs($nonAdminId);
+
+        $response = $this->post('/home/save/' . $nonAdminId, [
+            'username'         => 'admin',
+            'current_password' => 'pointofsale',
+            'password'         => 'newpass12345',
+        ]);
+
+        $response->assertStatus(200);
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+
+        $employee = model(Employee::class);
+        $user     = $employee->get_info($nonAdminId);
+        $this->assertTrue(password_verify('ownpass123', $user->password));
     }
 }

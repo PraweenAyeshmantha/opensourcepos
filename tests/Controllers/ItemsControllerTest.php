@@ -1659,6 +1659,7 @@ class ItemsControllerTest extends CIUnitTestCase
         $this->loginAsItemsEmployee($personId);
 
         $itemData = $this->baseItemPostData();
+        $itemData['tax_names'] = ['Tax'];
         $itemData['quantity_' . $locAId] = '1';
 
         $response = $this->post('/items/save', $itemData);
@@ -1670,6 +1671,7 @@ class ItemsControllerTest extends CIUnitTestCase
         $this->item_quantity->save_value(['item_id' => $itemId, 'location_id' => $locBId, 'quantity' => 10], $itemId, $locBId);
 
         $updateData = $this->baseItemPostData();
+        $updateData['tax_names'] = ['Tax'];
         $updateData['quantity_' . $locAId] = '2';
 
         $response = $this->post("/items/save/{$itemId}", $updateData);

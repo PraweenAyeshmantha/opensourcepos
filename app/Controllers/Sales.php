@@ -2376,7 +2376,7 @@ class Sales extends Secure_Controller
 
         $cart = $this->sale_lib->get_cart();
         $line = $this->search_cart_for_item_id($itemId, $cart);
-        $itemInfo = $this->item->getInfo($itemId);
+        $itemInfo = $this->item->get_info($itemId);
         $isTempItem = isset($itemInfo->item_type) && (int) $itemInfo->item_type === ITEM_TEMP;
 
         if (!($isTempItem && $line !== null) && !$this->employee->has_grant('items', $this->employee->get_logged_in_employee_info()->person_id)) {

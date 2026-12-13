@@ -109,7 +109,7 @@ class ReceivingsControllerTest extends CIUnitTestCase
 
     public function testGetReceipt_RejectsEmployeeWithoutReportsReceivingsGrant(): void
     {
-        $personId = $this->createEmployee(grants: [['permission_id' => 'receivings', 'menu_group' => 'home']]);
+        $personId = $this->createEmployee(grants: [['permission_id' => 'receivings', 'menu_group' => 'home'], ['permission_id' => 'receivings_stock', 'menu_group' => 'home']]);
         $this->loginAsReceivingsEmployee($personId);
 
         $response = $this->get('/receivings/receipt/1');
@@ -120,7 +120,7 @@ class ReceivingsControllerTest extends CIUnitTestCase
 
     public function testGetEdit_RejectsEmployeeWithoutReportsReceivingsGrant(): void
     {
-        $personId = $this->createEmployee(grants: [['permission_id' => 'receivings', 'menu_group' => 'home']]);
+        $personId = $this->createEmployee(grants: [['permission_id' => 'receivings', 'menu_group' => 'home'], ['permission_id' => 'receivings_stock', 'menu_group' => 'home']]);
         $this->loginAsReceivingsEmployee($personId);
 
         $response = $this->get('/receivings/edit/1');
@@ -131,7 +131,7 @@ class ReceivingsControllerTest extends CIUnitTestCase
 
     public function testPostDelete_RejectsEmployeeWithoutReportsReceivingsGrant(): void
     {
-        $personId = $this->createEmployee(grants: [['permission_id' => 'receivings', 'menu_group' => 'home']]);
+        $personId = $this->createEmployee(grants: [['permission_id' => 'receivings', 'menu_group' => 'home'], ['permission_id' => 'receivings_stock', 'menu_group' => 'home']]);
         $this->loginAsReceivingsEmployee($personId);
 
         $response = $this->post('/receivings/delete/1');
@@ -142,7 +142,7 @@ class ReceivingsControllerTest extends CIUnitTestCase
 
     public function testPostSave_RejectsEmployeeWithoutReportsReceivingsGrant(): void
     {
-        $personId = $this->createEmployee(grants: [['permission_id' => 'receivings', 'menu_group' => 'home']]);
+        $personId = $this->createEmployee(grants: [['permission_id' => 'receivings', 'menu_group' => 'home'], ['permission_id' => 'receivings_stock', 'menu_group' => 'home']]);
         $this->loginAsReceivingsEmployee($personId);
 
         $response = $this->post('/receivings/save/1', ['date' => '2026-01-01 00:00:00']);

@@ -313,7 +313,9 @@ class Employees extends Persons
 
         foreach ($employees_to_delete as $emp_id) {
             if (!$this->employee->canModifyEmployee((int)$emp_id, $current_user->person_id)) {
-                return $this->response->setJSON(['success' => false, 'message' => lang('Employees.error_out_of_scope')]);
+                $message = $this->employee->isAdmin((int)$emp_id) ? lang('Employees.error_deleting_admin') : lang('Employees.error_out_of_scope');
+
+                return $this->response->setJSON(['success' => false, 'message' => $message]);
             }
         }
 
