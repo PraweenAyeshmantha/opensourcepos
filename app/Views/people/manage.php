@@ -33,6 +33,9 @@
 </script>
 
 <div id="title_bar" class="btn-toolbar">
+    <?php if ($controller_name === 'employees' && model('Employee')->canViewActiveUsers((int) session()->get('person_id'))) { ?>
+        <a class="btn btn-info btn-sm" href="<?= site_url('home/activeUsers') ?>"><?= esc(lang('Employees.active_users')) ?></a>
+    <?php } ?>
     <?php if ($controller_name === 'customers') { ?>
         <button class="btn btn-info btn-sm pull-right modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= "$controller_name/csvImport" ?>" title="<?= lang(ucfirst($controller_name) . '.import_items_csv') ?>">
             <span class="glyphicon glyphicon-import">&nbsp;</span><?= lang('Common.import_csv') ?>
