@@ -1,3 +1,9 @@
+<?php
+
+use App\Libraries\AiChatSettings;
+use Config\OSPOS;
+
+?>
 <section class="ai-chat" data-ai-chat data-history-user="<?= esc((string) $user_info->person_id, 'attr') ?>" data-endpoint="<?= esc(site_url('ai_chat/send'), 'attr') ?>" data-feedback-endpoint="<?= esc(site_url('ai_chat/feedback'), 'attr') ?>" data-helpful="<?= esc(lang('Ai.helpful'), 'attr') ?>" data-unhelpful="<?= esc(lang('Ai.unhelpful'), 'attr') ?>" data-copy="<?= esc(lang('Ai.copy'), 'attr') ?>" data-copied="<?= esc(lang('Ai.copied'), 'attr') ?>" data-feedback-saved="<?= esc(lang('Ai.feedback_saved'), 'attr') ?>" data-feedback-failed="<?= esc(lang('Ai.feedback_failed'), 'attr') ?>" data-you="<?= esc(lang('Ai.you'), 'attr') ?>" data-assistant="<?= esc(lang('Ai.assistant'), 'attr') ?>" data-unavailable="<?= esc(lang('Ai.unavailable'), 'attr') ?>" data-thinking="<?= esc(lang('Ai.thinking'), 'attr') ?>" data-timeout="<?= esc(lang('Ai.timeout'), 'attr') ?>" data-cancelled="<?= esc(lang('Ai.cancelled'), 'attr') ?>" data-sensitive="<?= esc(lang('Ai.sensitive'), 'attr') ?>" data-rename-prompt="<?= esc(lang('Ai.rename_prompt'), 'attr') ?>">
     <div class="ai-chat-head">
         <span class="ai-chat-avatar" aria-hidden="true"></span>
@@ -23,7 +29,7 @@
         </div>
     </div>
     <div class="ai-chat-messages" role="log" aria-live="polite" data-ai-messages>
-        <p class="ai-chat-notice" data-ai-notice><?= esc(lang('Ai.notice')) ?> <?= esc(lang('Ai.retention')) ?></p>
+        <p class="ai-chat-notice" data-ai-notice><?= esc(lang('Ai.provider_notice', [(new AiChatSettings(config(OSPOS::class)->settings))->providerName()])) ?> <?= esc(lang('Ai.notice')) ?> <?= esc(lang('Ai.retention')) ?></p>
         <div class="ai-chat-message ai-chat-message-assistant" data-ai-welcome><?= esc(lang('Ai.greeting')) ?></div>
     </div>
     <div class="ai-chat-bottom">

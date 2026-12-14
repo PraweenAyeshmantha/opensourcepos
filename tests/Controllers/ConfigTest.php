@@ -6,6 +6,9 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use App\Models\Appconfig;
+use CodeIgniter\HTTP\CURLRequest;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\Services;
 use Config\OSPOS;
 use Tests\Support\TaxFixtureTrait;
 
@@ -808,7 +811,8 @@ class ConfigTest extends CIUnitTestCase
             'register'      => 'general_tab', 'tax' => 'tax_tab', 'payments' => 'locale_tab', 'rewards' => 'reward_tab',
             'receipt'       => 'receipt_tab', 'invoices' => 'invoice_tab', 'barcodes' => 'barcode_tab',
             'appearance'    => 'general_tab', 'regional' => 'locale_tab', 'shortcuts' => 'shortcuts_tab',
-            'email'         => 'email_tabs message_tabs', 'integrations' => 'integrations_tabs', 'system_info' => 'system_tabs license_tabs',
+            'email'         => 'email_tabs message_tabs', 'integrations' => 'integrations_tabs', 'ai_assistant' => 'ai_tabs',
+            'system_info'   => 'system_tabs license_tabs',
         ];
 
         $this->assertStringContainsString('id="cfg"', $body);
@@ -873,13 +877,14 @@ class ConfigTest extends CIUnitTestCase
         preg_match_all('/data-cfg-tile="([a-z_]+)">\s*<span class="cfg-tile-art"[^>]*>([^<]+)<\/span>/', $body, $matches);
         $initials = array_combine($matches[1], $matches[2]);
 
-        $this->assertCount(16, $initials);
+        $this->assertCount(17, $initials);
         $this->assertSame(array_values(array_unique($initials)), array_values($initials));
         $this->assertSame([
             'store_profile' => 'SP', 'stock_locations' => 'SL', 'tables' => 'TB',
             'register'      => 'RG', 'tax' => 'TX', 'payments' => 'PC', 'rewards' => 'RW',
             'receipt'       => 'RC', 'invoices' => 'IQ', 'barcodes' => 'BL',
-            'appearance'    => 'AP', 'regional' => 'RE', 'shortcuts' => 'KS', 'email' => 'ES', 'integrations' => 'IN', 'system_info' => 'SI',
+            'appearance'    => 'AP', 'regional' => 'RE', 'shortcuts' => 'KS', 'email' => 'ES', 'integrations' => 'IN', 'ai_assistant' => 'AI',
+            'system_info'   => 'SI',
         ], $initials);
     }
 
@@ -1003,5 +1008,194 @@ class ConfigTest extends CIUnitTestCase
 
         $this->assertStringContainsString(esc(to_currency((string) (1319 * 10 / 110))), $body);
         $this->assertMatchesRegularExpression('/class="row-total grand"><span>[^<]*<\/span><span>' . preg_quote(esc(to_currency('1319')), '/') . '<\/span>/', $body);
+    }
+
+    // ========== AI assistant ==========
+
+    public function testPostSaveAiChat_AcceptsSystemDefault(): void
+    {
+        $this->withAiSettings(function (): void {
+            $result = $this->postAi('/config/saveAiChat', ['ai_chat_mode' => 'system', 'ai_chat_fallback' => '0']);
+
+            $this->assertTrue($result['success']);
+            $this->assertSame('system', config(OSPOS::class)->settings['ai_chat_mode']);
+        });
+    }
+
+    public function testPostSaveAiChat_AcceptsOwnKeyCheckedWithTheProvider(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->mockProvider(200, '{"data":[{"id":"claude-haiku-5-5"}]}', 'https://api.anthropic.com/v1/models?limit=1000', 'sk-ant-new-key-0123456789abcd');
+
+            $result = $this->postAi('/config/saveAiChat', [
+                'ai_chat_mode' => 'own_key', 'ai_chat_provider' => 'anthropic', 'ai_chat_api_key' => ' sk-ant-new-key-0123456789abcd ',
+                'ai_chat_model' => 'claude-haiku-5-5', 'ai_chat_fallback' => '1',
+            ]);
+
+            $this->assertTrue($result['success']);
+            $settings = config(OSPOS::class)->settings;
+            $this->assertSame('own_key', $settings['ai_chat_mode']);
+            $this->assertSame('anthropic', $settings['ai_chat_provider']);
+            $this->assertSame('claude-haiku-5-5', $settings['ai_chat_model']);
+            $this->assertSame('1', $settings['ai_chat_fallback']);
+            $this->assertSame('abcd', $settings['ai_chat_key_hint']);
+            $this->assertStringNotContainsString('sk-ant-new-key', $settings['ai_chat_api_key']);
+            $this->assertSame('sk-ant-new-key-0123456789abcd', Services::encrypter()->decrypt($settings['ai_chat_api_key']));
+        });
+    }
+
+    public function testPostSaveAiChat_AcceptsCustomModelId(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->mockProvider(200, '{"data":[{"id":"gpt-5"}]}');
+
+            $result = $this->postAi('/config/saveAiChat', [
+                'ai_chat_mode' => 'own_key', 'ai_chat_provider' => 'openai', 'ai_chat_api_key' => 'sk-proj-0123456789abcdefghij',
+                'ai_chat_model' => '-custom-', 'ai_chat_model_custom' => 'gpt-5.1-preview',
+            ]);
+
+            $this->assertTrue($result['success']);
+            $this->assertSame('gpt-5.1-preview', config(OSPOS::class)->settings['ai_chat_model']);
+        });
+    }
+
+    public function testPostSaveAiChat_RejectsKeyTheProviderRejects(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->mockProvider(401, '{}');
+
+            $result = $this->postAi('/config/saveAiChat', [
+                'ai_chat_mode' => 'own_key', 'ai_chat_provider' => 'anthropic', 'ai_chat_api_key' => 'sk-ant-wrong-key-0123456789',
+                'ai_chat_model' => 'claude-haiku-5-5',
+            ]);
+
+            $this->assertFalse($result['success']);
+            $this->assertSame(lang('Config.ai_chat_key_rejected', ['Anthropic']), $result['message']);
+            $this->assertSame('system', config(OSPOS::class)->settings['ai_chat_mode'] ?? 'system');
+        });
+    }
+
+    public function testPostSaveAiChat_RejectsInvalidInput(): void
+    {
+        $this->withAiSettings(function (): void {
+            $client = $this->createMock(CURLRequest::class);
+            $client->expects($this->never())->method('request');
+            Services::injectMock('curlrequest', $client);
+            $valid = ['ai_chat_mode' => 'own_key', 'ai_chat_provider' => 'openai', 'ai_chat_api_key' => 'sk-proj-0123456789abcdefghij', 'ai_chat_model' => 'gpt-5'];
+
+            $this->assertSame(lang('Config.ai_chat_mode_invalid'), $this->postAi('/config/saveAiChat', ['ai_chat_mode' => 'other'] + $valid)['message']);
+            $this->assertSame(lang('Config.ai_chat_provider_invalid'), $this->postAi('/config/saveAiChat', ['ai_chat_provider' => 'azure'] + $valid)['message']);
+            $this->assertSame(lang('Config.ai_chat_model_invalid'), $this->postAi('/config/saveAiChat', ['ai_chat_model' => '../x'] + $valid)['message']);
+            $this->assertSame(lang('Config.ai_chat_key_format'), $this->postAi('/config/saveAiChat', ['ai_chat_api_key' => 'short key'] + $valid)['message']);
+            $this->assertSame(lang('Config.ai_chat_key_required'), $this->postAi('/config/saveAiChat', ['ai_chat_api_key' => ''] + $valid)['message']);
+        });
+    }
+
+    public function testPostTestAiChat_AcceptsSavedKeyForTheSameProvider(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+            $this->mockProvider(200, '{"data":[{"id":"claude-sonnet-5-5"},{"id":"claude-haiku-5-5"}]}', 'https://api.anthropic.com/v1/models?limit=1000', 'sk-ant-saved-key-0123456789');
+
+            $result = $this->postAi('/config/testAiChat', ['ai_chat_provider' => 'anthropic', 'ai_chat_api_key' => '']);
+
+            $this->assertTrue($result['success']);
+            $this->assertSame(['claude-haiku-5-5', 'claude-sonnet-5-5'], $result['models']);
+            $this->assertSame('claude-haiku-5-5', $result['selected']);
+            $this->assertSame(lang('Config.ai_chat_connected', [2]), $result['message']);
+        });
+    }
+
+    public function testPostTestAiChat_RequiresKeyForAnotherProvider(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+
+            $result = $this->postAi('/config/testAiChat', ['ai_chat_provider' => 'openai', 'ai_chat_api_key' => '']);
+
+            $this->assertFalse($result['success']);
+            $this->assertSame(lang('Config.ai_chat_key_required'), $result['message']);
+        });
+    }
+
+    public function testPostRemoveAiChatKey_AcceptsReturnToSystemDefault(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+
+            $this->assertTrue($this->postAi('/config/removeAiChatKey', [])['success']);
+            $settings = config(OSPOS::class)->settings;
+            $this->assertSame('system', $settings['ai_chat_mode']);
+            $this->assertSame('', $settings['ai_chat_api_key']);
+            $this->assertSame('', $settings['ai_chat_key_hint']);
+        });
+    }
+
+    public function testGetIndex_AcceptsAiAssistantWarningWhenTheOwnKeyWasRejected(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+            $stored = config(OSPOS::class)->settings['ai_chat_api_key'];
+
+            $body = html_entity_decode($this->renderSettings(['ai_chat_key_error' => '2026-12-14 09:42']));
+
+            $this->assertStringContainsString(lang('Config.settings_attention_ai_key', ['Anthropic']), $body);
+            $this->assertMatchesRegularExpression('/class="cfg-tile is-attention" href="[^"]*#section-ai_assistant"/', $body);
+            $this->assertStringContainsString('id="ai_config_form"', $body);
+            $this->assertStringContainsString(lang('Config.ai_chat_api_key_saved', ['6789']), $body);
+            $this->assertStringNotContainsString($stored, $body);
+            $this->assertStringNotContainsString('sk-ant-saved-key', $body);
+        });
+    }
+
+    private function withAiSettings(callable $test): void
+    {
+        $keys      = ['ai_chat_mode', 'ai_chat_provider', 'ai_chat_api_key', 'ai_chat_key_hint', 'ai_chat_model', 'ai_chat_fallback', 'ai_chat_key_error'];
+        $appconfig = model(Appconfig::class);
+        $previous  = array_combine($keys, array_map(static fn (string $key): string => $appconfig->get_value($key), $keys));
+        $key       = config('Encryption')->key;
+        config('Encryption')->key = bin2hex(random_bytes(32));
+        Services::resetSingle('encrypter');
+
+        try {
+            $test();
+        } finally {
+            $appconfig->batch_save($previous);
+            config('Encryption')->key = $key;
+            Services::resetSingle('encrypter');
+            Services::resetSingle('curlrequest');
+        }
+    }
+
+    private function saveOwnKey(): void
+    {
+        model(Appconfig::class)->batch_save([
+            'ai_chat_mode'     => 'own_key',
+            'ai_chat_provider' => 'anthropic',
+            'ai_chat_api_key'  => Services::encrypter()->encrypt('sk-ant-saved-key-0123456789'),
+            'ai_chat_key_hint' => '6789',
+            'ai_chat_model'    => 'claude-haiku-5-5',
+        ]);
+    }
+
+    private function mockProvider(int $status, string $body, ?string $url = null, ?string $apiKey = null): void
+    {
+        $response = $this->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn($status);
+        $response->method('getBody')->willReturn($body);
+        $client = $this->createMock(CURLRequest::class);
+        $client->expects($this->once())->method('request')->with(
+            'GET',
+            $url ?? $this->anything(),
+            $this->callback(static fn (array $options): bool => $apiKey === null || in_array($apiKey, $options['headers'], true)),
+        )->willReturn($response);
+        Services::injectMock('curlrequest', $client);
+    }
+
+    private function postAi(string $uri, array $data): array
+    {
+        $this->resetSession();
+
+        return json_decode((string) $this->post($uri, $data)->getJSON(), true);
     }
 }

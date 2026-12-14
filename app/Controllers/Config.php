@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AiChatClient;
+use App\Libraries\AiChatSettings;
 use App\Libraries\Barcode_lib;
 use App\Libraries\Mailchimp_lib;
 use App\Libraries\Receiving_lib;
@@ -26,6 +28,7 @@ use DateTimeImmutable;
 use DirectoryIterator;
 use NumberFormatter;
 use ReflectionException;
+use RuntimeException;
 
 class Config extends Secure_Controller
 {
@@ -294,6 +297,7 @@ class Config extends Secure_Controller
 
         $data['mailchimp']['lists'] = $this->_mailchimp();
 
+        $data['aiChat']            = $this->aiChatData();
         $data['settingsGroups']    = $this->settingsGroups($data);
         $data['settingsAttention'] = $this->settingsAttention();
         $data['receiptPreview']    = $this->receiptPreview();
@@ -320,6 +324,7 @@ class Config extends Secure_Controller
             static fn ($rate): bool => is_numeric($rate) && (float) $rate > 0,
         ));
         $email   = $this->emailDeliveryReady();
+        $ai      = new AiChatSettings($config);
         $sms     = trim((string) ($config['msg_uid'] ?? '')) !== '';
         $dateTip = strtr((string) ($config['dateformat'] ?? ''), ['d' => 'dd', 'j' => 'd', 'm' => 'mm', 'n' => 'm', 'M' => 'mmm', 'F' => 'mmmm', 'Y' => 'yyyy', 'y' => 'yy']);
 
@@ -386,6 +391,9 @@ class Config extends Secure_Controller
                     lang('Config.mailchimp'),
                     lang(empty($data['mailchimp']['api_key_set']) ? 'Config.settings_not_connected' : 'Config.settings_connected'),
                 ]],
+                'ai_assistant' => [['ai_tabs'], $ai->usesOwnKey()
+                    ? [lang('Config.settings_ai_own_key'), $ai->providerName(), $ai->model()]
+                    : [lang('Config.settings_ai_system'), $ai->providerName()], '', $ai->keyRejectedAt() !== ''],
                 'system_info' => [['system_tabs', 'license_tabs'], [lang('Config.settings_system_info_summary')]],
             ],
         ];
@@ -445,6 +453,16 @@ class Config extends Secure_Controller
 
         if (! $this->emailDeliveryReady()) {
             $attention[] = ['section' => 'email', 'icon' => 'mail', 'action' => lang('Config.settings_set_up'), 'message' => lang('Config.settings_attention_email_delivery')];
+        }
+
+        $ai = new AiChatSettings($config);
+        if ($ai->keyRejectedAt() !== '') {
+            $attention[] = [
+                'section' => 'ai_assistant',
+                'icon'    => 'warning',
+                'action'  => lang('Config.settings_fix'),
+                'message' => lang('Config.settings_attention_ai_key', [$ai->providerName()]),
+            ];
         }
 
         $missingEmail   = trim((string) ($config['email'] ?? '')) === '';
@@ -934,6 +952,182 @@ class Config extends Secure_Controller
         $batch_save_data = ['mailchimp_api_key' => $api_key, 'mailchimp_list_id' => $list_id];
 
         $success = $this->appconfig->batch_save($batch_save_data);
+
+        return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
+    }
+
+    /**
+     * Values for app/Views/configs/ai_config.php. The saved key itself never reaches the page.
+     */
+    private function aiChatData(): array
+    {
+        $ai = new AiChatSettings($this->config);
+
+        return [
+            'mode'            => $ai->mode(),
+            'provider'        => $ai->savedProvider(),
+            'model'           => $ai->savedModel(),
+            'keySet'          => $ai->hasSavedKey(),
+            'keyHint'         => $ai->keyHint(),
+            'fallback'        => $ai->fallbackToSystem(),
+            'encryption'      => isset($this->encrypter),
+            'systemReady'     => (string) env('gemini.apiKey', '') !== '',
+            'systemProvider'  => AiChatSettings::providerLabel(AiChatSettings::SYSTEM_PROVIDER),
+            'systemModel'     => AiChatSettings::systemModel(),
+            'dailyUserLimit'  => max(1, (int) env('aiChat.dailyUserLimit', 100)),
+            'dailyStoreLimit' => max(1, (int) env('aiChat.dailyStoreLimit', 1000)),
+            'providers'       => array_map(
+                static fn (array $provider): array => ['name' => $provider['name'], 'model' => $provider['model'], 'keyPrefix' => $provider['key_prefix']],
+                AiChatSettings::PROVIDERS,
+            ),
+        ];
+    }
+
+    /**
+     * Checks a key with its provider and lists the chat models it can use. With no key posted, the saved key
+     * is checked when it belongs to the same provider. Used in app/Views/configs/ai_config.php
+     *
+     * @noinspection PhpUnused
+     */
+    public function postTestAiChat(): ResponseInterface
+    {
+        $provider = $this->request->getPost('ai_chat_provider');
+        if (! AiChatSettings::isProvider($provider)) {
+            return $this->aiChatError(lang('Config.ai_chat_provider_invalid'));
+        }
+        $apiKey = $this->aiChatKey($provider, trim((string) $this->request->getPost('ai_chat_api_key')));
+        if (! is_string($apiKey)) {
+            return $apiKey;
+        }
+
+        try {
+            $models = AiChatSettings::clientFor($provider, Services::curlrequest(), $apiKey, '')->models();
+        } catch (RuntimeException $exception) {
+            return $this->aiChatProviderError($provider, $exception);
+        }
+        $preferred = AiChatSettings::PROVIDERS[$provider]['model'];
+
+        return $this->response->setJSON([
+            'success'  => true,
+            'message'  => lang('Config.ai_chat_connected', [count($models)]),
+            'models'   => $models,
+            'selected' => in_array($preferred, $models, true) ? $preferred : ($models[0] ?? ''),
+        ]);
+    }
+
+    /**
+     * Saves the AI chat choice. An own key is checked with its provider before it is stored, encrypted.
+     * Used in app/Views/configs/ai_config.php
+     *
+     * @throws ReflectionException
+     * @noinspection PhpUnused
+     */
+    public function postSaveAiChat(): ResponseInterface
+    {
+        $mode     = $this->request->getPost('ai_chat_mode');
+        $fallback = $this->request->getPost('ai_chat_fallback') === '1' ? '1' : '0';
+
+        if ($mode === AiChatSettings::MODE_SYSTEM) {
+            return $this->aiChatSaved(['ai_chat_mode' => AiChatSettings::MODE_SYSTEM, 'ai_chat_fallback' => $fallback]);
+        }
+        if ($mode !== AiChatSettings::MODE_OWN_KEY) {
+            return $this->aiChatError(lang('Config.ai_chat_mode_invalid'));
+        }
+
+        $provider = $this->request->getPost('ai_chat_provider');
+        if (! AiChatSettings::isProvider($provider)) {
+            return $this->aiChatError(lang('Config.ai_chat_provider_invalid'));
+        }
+        $model = trim((string) $this->request->getPost('ai_chat_model'));
+        if ($model === AiChatSettings::CUSTOM_MODEL) {
+            $model = trim((string) $this->request->getPost('ai_chat_model_custom'));
+        }
+        if (preg_match(AiChatClient::MODEL_PATTERN, $model) !== 1) {
+            return $this->aiChatError(lang('Config.ai_chat_model_invalid'));
+        }
+        $postedKey = trim((string) $this->request->getPost('ai_chat_api_key'));
+        $apiKey    = $this->aiChatKey($provider, $postedKey);
+        if (! is_string($apiKey)) {
+            return $apiKey;
+        }
+
+        try {
+            AiChatSettings::clientFor($provider, Services::curlrequest(), $apiKey, $model)->models();
+        } catch (RuntimeException $exception) {
+            return $this->aiChatProviderError($provider, $exception);
+        }
+
+        $data = [
+            'ai_chat_mode'      => AiChatSettings::MODE_OWN_KEY,
+            'ai_chat_provider'  => $provider,
+            'ai_chat_model'     => $model,
+            'ai_chat_fallback'  => $fallback,
+            'ai_chat_key_error' => '',
+        ];
+        if ($postedKey !== '') {
+            $data['ai_chat_api_key']  = $this->encrypter->encrypt($postedKey);
+            $data['ai_chat_key_hint'] = substr($postedKey, -4);
+        }
+
+        return $this->aiChatSaved($data);
+    }
+
+    /**
+     * Deletes the saved key and returns AI chat to the system default. Used in app/Views/configs/ai_config.php
+     *
+     * @throws ReflectionException
+     * @noinspection PhpUnused
+     */
+    public function postRemoveAiChatKey(): ResponseInterface
+    {
+        return $this->aiChatSaved([
+            'ai_chat_mode'      => AiChatSettings::MODE_SYSTEM,
+            'ai_chat_api_key'   => '',
+            'ai_chat_key_hint'  => '',
+            'ai_chat_key_error' => '',
+        ]);
+    }
+
+    /**
+     * The posted key, else the saved one when it belongs to $provider; an error response when there is none.
+     */
+    private function aiChatKey(string $provider, string $postedKey): string|ResponseInterface
+    {
+        if (! isset($this->encrypter)) {
+            return $this->aiChatError(lang('Config.ai_chat_encryption_required'));
+        }
+        if ($postedKey !== '') {
+            return preg_match(AiChatSettings::KEY_PATTERN, $postedKey) === 1 ? $postedKey : $this->aiChatError(lang('Config.ai_chat_key_format'));
+        }
+
+        $saved  = new AiChatSettings($this->config, $this->encrypter);
+        $apiKey = $saved->savedProvider() === $provider ? $saved->apiKey() : '';
+
+        return $apiKey !== '' ? $apiKey : $this->aiChatError(lang('Config.ai_chat_key_required'));
+    }
+
+    private function aiChatProviderError(string $provider, RuntimeException $exception): ResponseInterface
+    {
+        $name = AiChatSettings::providerLabel($provider);
+
+        return $this->aiChatError(match ($exception->getMessage()) {
+            'authentication' => lang('Config.ai_chat_key_rejected', [$name]),
+            'quota'          => lang('Config.ai_chat_quota', [$name]),
+            default          => lang('Config.ai_chat_unavailable', [$name]),
+        });
+    }
+
+    private function aiChatError(string $message): ResponseInterface
+    {
+        return $this->response->setJSON(['success' => false, 'message' => $message]);
+    }
+
+    /**
+     * @throws ReflectionException
+     */
+    private function aiChatSaved(array $data): ResponseInterface
+    {
+        $success = $this->appconfig->batch_save($data);
 
         return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
     }

@@ -2,11 +2,14 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AiChatSettings;
 use App\Libraries\AiChatUsage;
 use App\Libraries\ApplicationHelp;
-use App\Libraries\GeminiChat;
+use App\Models\Appconfig;
+use CodeIgniter\Encryption\EncrypterInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
+use Config\OSPOS;
 use Config\Services;
 use RuntimeException;
 use Throwable;
@@ -72,7 +75,7 @@ class Ai_chat extends Secure_Controller
                                      || trim($message['text']) === '' || mb_strlen($message['text']) > 4000) {
                 return $this->response->setStatusCode(400)->setJSON(['message' => lang('Ai.invalid_message')]);
             }
-            $contents[] = ['role' => $expectedRole, 'parts' => [['text' => $message['text']]]];
+            $contents[] = ['role' => $expectedRole === 'model' ? 'assistant' : 'user', 'text' => $message['text']];
         }
         if (end($contents)['role'] !== 'user') {
             return $this->response->setStatusCode(400)->setJSON(['message' => lang('Ai.invalid_message')]);
@@ -111,19 +114,32 @@ class Ai_chat extends Secure_Controller
         if ($requestId === null) {
             return $this->response->setStatusCode(429)->setJSON(['message' => lang('Ai.daily_limit')]);
         }
-        $client = new GeminiChat(Services::curlrequest(), (string) env('gemini.apiKey', ''), (string) env('gemini.model', 'gemini-3.1-flash-lite'));
+        $settings = new AiChatSettings(config(OSPOS::class)->settings, $this->encrypter());
+        $http     = Services::curlrequest();
+        $client   = $settings->client($http);
+        $access   = $help->access($question, $modules, $reportPermissions);
 
         try {
-            $reply = $client->send($contents, $sources, $navigation, $help->access($question, $modules, $reportPermissions));
+            $reply = $client->send($contents, $sources, $navigation, $access);
+            $this->clearKeyRejection($settings);
         } catch (RuntimeException $exception) {
-            $key = match ($exception->getMessage()) {
-                'configuration'  => 'configuration',
-                'quota'          => 'quota',
-                'empty_response' => 'empty_response',
-                default          => 'unavailable',
-            };
+            $reason = $exception->getMessage();
+            if (! $settings->usesOwnKey()) {
+                return $this->failure($reason === 'authentication' ? 'unavailable' : $reason);
+            }
+            if ($reason === 'authentication') {
+                $this->recordKeyRejection();
+            }
+            if (! $settings->fallbackToSystem() || $reason === 'empty_response') {
+                return $this->failure($reason, $settings, $this->employee->isAdmin($personId));
+            }
 
-            return $this->response->setStatusCode($key === 'quota' ? 429 : 503)->setJSON(['message' => lang('Ai.' . $key)]);
+            try {
+                $client = AiChatSettings::systemClient($http);
+                $reply  = $client->send($contents, $sources, $navigation, $access);
+            } catch (RuntimeException $systemException) {
+                return $this->failure($systemException->getMessage() === 'authentication' ? 'unavailable' : $systemException->getMessage());
+            }
         }
 
         try {
@@ -139,6 +155,65 @@ class Ai_chat extends Secure_Controller
             $references[] = ['label' => lang('Module.' . $module), 'url' => site_url($route)];
         }
         return $this->response->setJSON(['reply' => $reply, 'navigation' => $navigation, 'references' => $references, 'requestId' => $requestId]);
+    }
+
+    /**
+     * @param string $reason configuration, authentication, quota, empty_response or unavailable, from AiChatClient
+     */
+    private function failure(string $reason, ?AiChatSettings $ownKey = null, bool $isAdmin = false): ResponseInterface
+    {
+        if ($reason === 'authentication' && $ownKey !== null) {
+            $message = $isAdmin ? lang('Ai.key_rejected_admin', [$ownKey->providerName()]) : lang('Ai.key_rejected');
+
+            return $this->response->setStatusCode(503)->setJSON(['message' => $message]);
+        }
+        $key = match ($reason) {
+            'configuration', 'quota', 'empty_response' => $reason,
+            default                                    => 'unavailable',
+        };
+
+        return $this->response->setStatusCode($key === 'quota' ? 429 : 503)->setJSON(['message' => lang('Ai.' . $key)]);
+    }
+
+    /**
+     * Only reads a provisioned key: checkEncryption() may rotate it, which does not belong in a chat request.
+     */
+    private function encrypter(): ?EncrypterInterface
+    {
+        if (strlen((string) config('Encryption')->key) < 64) {
+            return null;
+        }
+
+        try {
+            return Services::encrypter();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Remembered so the settings home can warn administrators; cleared by the next answer from the own key.
+     */
+    private function recordKeyRejection(): void
+    {
+        try {
+            model(Appconfig::class)->save(['ai_chat_key_error' => date('Y-m-d H:i')]);
+        } catch (Throwable $exception) {
+            log_message('error', 'AI key rejection could not be recorded: {message}', ['message' => $exception->getMessage()]);
+        }
+    }
+
+    private function clearKeyRejection(AiChatSettings $settings): void
+    {
+        if ($settings->keyRejectedAt() === '') {
+            return;
+        }
+
+        try {
+            model(Appconfig::class)->save(['ai_chat_key_error' => '']);
+        } catch (Throwable $exception) {
+            log_message('error', 'AI key rejection could not be cleared: {message}', ['message' => $exception->getMessage()]);
+        }
     }
 
     /**

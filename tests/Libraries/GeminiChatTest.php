@@ -16,7 +16,7 @@ class GeminiChatTest extends CIUnitTestCase
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn('{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}],"usageMetadata":{"promptTokenCount":20,"totalTokenCount":35}}');
         $client = $this->createMock(CURLRequest::class);
-        $client->method('post')->willReturn($response);
+        $client->method('request')->willReturn($response);
         $chat = new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite');
         $chat->send([]);
         $this->assertSame([20, 15], $chat->usage());
@@ -28,9 +28,9 @@ class GeminiChatTest extends CIUnitTestCase
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn('{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}');
         $client = $this->createMock(CURLRequest::class);
-        $client->expects($this->once())->method('post')->willReturn($response);
+        $client->expects($this->once())->method('request')->willReturn($response);
         $chat = new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite');
-        $this->assertSame('Hello', $chat->send([['role' => 'user', 'parts' => [['text' => 'Hi']]]]));
+        $this->assertSame('Hello', $chat->send([['role' => 'user', 'text' => 'Hi']]));
     }
 
     public function testSend_AcceptsGroundedApplicationExcerpts(): void
@@ -39,7 +39,8 @@ class GeminiChatTest extends CIUnitTestCase
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn('{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}');
         $client = $this->createMock(CURLRequest::class);
-        $client->expects($this->once())->method('post')->with(
+        $client->expects($this->once())->method('request')->with(
+            'POST',
             $this->anything(),
             $this->callback(static function (array $options): bool {
                 $instruction = $options['json']['systemInstruction']['parts'][0]['text'];
@@ -58,7 +59,8 @@ class GeminiChatTest extends CIUnitTestCase
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn('{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}');
         $client = $this->createMock(CURLRequest::class);
-        $client->expects($this->once())->method('post')->with(
+        $client->expects($this->once())->method('request')->with(
+            'POST',
             $this->anything(),
             $this->callback(static function (array $options): bool {
                 $instruction = $options['json']['systemInstruction']['parts'][0]['text'];
@@ -76,7 +78,8 @@ class GeminiChatTest extends CIUnitTestCase
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn('{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}');
         $client = $this->createMock(CURLRequest::class);
-        $client->expects($this->once())->method('post')->with(
+        $client->expects($this->once())->method('request')->with(
+            'POST',
             $this->anything(),
             $this->callback(static fn (array $options): bool => str_contains($options['json']['systemInstruction']['parts'][0]['text'], "Access rules for this user:\n- This user cannot open any module."))
         )->willReturn($response);
@@ -90,7 +93,8 @@ class GeminiChatTest extends CIUnitTestCase
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getBody')->willReturn('{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}');
         $client = $this->createMock(CURLRequest::class);
-        $client->expects($this->once())->method('post')->with(
+        $client->expects($this->once())->method('request')->with(
+            'POST',
             $this->anything(),
             $this->callback(static function (array $options): bool {
                 $instruction = $options['json']['systemInstruction']['parts'][0]['text'];
@@ -106,7 +110,7 @@ class GeminiChatTest extends CIUnitTestCase
     public function testSend_RejectsMissingKey(): void
     {
         $client = $this->createMock(CURLRequest::class);
-        $client->expects($this->never())->method('post');
+        $client->expects($this->never())->method('request');
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('configuration');
         (new GeminiChat($client, '', 'gemini-3.1-flash-lite'))->send([]);
@@ -117,9 +121,58 @@ class GeminiChatTest extends CIUnitTestCase
         $response = $this->createMock(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(429);
         $client = $this->createMock(CURLRequest::class);
-        $client->method('post')->willReturn($response);
+        $client->method('request')->willReturn($response);
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('quota');
         (new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite'))->send([]);
+    }
+
+    public function testSend_AcceptsAssistantTurnsAsModelRole(): void
+    {
+        $client = $this->createMock(CURLRequest::class);
+        $client->expects($this->once())->method('request')->with(
+            'POST',
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',
+            $this->callback(static fn (array $options): bool => $options['headers'] === ['x-goog-api-key' => 'test-key']
+                && array_column($options['json']['contents'], 'role') === ['user', 'model', 'user']
+                && $options['json']['contents'][1]['parts'][0]['text'] === 'Answer')
+        )->willReturn($this->response(200, '{"candidates":[{"content":{"parts":[{"text":"Hello"}]}}]}'));
+        $chat = new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite');
+        $this->assertSame('Hello', $chat->send([['role' => 'user', 'text' => 'Q'], ['role' => 'assistant', 'text' => 'Answer'], ['role' => 'user', 'text' => 'More']]));
+    }
+
+    public function testSend_RejectsRejectedKeyAsAuthentication(): void
+    {
+        $client = $this->createMock(CURLRequest::class);
+        $client->method('request')->willReturn($this->response(403, '{}'));
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('authentication');
+        (new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite'))->send([]);
+    }
+
+    public function testSend_RejectsModelOutsideThePattern(): void
+    {
+        $client = $this->createMock(CURLRequest::class);
+        $client->expects($this->never())->method('request');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('configuration');
+        (new GeminiChat($client, 'test-key', '../models/x'))->send([]);
+    }
+
+    public function testModels_AcceptsOnlyModelsThatGenerateContent(): void
+    {
+        $client = $this->createMock(CURLRequest::class);
+        $client->expects($this->once())->method('request')->with('GET', $this->stringContains('/v1beta/models?'), $this->anything())
+            ->willReturn($this->response(200, '{"models":[{"name":"models/gemini-3.1-pro","supportedGenerationMethods":["generateContent"]},{"name":"models/text-embedding-004","supportedGenerationMethods":["embedContent"]},{"name":"models/gemini-3.1-flash-lite","supportedGenerationMethods":["countTokens","generateContent"]}]}'));
+        $this->assertSame(['gemini-3.1-flash-lite', 'gemini-3.1-pro'], (new GeminiChat($client, 'test-key', ''))->models());
+    }
+
+    private function response(int $status, string $body): ResponseInterface
+    {
+        $response = $this->createMock(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn($status);
+        $response->method('getBody')->willReturn($body);
+
+        return $response;
     }
 }

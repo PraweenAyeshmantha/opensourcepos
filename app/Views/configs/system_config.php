@@ -23,7 +23,7 @@ $attentionIcons = [
     'info'    => '<circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path>',
 ];
 // Initials picked in the settings mockup; used while the (translated) title still starts and contains them.
-$preferredArt = ['register' => 'RG', 'appearance' => 'AP', 'regional' => 'RE'];
+$preferredArt = ['register' => 'RG', 'appearance' => 'AP', 'regional' => 'RE', 'ai_assistant' => 'AI'];
 $tileArt      = [];
 foreach ($settingsGroups as $group) {
     foreach ($group['sections'] as $section) {
@@ -49,6 +49,7 @@ foreach ($settingsGroups as $group) {
     <div class="tab-pane" id="email_tabs"><?= view('configs/email_config') ?></div>
     <div class="tab-pane" id="message_tabs"><?= view('configs/message_config') ?></div>
     <div class="tab-pane" id="integrations_tabs"><?= view('configs/integrations_config') ?></div>
+    <div class="tab-pane" id="ai_tabs"><?= view('configs/ai_config') ?></div>
     <div class="tab-pane" id="license_tabs"><?= view('configs/license_config') ?></div>
 </div>
 
@@ -215,6 +216,33 @@ foreach ($settingsGroups as $group) {
     .cfg-receipt .rule { border-top: 1px dashed #A9B4BF; margin: 6px 0; }
     .cfg-receipt .row-total { display: flex; justify-content: space-between; gap: 8px; }
     .cfg-receipt .grand { font-weight: 700; }
+    .cfg .cfg-ai-choices, .cfg .cfg-ai-providers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .cfg .cfg-ai-providers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cfg .cfg-ai-choice { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; font-weight: 400; cursor: pointer; }
+    .cfg .cfg-ai-choice:has(input:checked) { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); background: var(--sunken); }
+    .cfg .cfg-ai-choice:has(input:focus-visible) { box-shadow: var(--focus); }
+    .cfg .cfg-ai-choice b, .cfg .cfg-ai-options b { display: block; font-size: 14px; font-weight: 600; }
+    .cfg .cfg-ai-choice small, .cfg .cfg-ai-options small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+    .cfg .cfg-ai-facts { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 10px 16px; margin: 0 0 16px; }
+    .cfg .cfg-ai-facts dt { font-size: 13px; font-weight: 600; }
+    .cfg .cfg-ai-facts dd { margin: 0; display: flex; align-items: center; gap: 8px; }
+    .cfg .cfg-ai-muted, .cfg .cfg-ai-help { color: var(--muted); font-size: 13px; }
+    .cfg .cfg-ai-help { margin: 6px 0 0; }
+    .cfg .cfg-ai-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--danger); }
+    .cfg .cfg-ai-dot.is-ready { background: #1F7A4D; }
+    .cfg .cfg-ai-saved { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cfg .cfg-ai-saved[hidden] { display: none; }
+    .cfg .cfg-ai-saved-key { flex: 1 1 220px; width: auto; display: flex; align-items: center; background: var(--sunken); color: var(--muted); }
+    .cfg .cfg-ai-saved .btn { height: 40px; padding: 0 14px; font-weight: 600; }
+    .cfg .cfg-ai-test { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .cfg .cfg-ai-test .btn { height: 40px; padding: 0 16px; font-weight: 600; }
+    .cfg .cfg-ai-result { padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+    .cfg .cfg-ai-result.is-ok { background: #E4F2EC; color: #0E5C4C; }
+    .cfg .cfg-ai-result.is-error, .cfg .cfg-ai-error { background: #FDECEC; color: var(--danger); }
+    .cfg .cfg-ai-error { margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+    .cfg .cfg-ai-custom { margin-top: 8px; }
+    .cfg .cfg-ai-options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
+    .cfg .cfg-ai-options label { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-weight: 400; cursor: pointer; }
     @media (max-width: 1199px) {
         .cfg-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
@@ -225,6 +253,7 @@ foreach ($settingsGroups as $group) {
         .cfg-home, .cfg-main > [data-cfg-panes] { padding-left: 16px; padding-right: 16px; }
         .cfg .tab-content > #receipt_tab.active { grid-template-columns: minmax(0, 1fr); }
         .cfg .tab-pane > form.cfg-cards { grid-template-columns: minmax(0, 1fr); }
+        .cfg .cfg-ai-choices, .cfg .cfg-ai-providers, .cfg .cfg-ai-facts { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 599px) {
         .cfg-tiles { grid-template-columns: minmax(0, 1fr); }
