@@ -2,6 +2,12 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.1.0 (minor) - 2026-12-14
+
+Base 309d78d1b (custom build 1.0.1).
+
+- feat(ai-chat): bring your own AI provider key (99e0df910)
+
 ## 1.0.1 (patch) - 2026-12-14
 
 Base 756859767 (custom build 1.0.0).
