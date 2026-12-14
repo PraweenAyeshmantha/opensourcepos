@@ -1063,6 +1063,7 @@ class ConfigTest extends CIUnitTestCase
     {
         $this->withAiSettings(function (): void {
             $this->mockProvider(401, '{}');
+            $mode = model(Appconfig::class)->get_value('ai_chat_mode');
 
             $result = $this->postAi('/config/saveAiChat', [
                 'ai_chat_mode' => 'own_key', 'ai_chat_provider' => 'anthropic', 'ai_chat_api_key' => 'sk-ant-wrong-key-0123456789',
@@ -1071,7 +1072,7 @@ class ConfigTest extends CIUnitTestCase
 
             $this->assertFalse($result['success']);
             $this->assertSame(lang('Config.ai_chat_key_rejected', ['Anthropic']), $result['message']);
-            $this->assertSame('system', config(OSPOS::class)->settings['ai_chat_mode'] ?? 'system');
+            $this->assertSame($mode, model(Appconfig::class)->get_value('ai_chat_mode'));
         });
     }
 
