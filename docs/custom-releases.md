@@ -1,0 +1,25 @@
+# Custom build history
+
+Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
+
+## 1.0.1 (patch) - 2026-12-14
+
+Base 756859767 (custom build 1.0.0).
+
+- fix: correct ported upstream fixes after test run (24cbd2c36)
+- test: add DatabaseBootstrapTrait from upstream (946ca9760)
+- fix(security): harden password change, method validation and filter exclusions (86b60ad87)
+- fix(receivings): gate per-record endpoints behind reports_receivings grant (309c87934)
+- fix(sales): prevent completing a suspended sale twice (add31c22c)
+- fix(items): enforce stock-location authorization on Items read endpoints (b43f2120e)
+- fix(items): enforce stock location authorization in postSaveInventory (835d1d91a)
+- fix(i18n): add error_out_of_scope to every Employees language file (8fb34644a)
+- fix(sales): require the items grant to change item number or description (b1bd12326)
+- Employee: fix password reset email bypass in employee delete (#4850) (683ebae97)
+- fix(config): reject spaces in valid_path_strict to prevent command injection (#4797) (3b571a99e)
+- fix(sales): embed invoice_email.css in the work order PDF (#4835) (90bca138f)
+- fix(reports): escape customer fields in Specific Customer report dropdown (#4816) (94365691e)
+- fix(env): skip throttle provisioning when THROTTLE_KEY is set (#4810) (2845164dc)
+- Fix home navigation for office-only employees (#4681) (#4744) (4d043d1af)
+- fix: escape categories in item form dropdown (791b29f0e)
+- fix: validate stock_destination in Receivings postChangeMode (#4803) (dae5a68ca)
