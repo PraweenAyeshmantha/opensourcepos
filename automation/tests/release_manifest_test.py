@@ -50,6 +50,18 @@ class ReleaseManifestTest(unittest.TestCase):
         self.assertIsNone(changes['public/js/example.js']['old'])
         self.assertIsNone(changes['app/Controllers/Example.php']['new'])
 
+    def test_manifest_includes_binary_image(self):
+        path = self.repo / 'public/images/greeting.png'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'\x89PNG\r\n\x1a\n\x00')
+        manifest = module.create_manifest(str(self.repo), self.base, self.commit())
+        self.assertEqual('image', manifest['changes'][0]['kind'])
+
+    def test_manifest_rejects_svg_image(self):
+        self.write('public/images/greeting.svg', '<svg></svg>\n')
+        with self.assertRaises(module.ManifestError):
+            module.create_manifest(str(self.repo), self.base, self.commit())
+
     def test_manifest_rejects_dependency_changes(self):
         self.write('composer.lock', '{}')
         with self.assertRaises(module.ManifestError):

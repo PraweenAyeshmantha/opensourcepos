@@ -33,7 +33,7 @@ try {
     foreach ($path in $paths) {
         if ($path -notmatch '^[a-zA-Z0-9_./-]+$' -or $path.Contains('..') -or $path -match '(^|/)\.' -or $path.Contains('//')) { throw "Unsupported path: $path" }
         if ($path -match '^(tests/|docs/|automation/)' -or $path.EndsWith('.md')) { continue }
-        $kind = if ($path -match '^app/Database/Migrations/.+\.php$') { 'migration' } elseif ($path -match '^app/.+\.php$') { 'application' } elseif ($path -match '^public/(js/.+\.js|css/.+\.css)$') { 'asset' } else { throw "Unsupported runtime path: $path" }
+        $kind = if ($path -match '^app/Database/Migrations/.+\.php$') { 'migration' } elseif ($path -match '^app/.+\.php$') { 'application' } elseif ($path -match '^public/(js/.+\.js|css/.+\.css)$') { 'asset' } elseif ($path -cmatch '^public/images/.+\.(png|gif|jpg|jpeg|webp|ico)$') { 'image' } else { throw "Unsupported runtime path: $path" }
         $hashes = @()
         foreach ($commit in @($base[0], $source[0])) {
             $tree = @(& git ls-tree $commit -- $path 2>> $log)

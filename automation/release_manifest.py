@@ -47,6 +47,8 @@ def classify(path):
         return 'migration' if path.startswith('app/Database/Migrations/') else 'application'
     if path.startswith(('public/js/', 'public/css/')) and path.endswith(('.js', '.css')):
         return 'asset'
+    if path.startswith('public/images/') and path.endswith(('.png', '.gif', '.jpg', '.jpeg', '.webp', '.ico')):
+        return 'image'
     raise ManifestError(f'Runtime path requires a separate build review: {path}')
 
 

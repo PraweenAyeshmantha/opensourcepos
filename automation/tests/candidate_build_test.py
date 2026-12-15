@@ -17,6 +17,18 @@ class CandidateBuildTest(unittest.TestCase):
     def test_blob_hash_normalizes_windows_line_endings(self):
         self.assertEqual(candidate_build.blob_hash(b'one\r\ntwo\r\n'), candidate_build.blob_hash(b'one\ntwo\n'))
 
+    def test_blob_hash_keeps_binary_bytes(self):
+        data = b'\x89PNG\r\n\x1a\n'
+        self.assertEqual(hashlib.sha1(b'blob 8\0' + data).hexdigest(), candidate_build.blob_hash(data, True))
+
+    @patch('candidate_build.run')
+    def test_check_candidate_compares_images_byte_for_byte(self, run):
+        data = b'\x89PNG\r\n\x1a\n'
+        run.return_value = data
+        candidate_build.check_candidate('candidate', [{'path': 'public/images/a.png', 'new': hashlib.sha1(b'blob 8\0' + data).hexdigest(), 'kind': 'image'}])
+        with self.assertRaises(candidate_build.ManifestError):
+            candidate_build.check_candidate('candidate', [{'path': 'public/images/a.png', 'new': candidate_build.blob_hash(data), 'kind': 'image'}])
+
     @patch('candidate_build.subprocess.run')
     def test_check_file_rejects_uninspectable_new_path(self, run):
         run.side_effect = [unittest.mock.Mock(returncode=0), unittest.mock.Mock(returncode=0), unittest.mock.Mock(returncode=1)]

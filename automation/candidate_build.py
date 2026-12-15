@@ -68,12 +68,14 @@ def check_candidate(candidate, changes):
                 raise ManifestError(f'Candidate still contains a removed file: {change["path"]}')
             continue
         data = run('docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'cat', candidate, path)
-        if blob_hash(data) != change['new']:
+        if blob_hash(data, change.get('kind') == 'image') != change['new']:
             raise ManifestError(f'Candidate file differs from the manifest: {change["path"]}')
 
 
-def blob_hash(data):
-    data = data.replace(b'\r\n', b'\n')
+def blob_hash(data, binary=False):
+    # Text files may have been shipped from Windows checkouts with CRLF; binary images must match byte for byte.
+    if not binary:
+        data = data.replace(b'\r\n', b'\n')
     return hashlib.sha1(f'blob {len(data)}\0'.encode('ascii') + data).hexdigest()
 
 
@@ -95,7 +97,7 @@ def check_file(image, container, change):
     for command in (('docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'cat', image, path),
                     ('docker', 'exec', container, 'cat', path)):
         result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False)
-        if result.returncode != 0 or blob_hash(result.stdout) != expected:
+        if result.returncode != 0 or blob_hash(result.stdout, change.get('kind') == 'image') != expected:
             raise ManifestError(f'Baseline differs from the declared source: {change["path"]}')
 
 
