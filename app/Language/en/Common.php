@@ -4,6 +4,7 @@ return [
     'address_1'                      => 'Address 1',
     'address_2'                      => 'Address 2',
     'admin'                          => '',
+    'christmas_continue'             => 'Continue',
     'christmas_hide'                 => 'Do not show again',
     'christmas_message'              => 'Merry Christmas! Wishing you and your loved ones a season filled with joy.',
     'christmas_title'                => 'Merry Christmas',

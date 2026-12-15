@@ -511,6 +511,9 @@ class HomeTest extends CIUnitTestCase
         $response->assertStatus(200);
         $this->assertStringContainsString('id="christmas-greeting"', $response->getBody());
         $this->assertStringContainsString('christmas-2026-1', $response->getBody());
+        $this->assertStringContainsString('class="christmas-close"', $response->getBody());
+        $this->assertStringContainsString('class="btn christmas-continue"', $response->getBody());
+        $this->assertStringContainsString(lang('Common.christmas_continue'), $response->getBody());
     }
     public function testGetIndex_AcceptsCustomVersionBesideOsposVersion(): void
     {

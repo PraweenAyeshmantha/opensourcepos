@@ -1,9 +1,15 @@
-.christmas-greeting .modal-dialog { width: min(720px, calc(100% - 30px)); margin: 8vh auto; }
-.christmas-greeting .modal-content { border: 0; border-radius: 16px; overflow: hidden; }
-.christmas-greeting .modal-header { border: 0; padding: 16px 20px; }
-.christmas-greeting .modal-title { color: #1e2b38; font-size: 18px; font-weight: 700; }
-.christmas-greeting .close { min-width: 44px; min-height: 44px; margin-top: -12px; }
+.christmas-greeting.in { display: flex !important; padding: 15px !important; }
+.christmas-greeting .modal-dialog { width: min(720px, 100%); margin: auto; }
+.christmas-greeting .modal-content { position: relative; border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 80px #041c3066; }
+.christmas-greeting .christmas-close { position: absolute; z-index: 1; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; border: 1px solid #ffffff70; border-radius: 50%; background: #00182166; color: white; font-size: 24px; line-height: 1; }
 .christmas-greeting img { width: 100%; height: auto; display: block; }
-.christmas-greeting .modal-footer { background: #f5f7f9; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; }
-.christmas-greeting label { margin: 0; text-align: left; font-weight: 400; }
-.christmas-greeting .christmas-continue { background: #2c3e50; color: white; min-height: 44px; padding: 0 24px; }
+.christmas-greeting .modal-footer { background: white; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 17px 24px; border: 0; }
+.christmas-greeting label { display: flex; align-items: center; gap: 10px; margin: 0; text-align: left; font-weight: 400; }
+.christmas-greeting label input { width: 19px; height: 19px; margin: 0; accent-color: #076855; }
+.christmas-greeting .christmas-continue { background: #076855; border: 0; border-radius: 7px; color: white; min-height: 44px; padding: 0 30px; font-weight: 600; }
+.christmas-greeting .christmas-continue:hover, .christmas-greeting .christmas-continue:focus { background: #044e41; color: white; }
+.christmas-greeting button:focus-visible, .christmas-greeting input:focus-visible { outline: 3px solid #73b8e4; outline-offset: 2px; }
+@media (max-width: 760px) {
+    .christmas-greeting .modal-footer { padding: 14px; }
+    .christmas-greeting .christmas-continue { padding: 0 15px; }
+}

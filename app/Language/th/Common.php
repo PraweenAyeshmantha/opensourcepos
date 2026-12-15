@@ -4,6 +4,7 @@ return [
     'address_1'                      => 'ที่อยู่',
     'address_2'                      => 'ที่อยู่ (เพิ่มเติม)',
     'admin'                          => '',
+    'christmas_continue'             => '',
     'christmas_hide'                 => '',
     'christmas_message'              => '',
     'christmas_title'                => '',

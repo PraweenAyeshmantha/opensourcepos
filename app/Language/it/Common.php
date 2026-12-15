@@ -4,6 +4,7 @@ return [
     'address_1'                      => 'Indirizzo 1',
     'address_2'                      => 'Indirizzo 2',
     'admin'                          => 'Amministratore',
+    'christmas_continue'             => '',
     'christmas_hide'                 => '',
     'christmas_message'              => '',
     'christmas_title'                => '',

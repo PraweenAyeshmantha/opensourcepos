@@ -4,6 +4,7 @@ return [
     'address_1'                      => 'Ünvan 1',
     'address_2'                      => 'Ünvan 2',
     'admin'                          => '',
+    'christmas_continue'             => '',
     'christmas_hide'                 => '',
     'christmas_message'              => '',
     'christmas_title'                => '',
