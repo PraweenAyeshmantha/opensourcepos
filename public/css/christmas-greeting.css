@@ -1,0 +1,9 @@
+.christmas-greeting .modal-dialog { width: min(720px, calc(100% - 30px)); margin: 8vh auto; }
+.christmas-greeting .modal-content { border: 0; border-radius: 16px; overflow: hidden; }
+.christmas-greeting .modal-header { border: 0; padding: 16px 20px; }
+.christmas-greeting .modal-title { color: #1e2b38; font-size: 18px; font-weight: 700; }
+.christmas-greeting .close { min-width: 44px; min-height: 44px; margin-top: -12px; }
+.christmas-greeting img { width: 100%; height: auto; display: block; }
+.christmas-greeting .modal-footer { background: #f5f7f9; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; }
+.christmas-greeting label { margin: 0; text-align: left; font-weight: 400; }
+.christmas-greeting .christmas-continue { background: #2c3e50; color: white; min-height: 44px; padding: 0 24px; }

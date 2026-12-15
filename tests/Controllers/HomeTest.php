@@ -504,6 +504,14 @@ class HomeTest extends CIUnitTestCase
         $response->assertSee('nonadmin');
     }
 
+    public function testGetIndex_AcceptsChristmasGreetingOnHome(): void
+    {
+        $this->loginAs(1);
+        $response = $this->get('/home');
+        $response->assertStatus(200);
+        $this->assertStringContainsString('id="christmas-greeting"', $response->getBody());
+        $this->assertStringContainsString('christmas-2026-1', $response->getBody());
+    }
     public function testGetIndex_AcceptsCustomVersionBesideOsposVersion(): void
     {
         $this->loginAs(1);
