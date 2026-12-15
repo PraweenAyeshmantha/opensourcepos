@@ -506,8 +506,10 @@ class HomeTest extends CIUnitTestCase
 
     public function testGetIndex_AcceptsChristmasGreetingOnHome(): void
     {
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'christmas', 'seasonal_period' => 'always']);
         $this->loginAs(1);
         $response = $this->get('/home');
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'off']);
         $response->assertStatus(200);
         $this->assertStringContainsString('id="christmas-greeting"', $response->getBody());
         $this->assertStringContainsString('christmas-2026-1', $response->getBody());
@@ -656,6 +658,7 @@ class HomeTest extends CIUnitTestCase
 
         $response->assertStatus(200);
         $this->assertStringNotContainsString('seasonal-theme', $response->getBody());
+        $this->assertStringNotContainsString('id="christmas-greeting"', $response->getBody());
     }
 
     public function testGetIndex_AcceptsChristmasDecorationsWhenEnabled(): void
@@ -685,6 +688,7 @@ class HomeTest extends CIUnitTestCase
 
         $response->assertStatus(200);
         $this->assertStringNotContainsString('seasonal-theme', $response->getBody());
+        $this->assertStringNotContainsString('id="christmas-greeting"', $response->getBody());
     }
 
     public function testGetIndex_AcceptsScheduledThemeCoveringToday(): void
@@ -709,8 +713,25 @@ class HomeTest extends CIUnitTestCase
         $this->assertStringContainsString('<style id="seasonal-theme" data-theme="vesak">', $body);
         $this->assertStringContainsString('season-sway', $body);
         $this->assertStringContainsString('Happy\20 Vesak', $body);
+        $this->assertStringNotContainsString('id="christmas-greeting"', $body);
     }
 
+    public function testGetIndex_AcceptsGreetingDuringChristmasSchedule(): void
+    {
+        $timezone = model(Appconfig::class)->get_value('timezone', date_default_timezone_get());
+        $today = (new DateTimeImmutable('now', new DateTimeZone($timezone)))->format('m-d');
+        $schedule = ['seasonal_period' => 'dates', 'seasonal_theme' => 'off'];
+        foreach (SEASONAL_THEMES as $theme) {
+            $schedule["seasonal_{$theme}_enabled"] = $theme === 'christmas';
+            $schedule["seasonal_{$theme}_start"] = $theme === 'christmas' ? $today : '';
+            $schedule["seasonal_{$theme}_end"] = $theme === 'christmas' ? $today : '';
+        }
+        model(Appconfig::class)->batch_save($schedule);
+        $response = $this->withSession(['person_id' => 1, 'menu_group' => 'home'])->get('/home');
+        model(Appconfig::class)->batch_save(['seasonal_christmas_enabled' => false]);
+        $response->assertStatus(200);
+        $this->assertStringContainsString('id="christmas-greeting"', $response->getBody());
+    }
     public function testPostSave_VerifiesCurrentUsersOwnPassword(): void
     {
         $nonAdminId = $this->createNonAdminEmployee([
