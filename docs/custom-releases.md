@@ -2,6 +2,13 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.2.0 (minor) - 2026-12-15
+
+Base 8336b228a (custom build 1.1.0).
+
+- fix(toolkit): ship binary images in build-migration candidates (08a4b9de6)
+- Add Christmas greeting to home page (14b1aaf82)
+
 ## 1.1.0 (minor) - 2026-12-14
 
 Base 309d78d1b (custom build 1.0.1).
