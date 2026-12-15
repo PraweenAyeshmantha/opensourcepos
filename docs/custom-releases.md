@@ -2,6 +2,11 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.2.1 (patch) - 2026-12-15
+
+Base 6660b9086 (custom build 1.2.0).
+
+- Fix Christmas greeting control placement and follow the Christmas theme schedule (ee4139693).
 ## 1.2.0 (minor) - 2026-12-15
 
 Base 8336b228a (custom build 1.1.0).
