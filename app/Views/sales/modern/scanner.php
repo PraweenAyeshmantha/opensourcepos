@@ -142,13 +142,18 @@ $functionKeys = [
             <div class="pm-card pm-sum-card">
                 <div class="pm-total-row"><span><?= esc(lang('Sales.sub_total') . ' · ' . lang('Sales.pos_item_count', [$total_units])) ?></span><span><?= to_currency($subtotalBeforeBillDiscount) ?></span></div>
                 <?php if ($hasBillDiscount): ?>
-                    <div class="pm-total-row"><span><?= esc(lang('Sales.bill_discount')) ?></span><span class="pm-positive">−<?= to_currency((string) $bill_discount_total) ?></span></div>
+                    <div class="pm-total-row"><span><?= esc(lang('Sales.bill_discount')) ?></span><span class="pm-positive"><?= $billDiscountSign . $billDiscountAmount ?></span></div>
                 <?php endif; ?>
                 <?php foreach ($taxes as $tax): ?>
                     <div class="pm-total-row"><span><?= esc((float) $tax['tax_rate'] . '% ' . $tax['tax_group']) ?></span><span><?= to_currency_tax($tax['sale_tax_amount']) ?></span></div>
                 <?php endforeach; ?>
                 <div class="pm-rule"></div>
                 <div class="pm-total-row pm-due"><span><?= esc(lang('Sales.amount_due')) ?></span><span><?= to_currency((string) $amount_due) ?></span></div>
+                <?php if ($billDiscountBlock !== null): ?>
+                    <div class="pm-card-note pm-bill-discount-note"><?= esc($billDiscountBlock) ?></div>
+                <?php elseif ($billDiscountReapply !== []): ?>
+                    <button type="button" class="pm-btn-md pm-reapply" data-pm-action="bill-discount-reapply" data-value="<?= esc($billDiscountReapplyValue, 'attr') ?>" data-type="<?= esc($billDiscountReapply['type'], 'attr') ?>"><?= esc($billDiscountReapplyLabel) ?></button>
+                <?php endif; ?>
             </div>
 
             <button type="button" class="pm-pay" data-pm-action="checkout"<?= $cartCount > 0 ? '' : ' disabled' ?>><span><?= esc(lang('Sales.pos_pay')) ?></span><span class="pm-pay-key">F12</span></button>

@@ -887,7 +887,17 @@ helper('url');
         $billDiscountInput = $billDiscountFormatter->format((float) ($bill_discount_settings['value'] ?? 0));
         ?>
         <?php ob_start(); ?>
-        <?php if (count($cart) > 0 && $mode !== 'return'): ?>
+        <?php $billDiscountReapply = $bill_discount_reapply ?? []; ?>
+        <?php if (count($cart) > 0 && ($bill_discount_block ?? null) !== null): ?>
+            <p class="help-block" id="bill_discount_block"><?= esc($bill_discount_block) ?></p>
+        <?php elseif ($billDiscountReapply !== []): ?>
+            <?= form_open("$controller_name/applyBillDiscount", ['id' => 'bill_discount_reapply_form']) ?>
+                <?= form_input(['type' => 'hidden', 'name' => 'bill_discount_value', 'value' => $billDiscountFormatter->format((float) $billDiscountReapply['value'])]) ?>
+                <?= form_input(['type' => 'hidden', 'name' => 'bill_discount_type', 'value' => $billDiscountReapply['type']]) ?>
+                <button type="submit" class="btn btn-sm btn-default" id="bill_discount_reapply"><?= esc(lang('Sales.bill_discount_reapply', [$billDiscountReapply['type'] === 'percent' ? $billDiscountFormatter->format((float) $billDiscountReapply['value']) . '%' : to_currency((string) $billDiscountReapply['value'])])) ?></button>
+            <?= form_close() ?>
+        <?php endif; ?>
+        <?php if (count($cart) > 0 && ($bill_discount_block ?? null) === null): ?>
             <?= form_open("$controller_name/applyBillDiscount", ['class' => 'form-inline', 'id' => 'bill_discount_form']) ?>
                 <table class="sales_table_100"><tr>
                 <td><label for="bill_discount_value"><?= lang('Sales.bill_discount') ?></label></td>
@@ -916,7 +926,7 @@ helper('url');
             <?php if (bccomp((string) $bill_discount_total, '0', totals_decimals()) !== 0): ?>
                 <tr>
                     <th><?= lang('Sales.bill_discount') ?></th>
-                    <th style="text-align: right;">-<?= to_currency($bill_discount_total) ?></th>
+                    <th style="text-align: right;"><?= to_currency(bcsub('0', (string) $bill_discount_total)) ?></th>
                 </tr>
             <?php endif; ?>
             <?php foreach ($taxes as $tax_group_index => $tax) { ?>
@@ -1223,6 +1233,22 @@ helper('url');
         let waitingAction = false;
         let pendingRegister = null;
         let editQueue = Promise.resolve();
+        let billDiscountConfirm = <?= json_encode((bool) ($bill_discount_confirm ?? false)) ?>;
+        const billDiscountConfirmText = <?= json_encode(lang('Sales.bill_discount_confirm_clear')) ?>;
+
+        function changesBillDiscountLine(form, checkbox) {
+            const changed = $('#register [form="' + form.id + '"]').filter('[name="price"], [name="quantity"], [name="discount"], [name="discounted_total"]').toArray()
+                .some(function(field) { return field.value !== field.defaultValue; });
+            return changed || (checkbox.length > 0 && checkbox.prop('checked') !== checkbox[0].defaultChecked);
+        }
+
+        // Cancel keeps the discount and payments: redraw the register from the server to undo the typed values.
+        function keepBillDiscount() {
+            if (editPending) return;
+            $.ajax({url: <?= json_encode(site_url('sales')) ?>, data: {register_fragment: '1'}, dataType: 'json', timeout: 20000})
+                .then(replaceRegister)
+                .catch(function() { window.location.assign(<?= json_encode(site_url('sales')) ?>); });
+        }
 
         function applyPendingRegister() {
             if (!pendingRegister || editPending || addPending || waitingAction || failedEdits.size) return;
@@ -1237,6 +1263,13 @@ helper('url');
 
         function saveCartForm(form) {
             const checkbox = $('#register [name="discount_toggle"][form="' + form.id + '"]');
+            if (billDiscountConfirm && changesBillDiscountLine(form, checkbox)) {
+                if (!window.confirm(billDiscountConfirmText)) {
+                    keepBillDiscount();
+                    return;
+                }
+                billDiscountConfirm = false;
+            }
             const payload = $(form).serializeArray().filter(function(field) { return field.name !== 'discount_type'; });
             payload.push({name: 'discount_type', value: checkbox.prop('checked') ? '0' : '1'});
             payload.push({name: 'register_fragment', value: '1'});
@@ -1470,6 +1503,12 @@ helper('url');
                 waitingAction = false;
                 if (!failedEdits.size && form.isConnected) form.submit();
             });
+        });
+        $('#sales-register').on('click', '#register a[href*="/deleteItem/"]', function(event) {
+            if (billDiscountConfirm && !window.confirm(billDiscountConfirmText)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
         });
         $('#sales-register').on('click', '#register a:not(.update-cart-item)', function(event) {
             if (!editPending && !failedEdits.size) return;

@@ -270,23 +270,66 @@ class Sale_lib
                 $line['discount_type'] ?? null,
             ], $cart);
         };
+        foreach ($cart_data as &$line) {
+            if (isset($line['restored_bill_discount'])) {
+                $line['bill_discount'] = $this->restoredBillDiscount($line);
+            }
+        }
+        unset($line);
         $hadBillDiscount = false;
         foreach ($previous as $line) {
-            if (bccomp((string) ($line['bill_discount'] ?? '0'), '0', 4) !== 0) {
+            if (!isset($line['restored_bill_discount']) && bccomp((string) ($line['bill_discount'] ?? '0'), '0', 4) !== 0) {
                 $hadBillDiscount = true;
                 break;
             }
         }
         if (!$preserveBillDiscount && $hadBillDiscount && $fields($previous) !== $fields($cart_data)) {
             foreach ($cart_data as &$line) {
-                $line['bill_discount'] = '0';
+                if (!isset($line['restored_bill_discount'])) {
+                    $line['bill_discount'] = '0';
+                }
             }
             unset($line);
+            $settings = $this->getBillDiscountSettings();
             $this->empty_payments();
             $this->session->remove('sales_bill_discount');
             $this->session->set('bill_discount_cleared', true);
+            if ($settings !== []) {
+                $this->session->set('sales_bill_discount_reapply', $settings);
+            }
         }
         $this->session->set('sales_cart', $cart_data);
+    }
+
+    /**
+     * A line restored from a receipt keeps the original allocation, prorated when a smaller quantity is returned.
+     */
+    private function restoredBillDiscount(array $line): string
+    {
+        $original = $line['restored_bill_discount'];
+        if (bccomp((string) $line['quantity'], (string) $original['quantity'], 8) === 0) {
+            return (string) $original['amount'];
+        }
+        $scale = totals_decimals();
+        $prorated = bcdiv(bcmul((string) $original['amount'], (string) $line['quantity'], 12), (string) $original['quantity'], 12);
+        $half = bcdiv('5', bcpow('10', (string) ($scale + 1)), $scale + 1);
+
+        return bccomp($prorated, '0', 12) < 0 ? bcsub($prorated, $half, $scale) : bcadd($prorated, $half, $scale);
+    }
+
+    /**
+     * Marks lines restored from a saved sale so their allocations survive later cart edits.
+     */
+    private function markRestoredBillDiscounts(): void
+    {
+        $cart = $this->get_cart();
+        foreach ($cart as &$line) {
+            if (bccomp((string) ($line['bill_discount'] ?? '0'), '0', 4) !== 0) {
+                $line['restored_bill_discount'] = ['quantity' => (string) $line['quantity'], 'amount' => (string) $line['bill_discount']];
+            }
+        }
+        unset($line);
+        $this->session->set('sales_cart', $cart);
     }
 
     /**
@@ -296,6 +339,8 @@ class Sale_lib
     {
         $this->session->remove('sales_cart');
         $this->session->remove('sales_bill_discount');
+        $this->session->remove('sales_bill_discount_reapply');
+        $this->session->remove('sales_return_receipt');
     }
 
     /**
@@ -1144,7 +1189,7 @@ class Sale_lib
                 $maxkey = $item['line'];
             }
 
-            if (!$item_info->allow_separate_sale_lines && $saleItemName === null && $item['item_id'] == $item_id && $item['item_location'] == $item_location) {    // TODO: === ?
+            if (!$item_info->allow_separate_sale_lines && $saleItemName === null && !isset($item['restored_bill_discount']) && $item['item_id'] == $item_id && $item['item_location'] == $item_location) {    // TODO: === ?
                 $itemalreadyinsale = true;
                 $updatekey = $item['line'];
                 if (!$item_info->is_serialized) {
@@ -1365,6 +1410,8 @@ class Sale_lib
         foreach ($this->sale->get_sale_items_ordered($sale_id)->getResult() as $row) {
             $this->add_item($row->item_id, $row->item_location, -$row->quantity_purchased, $row->discount, $row->discount_type, PRICE_MODE_STANDARD, null, null, $row->item_unit_price, $row->description, $row->serialnumber, null, true, null, null, $row->name, bcsub('0', $row->bill_discount));
         }
+        $this->markRestoredBillDiscounts();
+        $this->session->set('sales_return_receipt', (int) $sale_id);
 
         $this->set_customer($this->sale->get_customer($sale_id)->person_id);
     }
@@ -1414,6 +1461,8 @@ class Sale_lib
         $settings = $this->sale->getBillDiscountSettings($sale_id);
         if ($settings !== []) {
             $this->session->set('sales_bill_discount', $settings);
+        } else {
+            $this->markRestoredBillDiscounts();
         }
 
         $this->session->set('cash_mode', CASH_MODE_FALSE);
@@ -1600,11 +1649,17 @@ class Sale_lib
         if ($cart === []) {
             throw new InvalidArgumentException('Cannot discount an empty sale.');
         }
+        if ($this->getBillDiscountBlock() !== null) {
+            throw new InvalidArgumentException('A bill discount cannot be applied to this sale.');
+        }
+        // A cart of return lines takes the discount with reversed signs, so the refund shrinks the same way a sale total would.
+        $direction = 1;
         $lineAmounts = [];
         foreach ($cart as $line => $item) {
             $amount = $this->get_item_total($item['quantity'], $item['price'], $item['discount'], $item['discount_type'], true);
             if (bccomp($amount, '0', 4) < 0) {
-                throw new InvalidArgumentException('Cannot apply a bill discount to negative lines.');
+                $direction = -1;
+                $amount = bcsub('0', $amount, 8);
             }
             $minor = bcadd(bcmul($amount, $factor, 8), '0.5', 0);
             if (bccomp($minor, (string) PHP_INT_MAX, 0) > 0) {
@@ -1623,16 +1678,63 @@ class Sale_lib
             $allocation = BillDiscountAllocation::allocate($lineAmounts, (int) $minor);
         }
         foreach ($allocation as $line => $minor) {
-            $cart[$line]['bill_discount'] = bcdiv((string) $minor, $factor, $scale);
+            $cart[$line]['bill_discount'] = bcdiv((string) ($direction * $minor), $factor, $scale);
         }
         $this->set_cart($cart, true);
         $this->session->set('sales_bill_discount', ['type' => $type, 'value' => $value]);
+        $this->session->remove('sales_bill_discount_reapply');
         $this->empty_payments();
+    }
+
+    /**
+     * Returns the language key explaining why a new bill discount is not allowed, or null when it is.
+     */
+    public function getBillDiscountBlock(): ?string
+    {
+        if ($this->session->get('sales_return_receipt') !== null) {
+            return 'Sales.bill_discount_receipt_return';
+        }
+        $signs = [];
+        foreach ($this->get_cart() as $item) {
+            if (isset($item['restored_bill_discount'])) {
+                return 'Sales.bill_discount_receipt_return';
+            }
+            $sign = bccomp($this->get_item_total($item['quantity'], $item['price'], $item['discount'], $item['discount_type'], true), '0', 4);
+            if ($sign !== 0) {
+                $signs[$sign] = true;
+            }
+        }
+
+        return count($signs) > 1 ? 'Sales.bill_discount_mixed' : null;
     }
 
     public function getBillDiscountSettings(): array
     {
         return $this->session->get('sales_bill_discount') ?? [];
+    }
+
+    public function getBillDiscountReapply(): array
+    {
+        return $this->session->get('sales_bill_discount_reapply') ?? [];
+    }
+
+    /**
+     * True when editing a line's price, quantity or discount would clear an entered bill discount.
+     */
+    public function billDiscountClearsOnEdit(): bool
+    {
+        foreach ($this->get_cart() as $item) {
+            if (!isset($item['restored_bill_discount']) && bccomp((string) ($item['bill_discount'] ?? '0'), '0', 4) !== 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function isRestoredBillDiscountLine(string $line): bool
+    {
+        return isset($this->get_cart()[$line]['restored_bill_discount']);
     }
 
     public function getBillDiscount(): string

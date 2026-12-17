@@ -155,7 +155,8 @@ class Tax_lib
                         $item['tax_category_id'] = $this->config['default_tax_category'];
                     }
 
-                    $taxed = $this->apply_destination_tax($item, $customerInfo->city, $customerInfo->state, $customerInfo->sales_tax_code_id, $registerMode, 0, $taxes, $itemTaxes, $item['line']);
+                    // A walk-in sale or a customer without a tax code has null address and code fields.
+                    $taxed = $this->apply_destination_tax($item, (string) $customerInfo->city, (string) $customerInfo->state, (int) $customerInfo->sales_tax_code_id, $registerMode, 0, $taxes, $itemTaxes, $item['line']);
                 }
 
                 if ($taxed) {    // TODO: Convert to ternary notation

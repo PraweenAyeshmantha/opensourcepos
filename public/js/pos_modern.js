@@ -267,7 +267,36 @@
         return payload;
     }
 
+    // Changing a line's price, quantity or discount (or removing it, overrides === null) clears an entered
+    // bill discount and the payments on the server, so the cashier confirms first. Cancel sends nothing.
+    function confirmBillDiscountChange(data, overrides) {
+        if (!cfg.clearsBillDiscount) {
+            return true;
+        }
+        const changed = overrides === null
+            || ['price', 'quantity', 'discount'].some((key) => overrides[key] !== undefined && parseNumber(overrides[key]) !== parseNumber(data[key]))
+            || (overrides.discount_type !== undefined && String(overrides.discount_type) !== String(data.discountType))
+            || (overrides.discounted_total !== undefined && parseNumber(overrides.discounted_total) !== parseNumber(data.total));
+        if (!changed) {
+            return true;
+        }
+        if (!window.confirm(text('confirmBillClear'))) {
+            return false;
+        }
+        cfg.clearsBillDiscount = false;
+        return true;
+    }
+
+    function deleteLine(data) {
+        if (confirmBillDiscountChange(data, null)) {
+            send('sales/deleteItem/' + encodeURIComponent(data.line), {}, 'GET');
+        }
+    }
+
     function saveLine(data, overrides) {
+        if (!confirmBillDiscountChange(data, overrides)) {
+            return $.Deferred().reject().promise();
+        }
         return send('sales/editItem/' + encodeURIComponent(data.line), linePayload(data, overrides));
     }
 
@@ -276,7 +305,10 @@
         const quantity = parseNumber(lineData(row).quantity);
         state.selectedLine = line;
         if (direction < 0 && Math.abs(quantity) <= 1) {
-            send('sales/deleteItem/' + encodeURIComponent(line), {}, 'GET');
+            deleteLine(lineData(row));
+            return;
+        }
+        if (!confirmBillDiscountChange(lineData(row), {quantity: formatQuantity(quantity + direction)})) {
             return;
         }
         send('sales/editItem/' + encodeURIComponent(line), () => {
@@ -338,6 +370,10 @@
         }
         if (data.amountEntry) {
             overrides.discounted_total = $('#pm-line-total').val();
+        }
+        if (!confirmBillDiscountChange(data, overrides)) {
+            modal.modal('hide');
+            return;
         }
         const updates = [];
         if (data.temp && $('#pm-line-item-number').val() !== data.itemNumber) {
@@ -1113,10 +1149,13 @@
                 const data = $('#pm-line-editor').data('line');
                 $('#pm-line-editor').modal('hide');
                 if (data) {
-                    send('sales/deleteItem/' + encodeURIComponent(data.line), {}, 'GET');
+                    deleteLine(data);
                 }
                 break;
             }
+            case 'bill-discount-reapply':
+                send('sales/applyBillDiscount', {bill_discount_value: element.dataset.value, bill_discount_type: element.dataset.type});
+                break;
             case 'delete-payment':
                 send('sales/deletePayment/' + element.dataset.payment, {}, 'GET');
                 break;
@@ -1191,7 +1230,7 @@
             }
             if (row && event.key === 'Delete') {
                 event.preventDefault();
-                send('sales/deleteItem/' + encodeURIComponent(row.dataset.line), {}, 'GET');
+                deleteLine(lineData(row));
                 return;
             }
             if (event.key.length === 1) {

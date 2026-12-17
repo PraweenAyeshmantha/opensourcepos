@@ -119,11 +119,11 @@
                 <td id="subtotal" class="total-value"><?= to_currency($tax_exclusive_subtotal) ?></td>
             </tr>
 
-            <?php foreach ($taxes as $name => $value) { ?>
+            <?php foreach ($taxes as $tax) { ?>
                 <tr>
                     <td colspan="3" class="blank"> </td>
-                    <td colspan="2" class="total-line"><?= esc($name) ?></td>
-                    <td id="taxes" class="total-value"><?= to_currency_tax($value) ?></td>
+                    <td colspan="2" class="total-line"><?= (float) $tax['tax_rate'] . '% ' . esc($tax['tax_group']) ?></td>
+                    <td id="taxes" class="total-value"><?= to_currency_tax($tax['sale_tax_amount']) ?></td>
                 </tr>
             <?php } ?>
 

@@ -599,6 +599,10 @@ class Sales extends Secure_Controller
     {
         $raw = (string) $this->request->getPost('bill_discount_value');
         $type = (string) $this->request->getPost('bill_discount_type');
+        $block = $this->sale_lib->getBillDiscountBlock();
+        if ($block !== null) {
+            return $this->reload(['error' => lang($block)]);
+        }
         if (!$this->validate(['bill_discount_value' => 'trim|required|decimal_locale|nonNegativeDecimal'])) {
             return $this->reload(['error' => lang('Sales.bill_discount_invalid')]);
         }
@@ -1111,6 +1115,11 @@ class Sales extends Secure_Controller
             $discounted_total = $this->request->getPost('discounted_total') != ''
                 ? parse_decimals($this->request->getPost('discounted_total') ?? '')
                 : null;
+
+            if ($this->sale_lib->isRestoredBillDiscountLine($line) && !$this->isSmallerRestoredReturn($line, (string) $quantity, (string) $price, (string) $discount, $discount_type, $discounted_total === null ? null : (string) $discounted_total)) {
+                $data['error'] = lang('Sales.bill_discount_receipt_line');
+                return $this->reload($data);
+            }
 
             $this->sale_lib->edit_item($line, $description, $serialnumber, $quantity, $discount, $discount_type, $price, $discounted_total, $name);
 
@@ -1742,6 +1751,12 @@ class Sales extends Secure_Controller
             $this->session->remove('bill_discount_cleared');
             $data['warning'] = trim(($data['warning'] ?? '') . ' ' . lang('Sales.bill_discount_cleared'));
         }
+        $billDiscountBlock = $data['cart'] === [] ? null : $this->sale_lib->getBillDiscountBlock();
+        $data['bill_discount_block'] = $billDiscountBlock === null ? null : lang($billDiscountBlock);
+        $data['bill_discount_confirm'] = $this->sale_lib->billDiscountClearsOnEdit();
+        $data['bill_discount_reapply'] = $data['cart'] !== [] && $billDiscountBlock === null && $data['bill_discount_settings'] === []
+            ? $this->sale_lib->getBillDiscountReapply()
+            : [];
         $customer_info = $this->_load_customer_data($this->sale_lib->get_customer(), $data, true);
 
         $data['modes'] = $this->sale_lib->get_register_mode_options();
@@ -2395,6 +2410,26 @@ class Sales extends Secure_Controller
         $this->sale_lib->set_cart($cart);
 
         return $this->response->setJSON(['success' => true]);
+    }
+
+    /**
+     * A line restored from a receipt with a bill discount may only return fewer units at the original terms,
+     * so its prorated allocation stays within what the customer was given.
+     */
+    private function isSmallerRestoredReturn(string $line, string $quantity, string $price, string $discount, ?string $discountType, ?string $discountedTotal): bool
+    {
+        $item = $this->sale_lib->get_cart()[$line];
+        $original = (string) $item['restored_bill_discount']['quantity'];
+        $precision = totals_decimals();
+        $sign = bccomp($quantity, '0', 8);
+
+        return $sign !== 0
+            && $sign === bccomp($original, '0', 8)
+            && bccomp(ltrim($quantity, '-'), ltrim($original, '-'), 8) <= 0
+            && bccomp($price, (string) $item['price'], $precision) === 0
+            && bccomp($discount, (string) $item['discount'], 4) === 0
+            && ($discountType === null || (int) $discountType === (int) $item['discount_type'])
+            && ($discountedTotal === null || bccomp($discountedTotal, (string) $item['discounted_total'], $precision) === 0);
     }
 
     /**

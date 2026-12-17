@@ -1056,6 +1056,15 @@ th.pm-col-total {
     color: var(--pm-muted-2);
 }
 
+.pm-bill-discount-note,
+.pm-reapply {
+    margin-top: 6px;
+}
+
+.pm-reapply {
+    width: 100%;
+}
+
 .pm-customer-card .pm-customer-search {
     flex-basis: auto;
 }

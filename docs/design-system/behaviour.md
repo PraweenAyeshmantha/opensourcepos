@@ -69,6 +69,8 @@ The Alt shortcuts configured in OSPOS keep working on top of these. The scanner 
 - The line just added gets `pm-line-new`. With `3*`, the label "just scanned" is added to its sub line once.
 - In the line editor, the bill discount and the sale-item editor, a field's whole value is selected when it is entered by click, tap or Tab, so typing replaces it. A second click inside a field that already has focus places the caret as usual.
 - The line editor covers name, price (read-only without the change-price permission), quantity, discount and type, total for amount-entry items, description, serial number, and item number for temporary items. It also has a Remove item button.
+- **Bill discount guard:** when an entered bill discount is on the sale, changing a line's price, quantity, discount or amount, stepping its quantity, or removing it first asks "This change clears the bill discount and payments. Continue?". Cancel sends nothing and keeps the cart, the discount and the payments. Name and description edits do not ask. After a confirmed change, a **Reapply** button under the totals applies the same setting again in one click. Lines restored from a receipt keep their own allocation and never ask; the backend only accepts a smaller return quantity for them.
+- **Bill discount availability:** F4 and the Bill discount button are disabled for a receipt-based return and for a cart that mixes sale and return lines; a note under the totals says why. A manual return can take a bill discount.
 
 ## Checkout
 
