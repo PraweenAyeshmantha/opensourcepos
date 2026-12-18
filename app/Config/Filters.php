@@ -13,6 +13,7 @@ use CodeIgniter\Filters\InvalidChars;
 use CodeIgniter\Filters\PageCache;
 use CodeIgniter\Filters\PerformanceMetrics;
 use CodeIgniter\Filters\SecureHeaders;
+use App\Filters\CloudposPlanLock;
 use App\Filters\IsLoggedIn;
 
 class Filters extends BaseFilters
@@ -37,6 +38,7 @@ class Filters extends BaseFilters
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
         'isLoggedIn'    => IsLoggedIn::class,
+        'cloudposPlanLock' => CloudposPlanLock::class,
         'throttle'      => Throttle::class,
     ];
 
@@ -76,6 +78,8 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
+            // CloudPOS SaaS only: a shop whose plan ended is locked, sign-in included.
+            'cloudposPlanLock',
             'honeypot',
             'isLoggedIn' => ['except' => ['login', 'migrate']],
             'csrf' => ['except' => ['login', 'migrate']],

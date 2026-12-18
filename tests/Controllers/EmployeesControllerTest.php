@@ -7,6 +7,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Config\Services;
+use App\Libraries\CloudposPlan;
 use App\Models\Employee;
 use App\Models\Module;
 use Tests\Support\EmployeeFixtureTrait;
@@ -52,6 +53,7 @@ class EmployeesControllerTest extends CIUnitTestCase
 
     protected function tearDown(): void
     {
+        CloudposPlan::useForTesting(null);
         if ($this->priorDisallowGrantChange === false) {
             putenv('DISALLOW_GRANT_CHANGE');
         } else {
@@ -657,5 +659,55 @@ class EmployeesControllerTest extends CIUnitTestCase
         $deleted = $db->table('employees')->where('person_id', $targetId)->get()->getRowArray();
         $this->assertNotNull($deleted, 'Target should still exist in DB');
         $this->assertSame('1', $deleted['deleted'], 'Target should be soft-deleted');
+    }
+
+    private function cloudposPlanWithSeats(int $seats): CloudposPlan
+    {
+        return CloudposPlan::fromArray([
+            'kind' => 'trial', 'seat_limit' => $seats,
+            'access_ends_at' => gmdate(DATE_ATOM, time() + 86400 * 10),
+            'grace_ends_at' => gmdate(DATE_ATOM, time() + 86400 * 13),
+            'delete_at' => gmdate(DATE_ATOM, time() + 86400 * 43),
+            'support_email' => 'support@cloudpos.test',
+        ]);
+    }
+
+    public function testCloudposSeatLimitRefusesNewEmployee(): void
+    {
+        $this->loginAsAdmin();
+        $before = model(Employee::class)->get_total_rows();
+        CloudposPlan::useForTesting($this->cloudposPlanWithSeats($before));
+
+        $response = $this->post('/employees/save', [
+            'first_name' => 'Over', 'last_name' => 'Limit', 'email' => 'over' . uniqid() . '@test.com',
+            'username' => 'over_' . uniqid(), 'password' => 'over-limit-password', 'language' => 'en:english',
+        ]);
+
+        $response->assertStatus(200);
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString("up to $before users", $result['message']);
+        $this->assertSame($before, model(Employee::class)->get_total_rows(), 'No employee may be added over the plan limit.');
+    }
+
+    public function testCloudposSeatLimitStillAllowsEditingExistingEmployees(): void
+    {
+        $nonAdminId = $this->createNonAdminEmployee();
+        $this->loginAsAdmin();
+        CloudposPlan::useForTesting($this->cloudposPlanWithSeats(model(Employee::class)->get_total_rows()));
+
+        $response = $this->post('/employees/save/' . $nonAdminId, [
+            'first_name' => 'Still', 'last_name' => 'Editable', 'email' => 'editable' . uniqid() . '@test.com',
+            'username' => 'editable_' . uniqid(), 'language' => 'en:english',
+        ]);
+
+        $result = json_decode($response->getJSON(), true);
+        $this->assertTrue($result['success']);
+    }
+
+    public function testNoCloudposPlanMeansNoSeatLimit(): void
+    {
+        CloudposPlan::useForTesting(null);
+        $this->assertNull(CloudposPlan::current());
     }
 }

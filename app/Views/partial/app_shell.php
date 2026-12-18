@@ -113,3 +113,4 @@ $autoCollapse = $activeModule === 'sales';
         });
     })();
 </script>
+<?= view('partial/cloudpos_plan') ?>

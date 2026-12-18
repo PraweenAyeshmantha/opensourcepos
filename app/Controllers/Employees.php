@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\CloudposPlan;
 use App\Models\Module;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -125,6 +126,16 @@ class Employees extends Persons
     public function postSave(int $employeeId = NEW_ENTRY): ResponseInterface
     {
         $currentUser = $this->employee->get_logged_in_employee_info();
+
+        // CloudPOS SaaS: the shop's plan limits how many employee accounts (users) it can have.
+        $plan = CloudposPlan::current();
+        if ($employeeId == NEW_ENTRY && $plan !== null && $this->employee->get_total_rows() >= $plan->seatLimit()) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => $plan->seatLimitMessage(),
+                'id'      => NEW_ENTRY
+            ]);
+        }
 
         if ($employeeId != NEW_ENTRY) {
             $targetEmployee = $this->employee->get_info($employeeId);
