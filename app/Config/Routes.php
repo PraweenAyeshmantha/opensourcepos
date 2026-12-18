@@ -15,8 +15,17 @@ $routes->post('ai_chat/send', 'Ai_chat::postSend');
 $routes->post('ai_chat/feedback', 'Ai_chat::postFeedback');
 $routes->get('ai_chat/usage', 'Ai_chat::getUsage');
 
-$routes->add('no_access/index/(:segment)', 'No_access::index/$1');
-$routes->add('no_access/index/(:segment)/(:segment)', 'No_access::index/$1/$2');
+// CodeIgniter 4.7.5+ refuses auto-routing to any controller that also has
+// defined routes, so every URL these controllers serve must be listed here.
+$routes->add('no_access/index/(:segment)', 'No_access::getIndex/$1');
+$routes->add('no_access/index/(:segment)/(:segment)', 'No_access::getIndex/$1/$2');
+$routes->get('no_access/(:segment)', 'No_access::getIndex/$1');
+$routes->get('no_access/(:segment)/(:segment)', 'No_access::getIndex/$1/$2');
+
+$routes->get('reports', 'Reports::getIndex');
+$routes->get('reports/index', 'Reports::getIndex');
+$routes->get('reports/get_detailed_sales_row/(:segment)', 'Reports::getGet_detailed_sales_row/$1');
+$routes->get('reports/get_detailed_receivings_row/(:segment)', 'Reports::getGet_detailed_receivings_row/$1');
 
 $routes->add('reports/summary_(:any)/(:any)/(:any)', 'Reports::Summary_$1/$2/$3/$4');
 $routes->add('reports/summary_expenses_categories', 'Reports::date_input_only');

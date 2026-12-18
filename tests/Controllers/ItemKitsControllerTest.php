@@ -125,7 +125,9 @@ class ItemKitsControllerTest extends CIUnitTestCase
 
         $body = $response->getBody();
         $this->assertStringNotContainsString('<svg onload', $body);
-        $this->assertStringContainsString('%3Csvg', $body);
+        // How many decoding passes the router applies depends on the CodeIgniter version
+        // (4.7.5+ decodes once less), so accept any remaining percent-encoding of '<'.
+        $this->assertMatchesRegularExpression('/%(25)*3Csvg/', $body);
     }
 
     public function testGenerateBarcodesWorksForPlainItemKitId(): void

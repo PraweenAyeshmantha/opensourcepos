@@ -27,7 +27,7 @@
     "require": {
         "php": ">=8.2.35 <8.3 || >=8.3.36 <8.4 || >=8.4.27",
         "ext-intl": "*",
-        "codeigniter4/framework": "4.7.4",
+        "codeigniter4/framework": "4.7.7",
         "dompdf/dompdf": "^3.1.6",
         "ezyang/htmlpurifier": "^4.19",
         "picqer/php-barcode-generator": "^2.4.0",
@@ -64,7 +64,10 @@
         },
         "optimize-autoloader": true,
         "preferred-install": "dist",
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.2.35"
+        }
     },
     "scripts": {
         "test": "phpunit"
