@@ -2,6 +2,14 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.2.3 (patch) - 2026-12-18 (CloudPOS hosted register, branch saas/plans)
+
+Base c820b7f19 (custom build 1.2.1). 1.2.2 was the CloudPOS plans image (`cloudpos-register:1.2.2-plans`), which kept the 1.2.1 footer.
+
+- Upgrade CodeIgniter to 4.7.7 and define the routes it now protects (803505d1f).
+- Enforce CloudPOS shop plans in the register: banner, lock, user limit (44f42d735).
+- Open the configuration page when upload files are missing (f0b919fa7).
+
 ## 1.2.1 (patch) - 2026-12-15
 
 Base 6660b9086 (custom build 1.2.0).
