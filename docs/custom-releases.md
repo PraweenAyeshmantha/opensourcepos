@@ -2,6 +2,12 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.3.0 (minor) - 2026-12-18 (CloudPOS hosted register, branch saas/plans)
+
+Base 1d43cfbe6 (custom build 1.2.4).
+
+- Honour CloudPOS admin console overrides: free forever, admin lock and account suspension ("paused" page), temporary unlock, deletion holds (no deletion date shown), and log refused new users for the admin console (2fd585c5e).
+
 ## 1.2.4 (patch) - 2026-12-18 (CloudPOS hosted register, branch saas/plans)
 
 Base df738ecf6 (custom build 1.2.3).
