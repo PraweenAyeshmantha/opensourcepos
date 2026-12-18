@@ -11,10 +11,17 @@ namespace App\Libraries;
  * get null from current() and are never restricted.
  *
  * Stages: active (usable) → grace (usable, ends soon) → locked (no access).
+ *
+ * Plan file version 2 (CloudPOS admin console) adds: kind "comp" (free forever: no dates),
+ * locked + lock_reason ("admin" or "suspended") + lock_message, unlock_until (an admin let a
+ * locked shop work until then), and a null delete_at while no deletion is scheduled.
  */
 final class CloudposPlan
 {
     public const FILE = 'subscription.json';
+
+    /** One line per refused new user, read by the platform for the admin console. */
+    public const SEAT_REFUSALS_FILE = 'writable/cloudpos-seat-refusals.log';
 
     private static ?self $current = null;
     private static bool $loaded = false;
@@ -22,9 +29,13 @@ final class CloudposPlan
     private function __construct(
         private readonly string $kind,
         private readonly int $seatLimit,
-        private readonly int $accessEndsAt,
-        private readonly int $graceEndsAt,
-        private readonly int $deleteAt,
+        private readonly ?int $accessEndsAt,
+        private readonly ?int $graceEndsAt,
+        private readonly ?int $deleteAt,
+        private readonly bool $forcedLock,
+        private readonly ?string $lockReason,
+        private readonly string $lockMessage,
+        private readonly ?int $unlockUntil,
         private readonly string $supportEmail,
         private readonly string $accountUrl,
         private readonly int $now,
@@ -69,22 +80,40 @@ final class CloudposPlan
 
     public static function fromArray(array $data, ?int $now = null): ?self
     {
-        $access = strtotime((string) ($data['access_ends_at'] ?? ''));
-        $grace  = strtotime((string) ($data['grace_ends_at'] ?? ''));
-        $delete = strtotime((string) ($data['delete_at'] ?? ''));
+        $time = static function (mixed $value): int|false|null {
+            if ($value === null) {
+                return null;
+            }
+
+            return is_string($value) && $value !== '' ? strtotime($value) : false;
+        };
+        $kind   = in_array($data['kind'] ?? 'trial', ['trial', 'paid', 'comp'], true) ? ($data['kind'] ?? 'trial') : 'trial';
+        $access = $time($data['access_ends_at'] ?? null);
+        $grace  = $time($data['grace_ends_at'] ?? null);
+        $delete = $time($data['delete_at'] ?? null);
+        $unlock = $time($data['unlock_until'] ?? null);
         $seats  = filter_var($data['seat_limit'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-        if ($access === false || $grace === false || $delete === false || $seats === false || $grace < $access) {
+        $datesValid = $kind === 'comp'
+            ? $access !== false && $grace !== false
+            : is_int($access) && is_int($grace) && $grace >= $access;
+        if (!$datesValid || $delete === false || $unlock === false || $seats === false) {
             log_message('error', 'CloudPOS plan file is invalid; the shop is not restricted.');
             return null;
         }
 
+        $reason = in_array($data['lock_reason'] ?? null, ['admin', 'suspended'], true) ? $data['lock_reason'] : null;
+
         return new self(
-            ($data['kind'] ?? 'trial') === 'paid' ? 'paid' : 'trial',
+            $kind,
             $seats,
-            $access,
-            $grace,
-            $delete,
+            $kind === 'comp' ? null : $access,
+            $kind === 'comp' ? null : $grace,
+            $kind === 'comp' ? null : $delete,
+            ($data['locked'] ?? false) === true,
+            $reason,
+            mb_substr(trim((string) ($data['lock_message'] ?? '')), 0, 300),
+            $unlock,
             (string) ($data['support_email'] ?? 'support@cloudpos.web.lk'),
             (string) ($data['account_url'] ?? 'https://cloudpos.web.lk/signin'),
             $now ?? time(),
@@ -93,16 +122,54 @@ final class CloudposPlan
 
     public function stage(): string
     {
-        if ($this->now < $this->accessEndsAt) {
+        if ($this->forcedLock) {
+            return 'locked';
+        }
+        if ($this->kind === 'comp' || $this->now < $this->accessEndsAt) {
             return 'active';
         }
+        if ($this->now < $this->graceEndsAt || $this->isTemporarilyUnlocked()) {
+            return 'grace';
+        }
 
-        return $this->now < $this->graceEndsAt ? 'grace' : 'locked';
+        return 'locked';
     }
 
     public function isLocked(): bool
     {
         return $this->stage() === 'locked';
+    }
+
+    /**
+     * An admin let this shop work until unlock_until although its plan has ended.
+     */
+    public function isTemporarilyUnlocked(): bool
+    {
+        return !$this->forcedLock && $this->unlockUntil !== null && $this->now < $this->unlockUntil
+            && $this->graceEndsAt !== null && $this->now >= $this->graceEndsAt;
+    }
+
+    public function isComp(): bool
+    {
+        return $this->kind === 'comp';
+    }
+
+    /**
+     * Why the shop is locked: 'plan' (its plan ended), 'admin' (paused by CloudPOS) or
+     * 'suspended' (the owner's account is suspended). Null while it is usable.
+     */
+    public function lockReason(): ?string
+    {
+        if (!$this->isLocked()) {
+            return null;
+        }
+
+        return $this->forcedLock ? ($this->lockReason ?? 'admin') : 'plan';
+    }
+
+    public function lockMessage(): string
+    {
+        return $this->lockMessage;
     }
 
     public function isTrial(): bool
@@ -120,22 +187,29 @@ final class CloudposPlan
      */
     public function daysLeft(): int
     {
-        return max(0, (int) ceil(($this->accessEndsAt - $this->now) / 86400));
+        return $this->accessEndsAt === null ? 0 : max(0, (int) ceil(($this->accessEndsAt - $this->now) / 86400));
     }
 
-    public function accessEndsAt(): int
+    /** Null for free forever. */
+    public function accessEndsAt(): ?int
     {
         return $this->accessEndsAt;
     }
 
-    public function graceEndsAt(): int
+    public function graceEndsAt(): ?int
     {
         return $this->graceEndsAt;
     }
 
-    public function deleteAt(): int
+    /** When the shop will be deleted; null while no deletion is scheduled (free forever, on hold, paused). */
+    public function deleteAt(): ?int
     {
         return $this->deleteAt;
+    }
+
+    public function unlockUntil(): ?int
+    {
+        return $this->unlockUntil;
     }
 
     public function supportEmail(): string
@@ -157,6 +231,18 @@ final class CloudposPlan
     {
         $date = static fn (int $time): string => gmdate('j M Y', $time);
         $what = $this->isTrial() ? 'free trial' : 'plan';
+
+        if ($this->kind === 'comp' || $this->forcedLock) {
+            return null;
+        }
+
+        if ($this->isTemporarilyUnlocked()) {
+            return [
+                'level' => 'warning',
+                'text'  => "Your CloudPOS $what has ended. CloudPOS keeps this shop open until " . gmdate('j M Y H:i', $this->unlockUntil)
+                    . ' UTC. Contact ' . $this->supportEmail . ' to keep it.',
+            ];
+        }
 
         if ($this->stage() === 'grace') {
             return [
@@ -183,6 +269,21 @@ final class CloudposPlan
         return $days <= 7
             ? ['level' => 'warning', 'text' => "Your CloudPOS plan ends in $left (" . $date($this->accessEndsAt) . ').']
             : null;
+    }
+
+    /**
+     * Notes a refused new user (the user limit was reached) for the CloudPOS admin console.
+     */
+    public static function recordSeatRefusal(): void
+    {
+        if (!defined('CLOUDPOS_TENANT_DIR')) {
+            return;
+        }
+
+        $file = constant('CLOUDPOS_TENANT_DIR') . '/' . self::SEAT_REFUSALS_FILE;
+        if (@file_put_contents($file, gmdate(DATE_ATOM) . "\n", FILE_APPEND | LOCK_EX) === false) {
+            log_message('warning', 'Could not record a CloudPOS user limit refusal.');
+        }
     }
 
     public function seatLimitMessage(): string

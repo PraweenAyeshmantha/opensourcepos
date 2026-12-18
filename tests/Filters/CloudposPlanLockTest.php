@@ -71,4 +71,22 @@ class CloudposPlanLockTest extends CIUnitTestCase
         $this->assertSame(403, $response->getStatusCode());
         $this->assertFalse(json_decode($response->getBody(), true)['success']);
     }
+
+    public function testPausedShopShowsWhyAndNoDeletionDate(): void
+    {
+        CloudposPlan::useForTesting(CloudposPlan::fromArray([
+            'version' => 2, 'kind' => 'paid', 'seat_limit' => 8,
+            'access_ends_at' => gmdate(DATE_ATOM, time() + 20 * 86400), 'grace_ends_at' => gmdate(DATE_ATOM, time() + 23 * 86400),
+            'delete_at' => null, 'locked' => true, 'lock_reason' => 'admin', 'lock_message' => 'Payment check <b>pending</b>',
+            'unlock_until' => null, 'support_email' => 'support@cloudpos.test', 'account_url' => 'https://cloudpos.test/signin',
+        ]));
+        $body = (string) (new CloudposPlanLock())->before($this->request(false))->getBody();
+
+        $this->assertStringContainsString('This shop is paused', $body);
+        $this->assertStringContainsString('Payment check &lt;b&gt;pending&lt;/b&gt;', $body);
+        $this->assertStringNotContainsString('permanently deleted', $body);
+
+        $ajax = (new CloudposPlanLock())->before($this->request(true));
+        $this->assertStringContainsString('paused', json_decode($ajax->getBody(), true)['message']);
+    }
 }

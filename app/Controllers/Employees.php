@@ -130,6 +130,8 @@ class Employees extends Persons
         // CloudPOS SaaS: the shop's plan limits how many employee accounts (users) it can have.
         $plan = CloudposPlan::current();
         if ($employeeId == NEW_ENTRY && $plan !== null && $this->employee->get_total_rows() >= $plan->seatLimit()) {
+            CloudposPlan::recordSeatRefusal();
+
             return $this->response->setJSON([
                 'success' => false,
                 'message' => $plan->seatLimitMessage(),

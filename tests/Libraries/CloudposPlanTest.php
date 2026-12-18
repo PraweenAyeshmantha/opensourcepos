@@ -79,6 +79,77 @@ class CloudposPlanTest extends CIUnitTestCase
         $this->assertNull(CloudposPlan::current());
     }
 
+    private function v2(array $changes, int $now): ?CloudposPlan
+    {
+        return CloudposPlan::fromArray($changes + [
+            'version'        => 2,
+            'kind'           => 'trial',
+            'seat_limit'     => 3,
+            'access_ends_at' => gmdate(DATE_ATOM, self::END),
+            'grace_ends_at'  => gmdate(DATE_ATOM, self::END + 3 * 86400),
+            'delete_at'      => gmdate(DATE_ATOM, self::END + 33 * 86400),
+            'locked'         => false,
+            'lock_reason'    => null,
+            'lock_message'   => '',
+            'unlock_until'   => null,
+            'support_email'  => 'support@cloudpos.test',
+        ], $now);
+    }
+
+    public function testFreeForeverNeverEndsAndShowsNoBanner(): void
+    {
+        $plan = $this->v2(['kind' => 'comp', 'seat_limit' => 5, 'access_ends_at' => null, 'grace_ends_at' => null, 'delete_at' => null], self::END + 400 * 86400);
+
+        $this->assertNotNull($plan);
+        $this->assertTrue($plan->isComp());
+        $this->assertSame('active', $plan->stage());
+        $this->assertNull($plan->banner());
+        $this->assertNull($plan->deleteAt());
+        $this->assertSame(5, $plan->seatLimit());
+    }
+
+    public function testAdminLockAndSuspensionLockAtOnce(): void
+    {
+        $paused = $this->v2(['locked' => true, 'lock_reason' => 'admin', 'lock_message' => 'Call us', 'delete_at' => null], self::END - 10 * 86400);
+        $this->assertTrue($paused->isLocked());
+        $this->assertSame('admin', $paused->lockReason());
+        $this->assertSame('Call us', $paused->lockMessage());
+        $this->assertNull($paused->banner());
+
+        $suspended = $this->v2(['kind' => 'comp', 'access_ends_at' => null, 'grace_ends_at' => null, 'delete_at' => null, 'locked' => true, 'lock_reason' => 'suspended'], self::END);
+        $this->assertSame('suspended', $suspended->lockReason());
+
+        $this->assertSame('plan', $this->plan(self::END + 5 * 86400)->lockReason());
+        $this->assertNull($this->plan(self::END - 86400)->lockReason());
+    }
+
+    public function testTemporaryUnlockOpensALockedShopUntilItEnds(): void
+    {
+        $until = gmdate(DATE_ATOM, self::END + 10 * 86400);
+        $open  = $this->v2(['unlock_until' => $until], self::END + 8 * 86400);
+        $this->assertSame('grace', $open->stage());
+        $this->assertTrue($open->isTemporarilyUnlocked());
+        $this->assertSame('warning', $open->banner()['level']);
+        $this->assertStringContainsString('keeps this shop open until', $open->banner()['text']);
+
+        $this->assertTrue($this->v2(['unlock_until' => $until], self::END + 11 * 86400)->isLocked());
+        $this->assertTrue($this->v2(['unlock_until' => $until, 'locked' => true, 'lock_reason' => 'admin'], self::END + 8 * 86400)->isLocked(), 'An admin lock wins over an unlock.');
+    }
+
+    public function testHeldShopHasNoDeletionDate(): void
+    {
+        $plan = $this->v2(['delete_at' => null], self::END + 50 * 86400);
+        $this->assertTrue($plan->isLocked());
+        $this->assertNull($plan->deleteAt());
+    }
+
+    public function testVersionTwoStillRejectsBadFiles(): void
+    {
+        $this->assertNull($this->v2(['access_ends_at' => null], self::END), 'Only free forever may have no dates.');
+        $this->assertNull($this->v2(['delete_at' => 'not a date'], self::END));
+        $this->assertNull($this->v2(['unlock_until' => ''], self::END));
+    }
+
     public function testReadsThePlanFile(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'plan');

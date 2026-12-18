@@ -27,7 +27,9 @@ class CloudposPlanLock implements FilterInterface
         if ($request->isAJAX()) {
             return $response->setJSON([
                 'success' => false,
-                'message' => 'This CloudPOS shop is locked because its plan has ended.',
+                'message' => $plan->lockReason() === 'plan'
+                    ? 'This CloudPOS shop is locked because its plan has ended.'
+                    : 'This CloudPOS shop is paused. The shop owner can contact CloudPOS support.',
             ]);
         }
 
