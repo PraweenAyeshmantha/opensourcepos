@@ -41,7 +41,7 @@
                                id="msg_pwd"
                                class="form-control input-sm"
                                placeholder="<?= !empty($msg_pwd_set) ? lang('Config.msg_pwd_set') : esc(lang('Config.msg_pwd')) ?>"
-                               autocomplete="off">
+                               autocomplete="new-password">
                     </div>
                 </div>
             </div>

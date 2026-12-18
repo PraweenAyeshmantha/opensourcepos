@@ -4,7 +4,7 @@
  * the script below moves those panes into the settings home and sidebar layout. Every form keeps its own
  * fields, validation and save endpoint.
  *
- * @var array $settingsGroups    Sections with key, panes, anchor, attention, title and summary
+ * @var array $settingsGroups    Sections with key, panes, fields, attention, title and summary
  * @var array $settingsAttention Problems with section, icon (warning, mail or info), action and message
  * @var array $receiptPreview
  * @var array $config
@@ -189,6 +189,7 @@ foreach ($settingsGroups as $group) {
     .cfg .tab-pane .btn-primary { background: var(--navy); border-color: var(--navy); color: #fff; }
     .cfg .tab-pane .btn-default { background: #fff; border-color: var(--line); color: var(--ink); }
     .cfg .error_message_box { color: var(--danger); }
+    .cfg .cfg-off { display: none !important; }
     .cfg .cfg-flash { background: var(--blue-tint); border-radius: 10px; transition: background .6s; }
     .cfg-savebar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding: 12px 104px 12px 32px; box-sizing: border-box; background: #fff; border-top: 1px solid var(--line-card); }
     .cfg-status { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); }
@@ -326,7 +327,7 @@ foreach ($settingsGroups as $group) {
                 <?php foreach ($settingsGroups as $group): ?>
                     <div class="cfg-eyebrow"><?= esc($group['title']) ?></div>
                     <?php foreach ($group['sections'] as $section): ?>
-                        <a href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($section['key'], 'attr') ?>" data-cfg-key="<?= esc($section['key'], 'attr') ?>" data-cfg-pane="<?= esc(implode(' ', $section['panes']), 'attr') ?>" data-cfg-anchor="<?= esc($section['anchor'], 'attr') ?>" data-cfg-group="<?= esc($group['title'], 'attr') ?>"><?= esc($section['title']) ?></a>
+                        <a href="<?= esc($configUrl, 'attr') ?>#section-<?= esc($section['key'], 'attr') ?>" data-cfg-key="<?= esc($section['key'], 'attr') ?>" data-cfg-pane="<?= esc(implode(' ', $section['panes']), 'attr') ?>" data-cfg-fields="<?= esc(implode(' ', $section['fields']), 'attr') ?>" data-cfg-group="<?= esc($group['title'], 'attr') ?>"><?= esc($section['title']) ?></a>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
             </nav>
@@ -404,7 +405,7 @@ foreach ($settingsGroups as $group) {
         const links = Array.from(shell.querySelectorAll('.cfg-nav a[data-cfg-key]'));
         const sections = new Map(links.map((link) => [link.dataset.cfgKey, {
             panes: link.dataset.cfgPane.split(' '),
-            anchor: link.dataset.cfgAnchor,
+            fields: link.dataset.cfgFields.split(' ').filter((name) => name !== ''),
             group: link.dataset.cfgGroup,
             title: link.textContent.trim(),
             link: link,
@@ -426,7 +427,27 @@ foreach ($settingsGroups as $group) {
         document.documentElement.classList.add('config-ready');
         document.getElementById('receipt_tab').appendChild(document.getElementById('cfg-receipt-preview'));
 
-        // A pane shared by two sections is searched under the first; the second only opens it at its anchor.
+        // A pane shared by two sections shows each one only its own rows: the section that names fields gets
+        // the rows holding them, the other section the rest.
+        const sharers = new Map();
+        sections.forEach((section, key) => section.panes.forEach((paneId) => sharers.set(paneId, (sharers.get(paneId) || []).concat(key))));
+        sharers.forEach((keys, paneId) => {
+            if (keys.length < 2) {
+                return;
+            }
+            const fallback = keys.find((key) => sections.get(key).fields.length === 0) || keys[0];
+            document.getElementById(paneId).querySelectorAll('.form-group').forEach((row) => {
+                if (row.parentElement.closest('.form-group') !== null) {
+                    return;
+                }
+                const names = [row.id];
+                row.querySelectorAll('[id], [name], label[for]').forEach((node) => {
+                    names.push(node.id, (node.getAttribute('name') || '').replace(/\[.*$/, ''), node.htmlFor || '');
+                });
+                row.dataset.cfgOwner = keys.find((key) => sections.get(key).fields.some((field) => names.includes(field))) || fallback;
+            });
+        });
+
         const fieldIndex = [];
         const indexedPanes = new Set();
         sections.forEach((section, key) => {
@@ -435,8 +456,10 @@ foreach ($settingsGroups as $group) {
                 indexedPanes.add(paneId);
                 document.getElementById(paneId).querySelectorAll('label').forEach((label) => {
                     const text = label.textContent.replace(/\s+/g, ' ').trim();
+                    const owner = label.closest('[data-cfg-owner]');
+                    const ownerKey = owner === null ? key : owner.dataset.cfgOwner;
                     if (text !== '' && !label.classList.contains('sr-only')) {
-                        fieldIndex.push({ key: key, label: text, section: section.title, field: label.htmlFor || '' });
+                        fieldIndex.push({ key: ownerKey, label: text, section: sections.get(ownerKey).title, field: label.htmlFor || '' });
                     }
                 });
             });
@@ -454,7 +477,7 @@ foreach ($settingsGroups as $group) {
                 const title = document.createElement('b');
                 title.textContent = <?= json_encode(lang('Config.settings_unsaved')) ?>;
                 status.appendChild(title);
-                const fields = dirtyPanes.flatMap((pane) => Array.from(dirty.get(pane.id))).filter((name) => name !== '');
+                const fields = Array.from(new Set(dirtyPanes.flatMap((pane) => Array.from(dirty.get(pane.id).values())))).filter((name) => name !== '');
                 if (fields.length > 0) {
                     const list = document.createElement('span');
                     list.textContent = '\u00B7 ' + fields.join(', ');
@@ -478,32 +501,30 @@ foreach ($settingsGroups as $group) {
             const section = key === null ? null : sections.get(key);
             const panes = panesOf(key);
             content.querySelectorAll(':scope > .tab-pane').forEach((pane) => pane.classList.toggle('active', panes.includes(pane)));
+            content.querySelectorAll('[data-cfg-owner]').forEach((row) => row.classList.toggle('cfg-off', row.dataset.cfgOwner !== key));
             links.forEach((link) => link.dataset.cfgKey === key ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current'));
             if (section !== null) {
                 head.querySelector('[data-cfg-crumb]').textContent = <?= json_encode(lang('Config.settings_title')) ?> + ' \u00B7 ' + section.group;
                 head.querySelector('[data-cfg-title]').textContent = section.title;
-                head.querySelector('[data-cfg-legend]').hidden = !panes.some((pane) => pane.querySelector('label.required') !== null && pane.querySelector('.cfg-cards') === null);
+                head.querySelector('[data-cfg-legend]').hidden = !panes.some((pane) => pane.querySelector('.cfg-cards') === null
+                    && Array.from(pane.querySelectorAll('label.required')).some((label) => label.closest('.cfg-off') === null));
                 saveBar.hidden = submitsOf(key).length === 0;
                 updateStatus();
             }
 
+            // Every section opens at its top; scrollIntoView can also move the page itself, so reset that too.
+            stage.scrollTop = 0;
+            shell.querySelector('.cfg-main').scrollTop = 0;
             const target = field ? document.getElementById(field) : null;
-            const anchor = section !== null && section.anchor !== '' && panes.length > 0
-                ? (document.getElementById(section.anchor) || panes[0].querySelector('[name="' + section.anchor + '"]'))
-                : null;
             if (target) {
                 target.scrollIntoView({ block: 'center' });
                 const row = target.closest('.form-group') || target;
                 row.classList.add('cfg-flash');
                 setTimeout(() => row.classList.remove('cfg-flash'), 1600);
                 target.focus({ preventScroll: true });
-            } else if (anchor) {
-                shell.querySelector('.cfg-main').scrollTop = 0;
-                (anchor.closest('.form-group') || anchor).scrollIntoView({ block: 'start' });
-            } else {
-                stage.scrollTop = 0;
-                shell.querySelector('.cfg-main').scrollTop = 0;
             }
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
         }
 
         function route() {
@@ -627,6 +648,7 @@ foreach ($settingsGroups as $group) {
                 pane.querySelectorAll('form[action]').forEach((form) => {
                     if (new URL(form.action, window.location.href).pathname.replace(/\/$/, '') === path) {
                         dirty.delete(pane.id);
+                        remember(pane);
                     }
                 });
             });
@@ -684,24 +706,50 @@ foreach ($settingsGroups as $group) {
         shell.hidden = false;
         route();
 
+        // A field counts as changed only while its value differs from the one the page loaded with, so events
+        // fired by scripts or browser autofill that leave the value alone do not ask to save.
+        const initialValues = new Map();
+        const fieldsOf = (root) => root.querySelectorAll('form input, form select, form textarea');
+        const valueOf = (field) => {
+            if (field.type === 'checkbox' || field.type === 'radio') {
+                return field.checked;
+            }
+            return field.multiple ? Array.from(field.selectedOptions, (option) => option.value).join('\n') : field.value;
+        };
+        const remember = (root) => fieldsOf(root).forEach((field) => initialValues.set(field, valueOf(field)));
+        const isChanged = (field) => !initialValues.has(field) || initialValues.get(field) !== valueOf(field);
+
         $(function() {
+            remember(content);
             content.addEventListener('input', markDirty);
             content.addEventListener('change', markDirty);
         });
 
         function markDirty(event) {
-            const pane = event.target.closest('.tab-pane');
-            const form = event.target.closest('form');
-            if (pane === null || form === null) {
+            const field = event.target;
+            const pane = field.closest('.tab-pane');
+            const form = field.closest('form');
+            if (pane === null || form === null || !field.matches('input, select, textarea') || field.type === 'search') {
                 return;
             }
-            const labelFor = event.target.id ? form.querySelector('label[for="' + CSS.escape(event.target.id) + '"]') : null;
-            const label = labelFor || event.target.closest('.form-group')?.querySelector('.control-label') || null;
+            const group = field.type === 'radio' && field.name !== ''
+                ? Array.from(form.querySelectorAll('input[type="radio"]')).filter((radio) => radio.name === field.name)
+                : [field];
+            const key = group[0];
+            const labelFor = field.id ? form.querySelector('label[for="' + CSS.escape(field.id) + '"]') : null;
+            const label = labelFor || field.closest('.form-group')?.querySelector('.control-label') || null;
             const name = label ? label.textContent.replace(/\s+/g, ' ').replace(/\s*\*$/, '').trim() : '';
-            if (!dirty.has(pane.id)) {
-                dirty.set(pane.id, new Set());
+            const changes = dirty.get(pane.id) || new Map();
+            if (group.some(isChanged)) {
+                changes.set(key, name);
+            } else {
+                changes.delete(key);
             }
-            dirty.get(pane.id).add(name);
+            if (changes.size > 0) {
+                dirty.set(pane.id, changes);
+            } else {
+                dirty.delete(pane.id);
+            }
             updateStatus();
         }
     })();

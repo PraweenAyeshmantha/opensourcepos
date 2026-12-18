@@ -123,7 +123,7 @@
                                id="smtp_pass"
                                class="form-control input-sm"
                                placeholder="<?= !empty($smtp_pass_set) ? lang('Config.email_smtp_pass_set') : esc(lang('Config.email_smtp_pass')) ?>"
-                               autocomplete="off">
+                               autocomplete="new-password">
                     </div>
                 </div>
             </div>

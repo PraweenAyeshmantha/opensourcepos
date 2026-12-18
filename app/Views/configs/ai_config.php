@@ -71,7 +71,7 @@ $selectedName = $aiChat['providers'][$aiChat['provider']]['name'];
                     <button type="button" class="btn btn-default cfg-btn-danger" data-ai-remove><?= lang('Config.ai_chat_remove_key') ?></button>
                 </div>
             <?php endif; ?>
-            <input type="password" name="ai_chat_api_key" id="ai_chat_api_key" class="form-control" autocomplete="off" spellcheck="false" maxlength="512"
+            <input type="password" name="ai_chat_api_key" id="ai_chat_api_key" class="form-control" autocomplete="new-password" spellcheck="false" maxlength="512"
                    placeholder="<?= esc(lang('Config.ai_chat_api_key_placeholder', [$aiChat['providers'][$aiChat['provider']]['keyPrefix']]), 'attr') ?>"<?= $aiChat['keySet'] ? ' hidden' : '' ?>>
             <p class="cfg-ai-help"><?= lang('Config.ai_chat_api_key_help') ?></p>
         </div>

@@ -308,7 +308,7 @@ class Config extends Secure_Controller
     /**
      * Sections of the settings home and sidebar, grouped as in the settings mockup. Each section shows one or
      * more existing form panes (saving keeps going through each form's own endpoint); two sections can share a
-     * pane, in which case the second one opens it at its anchor field.
+     * pane, in which case the second one lists the fields it shows and the first one shows the rest.
      */
     private function settingsGroups(array $data): array
     {
@@ -377,23 +377,23 @@ class Config extends Secure_Controller
                 'appearance' => [['general_tab'], [
                     ucfirst((string) ($config['theme'] ?? '')),
                     lang('Config.settings_seasonal_state', [$state(($config['seasonal_period'] ?? 'dates') !== 'off')]),
-                ], 'theme'],
+                ], ['theme', 'seasonal_period', 'seasonal_always', 'seasonal_schedule', 'login_form', 'notify_horizontal_position', 'gcaptcha_enable', 'gcaptcha_site_key', 'gcaptcha_secret_key']],
                 'regional' => [['locale_tab'], [
                     ucfirst((string) ($config['language'] ?? '')),
                     $config['timezone'] ?? '',
                     $dateTip,
-                ], 'language'],
+                ], ['country_codes', 'language', 'timezone', 'datetimeformat', 'date_or_time_format', 'financial_year']],
                 'shortcuts' => [['shortcuts_tab'], [lang('Config.settings_shortcuts_summary')]],
                 'email'     => [['email_tabs', 'message_tabs'], $email || $sms
                     ? [$email ? strtoupper((string) ($config['protocol'] ?? '')) : '', $email && ($config['protocol'] ?? '') === 'smtp' ? ($config['smtp_host'] ?? '') : '', $sms ? 'SMS' : '']
-                    : [lang('Config.settings_not_set_up')], '', ! $email && ! $sms],
+                    : [lang('Config.settings_not_set_up')], [], ! $email && ! $sms],
                 'integrations' => [['integrations_tabs'], [
                     lang('Config.mailchimp'),
                     lang(empty($data['mailchimp']['api_key_set']) ? 'Config.settings_not_connected' : 'Config.settings_connected'),
                 ]],
                 'ai_assistant' => [['ai_tabs'], $ai->usesOwnKey()
                     ? [lang('Config.settings_ai_own_key'), $ai->providerName(), $ai->model()]
-                    : [lang('Config.settings_ai_system'), $ai->providerName()], '', $ai->keyRejectedAt() !== ''],
+                    : [lang('Config.settings_ai_system'), $ai->providerName()], [], $ai->keyRejectedAt() !== ''],
                 'system_info' => [['system_tabs', 'license_tabs'], [lang('Config.settings_system_info_summary')]],
             ],
         ];
@@ -409,7 +409,7 @@ class Config extends Secure_Controller
                 $items[] = [
                     'key'       => $sectionKey,
                     'panes'     => $panes,
-                    'anchor'    => $section[2] ?? '',
+                    'fields'    => $section[2] ?? [],
                     'attention' => $section[3] ?? false,
                     'title'     => lang("Config.settings_section_{$sectionKey}"),
                     'summary'   => implode(' · ', array_filter(array_map('strval', $summaryParts), static fn (string $part): bool => trim($part) !== '')),

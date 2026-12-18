@@ -826,8 +826,9 @@ class ConfigTest extends CIUnitTestCase
             }
             $this->assertStringContainsString(esc(lang('Config.settings_section_' . $key)), $body);
         }
-        $this->assertStringContainsString('data-cfg-key="appearance" data-cfg-pane="general_tab" data-cfg-anchor="theme"', $body);
-        $this->assertStringContainsString('data-cfg-key="regional" data-cfg-pane="locale_tab" data-cfg-anchor="language"', $body);
+        $this->assertStringContainsString('data-cfg-key="register" data-cfg-pane="general_tab" data-cfg-fields=""', $body);
+        $this->assertStringContainsString('data-cfg-key="appearance" data-cfg-pane="general_tab" data-cfg-fields="theme seasonal_period seasonal_always seasonal_schedule login_form notify_horizontal_position gcaptcha_enable gcaptcha_site_key gcaptcha_secret_key"', $body);
+        $this->assertStringContainsString('data-cfg-key="regional" data-cfg-pane="locale_tab" data-cfg-fields="country_codes language timezone datetimeformat date_or_time_format financial_year"', $body);
         $this->assertStringNotContainsString('id="myTabs"', $body);
         $this->assertStringContainsString('id="cfg-receipt-preview"', $body);
     }

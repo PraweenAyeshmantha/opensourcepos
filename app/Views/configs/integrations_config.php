@@ -26,7 +26,7 @@
                                id="mailchimp_api_key"
                                class="form-control input-sm"
                                placeholder="<?= $apiKeySet ? lang('Config.mailchimp_api_key_set') : esc(lang('Config.mailchimp_api_key')) ?>"
-                               autocomplete="off">
+                               autocomplete="new-password">
                     </div>
                 </div>
                 <div class="col-xs-1 col-sm-4 col-md-5 col-lg-6">
