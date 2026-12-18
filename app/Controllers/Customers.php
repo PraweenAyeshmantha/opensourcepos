@@ -382,7 +382,12 @@ class Customers extends Persons
     public function getCsv(): DownloadResponse
     {
         $name = 'importCustomers.csv';
-        $data = file_get_contents(WRITEPATH . "uploads/$name");
+        $path = WRITEPATH . "uploads/$name";
+        if (!is_file($path)) {
+            // Hosted shops have their own writable folder; fall back to the template shipped with the app.
+            $path = ROOTPATH . "writable/uploads/$name";
+        }
+        $data = file_get_contents($path);
         return $this->response->download($name, $data);
     }
 

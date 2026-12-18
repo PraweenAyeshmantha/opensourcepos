@@ -80,15 +80,17 @@ use Config\OSPOS;
                 $uploads = FCPATH. 'uploads/';
                 $images = FCPATH. 'uploads/item_pics/';
                 $importCustomers = WRITEPATH . '/uploads/importCustomers.csv';    // TODO: This variable does not follow naming conventions for the project.
+                // A missing path must not break the page (fileperms() warns, which CodeIgniter turns into an exception).
+                $fileMode = static fn (string $path): string => file_exists($path) ? substr(sprintf('%o', fileperms($path)), -4) : 'Missing';
 
                 if (is_writable($logs)) {
-                    echo substr(sprintf("%o", fileperms($logs)), -4) . ' · ' . '<span class="text-success">&#x2713 Writable</span>';
+                    echo $fileMode($logs) . ' · ' . '<span class="text-success">&#x2713 Writable</span>';
                 } else {
-                    echo substr(sprintf("%o", fileperms($logs)), -4) . ' · ' . '<span class="text-danger">&#x2717 Not Writable</span>';
+                    echo $fileMode($logs) . ' · ' . '<span class="text-danger">&#x2717 Not Writable</span>';
                 }
 
                 clearstatcache();
-                if (is_writable($logs) && substr(decoct(fileperms($logs)), -4) != 750) {
+                if (is_writable($logs) && $fileMode($logs) != 750) {
                     echo ' · <span class="text-danger">&#x2717 Vulnerable or Incorrect Permissions</span>';
                 } else {
                     echo ' · <span class="text-success">&#x2713 Security Check Passed</span>';
@@ -99,14 +101,14 @@ use Config\OSPOS;
                 &#187; <code>[public/uploads]</code>
                 <?php
                 if (is_writable($uploads)) {
-                    echo substr(sprintf("%o", fileperms($uploads)), -4) . ' · ' . '<span class="text-success">&#x2713 Writable</span>';
+                    echo $fileMode($uploads) . ' · ' . '<span class="text-success">&#x2713 Writable</span>';
                 } else {
-                    echo substr(sprintf("%o", fileperms($uploads)), -4) . ' · ' . '<span class="text-danger">&#x2717 Not Writable</span>';
+                    echo $fileMode($uploads) . ' · ' . '<span class="text-danger">&#x2717 Not Writable</span>';
                 }
 
                 clearstatcache();
 
-                if (is_writable($uploads) && substr(decoct(fileperms($uploads)), -4) != 750) {
+                if (is_writable($uploads) && $fileMode($uploads) != 750) {
                     echo ' · <span class="text-danger">&#x2717 Vulnerable or Incorrect Permissions</span>';
                 } else {
                     echo ' · <span class="text-success">&#x2713 Security Check Passed</span>';
@@ -118,14 +120,14 @@ use Config\OSPOS;
                 &#187; <code>[public/uploads/item_pics]</code>
                 <?php
                 if (is_writable($images)) {
-                    echo substr(sprintf("%o", fileperms($images)), -4) . ' · ' . '<span class="text-success">&#x2713 Writable</span>';
+                    echo $fileMode($images) . ' · ' . '<span class="text-success">&#x2713 Writable</span>';
                 } else {
-                    echo substr(sprintf("%o", fileperms($images)), -4) . ' · ' . '<span class="text-danger">&#x2717 Not Writable</span>';
+                    echo $fileMode($images) . ' · ' . '<span class="text-danger">&#x2717 Not Writable</span>';
                 }
 
                 clearstatcache();
 
-                if (substr(decoct(fileperms($images)), -4) != 750) {
+                if ($fileMode($images) != 750) {
                     echo ' · <span class="text-danger">&#x2717 Vulnerable or Incorrect Permissions</span>';
                 } else {
                     echo ' · <span class="text-success">&#x2713 Security Check Passed</span>';
@@ -137,13 +139,13 @@ use Config\OSPOS;
                 &#187; <code>[importCustomers.csv]</code>
                 <?php
                 if (is_readable($importCustomers)) {
-                    echo substr(sprintf("%o", fileperms($importCustomers)), -4) . ' · ' . '<span class="text-success">&#x2713 Readable</span>';
+                    echo $fileMode($importCustomers) . ' · ' . '<span class="text-success">&#x2713 Readable</span>';
                 } else {
-                    echo substr(sprintf("%o", fileperms($importCustomers)), -4) . ' · ' . '<span class="text-danger">&#x2717 Not Readable</span>';
+                    echo $fileMode($importCustomers) . ' · ' . '<span class="text-danger">&#x2717 Not Readable</span>';
                 }
                 clearstatcache();
 
-                if (!((substr(decoct(fileperms($importCustomers)), -4) == 640) || (substr(decoct(fileperms($importCustomers)), -4) == 660))) {
+                if (!(($fileMode($importCustomers) == 640) || ($fileMode($importCustomers) == 660))) {
                     echo ' · <span class="text-danger">&#x2717 Vulnerable or Incorrect Permissions</span>';
                 } else {
                     echo ' · <span class="text-success">&#x2713 Security Check Passed</span>';
@@ -152,30 +154,30 @@ use Config\OSPOS;
                 ?>
                 <br>
                 <?php
-                if (!((substr(decoct(fileperms($logs)), -4) == 750)
-                    && (substr(decoct(fileperms($uploads)), -4) == 750)
-                    && (substr(decoct(fileperms($images)), -4) == 750)
-                    && ((substr(decoct(fileperms($importCustomers)), -4) == 640)
-                        || (substr(decoct(fileperms($importCustomers)), -4) == 660)))) {
+                if (!(($fileMode($logs) == 750)
+                    && ($fileMode($uploads) == 750)
+                    && ($fileMode($images) == 750)
+                    && (($fileMode($importCustomers) == 640)
+                        || ($fileMode($importCustomers) == 660)))) {
                     echo '<br><span class="text-danger"><strong>' . lang('Config.security_issue') . '</strong><br>' . lang('Config.perm_risk') . '</span><br>';
                 } else {
                     echo '<br><span class="text-success"><strong>' . lang('Config.no_risk') . '</strong></span><br>';
                 }
 
-                if (substr(decoct(fileperms($logs)), -4) != 750) {
+                if ($fileMode($logs) != 750) {
                     echo '<br><span class="text-danger">&#187; <code>[writable/logs]</code> ' . lang('Config.is_writable') . '</span>';
                 }
 
-                if (substr(decoct(fileperms($uploads)), -4) != 750) {
+                if ($fileMode($uploads) != 750) {
                     echo '<br><span class="text-danger">&#187; <code>[public/uploads]</code> ' . lang('Config.is_writable') . '</span>';
                 }
 
-                if (substr(decoct(fileperms($images)), -4) != 750) {
+                if ($fileMode($images) != 750) {
                     echo '<br><span class="text-danger">&#187; <code>[public/uploads/item_pics]</code> ' . lang('Config.is_writable') . '</span>';
                 }
 
-                if (!((substr(decoct(fileperms($importCustomers)), -4) == 640)
-                    || (substr(decoct(fileperms($importCustomers)), -4) == 660))) {
+                if (!(($fileMode($importCustomers) == 640)
+                    || ($fileMode($importCustomers) == 660))) {
                     echo '<br><span class="text-danger">&#187; <code>[importCustomers.csv]</code> ' . lang('Config.is_readable') . '</span>';
                 }
                 ?>
