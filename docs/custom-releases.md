@@ -2,6 +2,12 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.2.4 (patch) - 2026-12-18 (CloudPOS hosted register, branch saas/plans)
+
+Base df738ecf6 (custom build 1.2.3).
+
+- Settings: warn about unsaved changes only for real edits (browser autofill of secret fields no longer triggers "Leave site?"), and show Register/Appearance and Payments/Regional as separate field sets that open at the top (31a1bca35).
+
 ## 1.2.3 (patch) - 2026-12-18 (CloudPOS hosted register, branch saas/plans)
 
 Base c820b7f19 (custom build 1.2.1). 1.2.2 was the CloudPOS plans image (`cloudpos-register:1.2.2-plans`), which kept the 1.2.1 footer.
