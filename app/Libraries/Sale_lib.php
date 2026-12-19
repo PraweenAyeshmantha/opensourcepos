@@ -260,14 +260,16 @@ class Sale_lib
     public function set_cart(array $cart_data, bool $preserveBillDiscount = false): void
     {
         $previous = $this->session->get('sales_cart') ?? [];
-        $fields = static function (array $cart): array {
+        // Stored decimals such as 1.000 come back from the registers as 1, so amounts are compared by value.
+        $number = static fn (mixed $value): ?string => is_numeric($value) ? bcadd((string) $value, '0', 8) : null;
+        $fields = static function (array $cart) use ($number): array {
             return array_map(static fn (array $line): array => [
-                $line['item_id'] ?? null,
-                $line['item_location'] ?? null,
-                $line['quantity'] ?? null,
-                $line['price'] ?? null,
-                $line['discount'] ?? null,
-                $line['discount_type'] ?? null,
+                (int) ($line['item_id'] ?? 0),
+                (int) ($line['item_location'] ?? 0),
+                $number($line['quantity'] ?? null),
+                $number($line['price'] ?? null),
+                $number($line['discount'] ?? null),
+                (int) ($line['discount_type'] ?? 0),
             ], $cart);
         };
         foreach ($cart_data as &$line) {

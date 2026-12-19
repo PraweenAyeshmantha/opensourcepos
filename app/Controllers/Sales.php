@@ -1123,7 +1123,10 @@ class Sales extends Secure_Controller
 
             $this->sale_lib->edit_item($line, $description, $serialnumber, $quantity, $discount, $discount_type, $price, $discounted_total, $name);
 
-            $this->sale_lib->empty_payments();
+            // A bill discount that survives the edit means no amount changed, so the payments still match the total.
+            if (!$this->sale_lib->billDiscountClearsOnEdit()) {
+                $this->sale_lib->empty_payments();
+            }
 
             $data['warning'] = $this->sale_lib->out_of_stock($this->sale_lib->get_item_id($line), $item_location);
         } else {

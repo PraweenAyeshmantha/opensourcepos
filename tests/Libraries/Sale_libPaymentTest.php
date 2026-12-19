@@ -254,6 +254,22 @@ class Sale_libPaymentTest extends CIUnitTestCase
         $this->assertSame('10.00', $this->saleLib->get_cart()[1]['bill_discount']);
     }
 
+    public function testSetCart_PreservesBillDiscountWhenOnlyNumberFormatChanges(): void
+    {
+        $cart = [1 => ['item_id' => '1', 'item_location' => '1', 'quantity' => '1.000', 'price' => '100.00', 'discount' => '0.00', 'discount_type' => '0']];
+        $this->saleLib->set_cart($cart);
+        $this->saleLib->applyBillDiscount('fixed', '10');
+        $this->saleLib->addPayment('credit', '10');
+        $payments = $this->saleLib->getPayments();
+        $cart = $this->saleLib->get_cart();
+        $cart[1] = array_merge($cart[1], ['item_id' => 1, 'item_location' => 1, 'quantity' => '1', 'price' => 100.0, 'discount' => 0, 'discount_type' => 0]);
+
+        $this->saleLib->set_cart($cart);
+
+        $this->assertSame('10.00', $this->saleLib->get_cart()[1]['bill_discount']);
+        $this->assertSame($payments, $this->saleLib->getPayments());
+    }
+
     // ========== getPayments / setPayments ==========
 
     public function testGetPaymentsReturnsEmptyArrayInitially(): void

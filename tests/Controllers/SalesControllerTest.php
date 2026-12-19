@@ -2779,6 +2779,61 @@ class SalesControllerTest extends CIUnitTestCase
         $this->get('/sales')->assertDontSee($label);
     }
 
+    public function testPostEditItem_KeepsBillDiscountAndPaymentsWhenAmountsAreUnchanged(): void
+    {
+        foreach (['sale' => '1', 'return' => '-1'] as $mode => $quantity) {
+            $employeeId = $this->createBillDiscountEmployee();
+            $this->buildBillCart($employeeId, $mode, [[$this->createPricedItem(), '10.00', $quantity], [$this->createPricedItem(), '5.00', $quantity]]);
+            $this->postBillDiscount('10', 'percent');
+            $allocations = array_column(Services::session()->get('sales_cart'), 'bill_discount', 'line');
+            $payments = ['Cash' => ['payment_type' => 'Cash', 'payment_amount' => bcmul('13.50', $quantity, 2), 'cash_refund' => 0, 'cash_adjustment' => 0]];
+
+            foreach ([
+                'other decimals' => ['quantity' => $quantity . '.000', 'price' => '10', 'discount' => '0.00'],
+                'short decimals' => ['quantity' => $quantity, 'price' => '10.0', 'discount' => '0'],
+                'name only'      => ['name' => 'Renamed line'],
+                'description'    => ['description' => 'Gift wrapped'],
+            ] as $case => $changes) {
+                $this->withSession(array_merge($_SESSION, ['sales_payments' => $payments]));
+                $response = $this->editBillLine(1, $changes);
+
+                $session = Services::session();
+                $response->assertDontSee(lang('Sales.bill_discount_cleared'));
+                $this->assertSame($allocations, array_column($session->get('sales_cart'), 'bill_discount', 'line'), "$mode $case");
+                $this->assertSame($payments, $session->get('sales_payments'), "$mode $case");
+                $this->assertSame(0, bccomp((string) ($session->get('sales_bill_discount')['value'] ?? '0'), '10', 4), "$mode $case");
+                $this->assertNull($session->get('sales_bill_discount_reapply'), "$mode $case");
+            }
+            $this->assertSame('Renamed line', Services::session()->get('sales_cart')[1]['name']);
+        }
+    }
+
+    public function testPostEditItem_ClearsBillDiscountAndPaymentsWhenAnAmountChanges(): void
+    {
+        foreach ([['quantity' => '1.001'], ['price' => '10.01'], ['discount' => '1'], ['discount' => '1', 'discount_type' => (string) FIXED]] as $changes) {
+            $employeeId = $this->createBillDiscountEmployee();
+            $this->buildBillCart($employeeId, 'sale', [[$this->createPricedItem(), '10.00', '1']]);
+            $this->postBillDiscount('10', 'percent');
+            $this->withSession(array_merge($_SESSION, ['sales_payments' => ['Cash' => ['payment_type' => 'Cash', 'payment_amount' => '9.00', 'cash_refund' => 0, 'cash_adjustment' => 0]]]));
+
+            $this->editBillLine(1, $changes)->assertSee(lang('Sales.bill_discount_cleared'));
+
+            $session = Services::session();
+            $this->assertSame(0, bccomp((string) $session->get('sales_cart')[1]['bill_discount'], '0', 4), json_encode($changes));
+            $this->assertEmpty($session->get('sales_payments'), json_encode($changes));
+        }
+    }
+
+    public function testPostEditItem_ClearsPaymentsWithoutBillDiscount(): void
+    {
+        $this->buildBillCart($this->createBillDiscountEmployee(), 'sale', [[$this->createPricedItem(), '10.00', '1']]);
+        $this->withSession(array_merge($_SESSION, ['sales_payments' => ['Cash' => ['payment_type' => 'Cash', 'payment_amount' => '10.00', 'cash_refund' => 0, 'cash_adjustment' => 0]]]));
+
+        $this->editBillLine(1, ['quantity' => '2']);
+
+        $this->assertEmpty(Services::session()->get('sales_payments'));
+    }
+
     private const SALE_TEMP_TABLES = ['sales_items_taxes_temp', 'sales_payments_temp', 'sales_items_temp', 'sales_report_payments_temp', 'sumpay_taxes_temp', 'sumpay_items_temp', 'sumpay_payments_temp'];
 
     private function dropSaleTempTables(): void
