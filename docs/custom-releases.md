@@ -2,6 +2,13 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.4.0 (minor) - 2026-12-19 (CloudPOS hosted register, branch saas/plans)
+
+Base a7ce3f434 (custom build 1.3.0).
+
+- Bill discounts on manual returns, a confirmation before a line change clears a bill discount, and one-click reapply (e98f14ad0).
+- Keep the bill discount and payments when a line is saved unchanged or only its name, description or serial number changes (d4d587ecb).
+
 ## 1.3.0 (minor) - 2026-12-18 (CloudPOS hosted register, branch saas/plans)
 
 Base 1d43cfbe6 (custom build 1.2.4).
