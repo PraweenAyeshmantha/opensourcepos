@@ -67,7 +67,8 @@ if ($hasCustomer) {
 $employeeName               = trim("{$user_info->first_name} {$user_info->last_name}");
 $locationName               = $stock_locations[$stock_location] ?? '';
 $tableName                  = $config['dinner_table_enable'] ? ($empty_tables[$selected_table] ?? '') : '';
-$billDiscountAllowed        = $cartCount > 0 && $mode !== 'return';
+$billDiscountBlock          = $cartCount > 0 ? ($bill_discount_block ?? null) : null;
+$billDiscountAllowed        = $cartCount > 0 && $billDiscountBlock === null;
 $hasBillDiscount            = bccomp((string) $bill_discount_total, '0', totals_decimals()) !== 0;
 $subtotalBeforeBillDiscount = bcadd((string) $subtotal, (string) $bill_discount_total, totals_decimals());
 $hasDuePayment              = false;
@@ -87,6 +88,14 @@ $billDiscountFormatter->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, 4);
 $billDiscountFormatter->setAttribute(NumberFormatter::GROUPING_USED, 0);
 $billDiscountValue = $billDiscountFormatter->format((float) ($bill_discount_settings['value'] ?? 0));
 $billDiscountType  = $bill_discount_settings['type'] ?? 'fixed';
+// A return's allocation is negative and adds back to the (negative) subtotal, so it shows with a plus sign.
+$billDiscountSign   = bccomp((string) $bill_discount_total, '0', totals_decimals()) < 0 ? '+' : '−';
+$billDiscountAmount = to_currency(ltrim((string) $bill_discount_total, '-'));
+$billDiscountReapply      = $bill_discount_reapply ?? [];
+$billDiscountReapplyValue = $billDiscountReapply === [] ? '' : $billDiscountFormatter->format((float) $billDiscountReapply['value']);
+$billDiscountReapplyLabel = $billDiscountReapply === [] ? '' : lang('Sales.bill_discount_reapply', [
+    $billDiscountReapply['type'] === 'percent' ? $billDiscountReapplyValue . '%' : to_currency((string) $billDiscountReapply['value']),
+]);
 
 $lines = [];
 
@@ -149,6 +158,7 @@ $posConfig = [
     'posMode'            => (bool) $pos_mode,
     'paymentsCoverTotal' => (bool) $payments_cover_total,
     'canComplete'        => $canCompleteSale,
+    'clearsBillDiscount' => (bool) ($bill_discount_confirm ?? false),
     'hasCustomer'        => $hasCustomer,
     'itemEditor'         => ! empty($config['sale_item_editor']),
     'cashMode'           => (int) $cash_mode === 1,
@@ -174,6 +184,7 @@ $posConfig = [
         'catalogKits'        => lang('Sales.catalog_kits'),
         'catalogLoadMore'    => lang('Sales.catalog_load_more'),
         'catalogUnavailable' => lang('Sales.catalog_unavailable'),
+        'confirmBillClear'   => lang('Sales.bill_discount_confirm_clear'),
         'confirmCancel'      => lang('Sales.confirm_cancel_sale'),
         'exact'              => lang('Sales.pos_exact'),
         'giftcardNumber'     => lang('Sales.giftcard_number'),
@@ -193,7 +204,7 @@ $posConfig = [
 
 <?php if (empty($registerFragment)): ?>
 <?= view('partial/header') ?>
-<link rel="stylesheet" href="<?= base_url('css/pos_modern.css?v=2') ?>">
+<link rel="stylesheet" href="<?= base_url('css/pos_modern.css?v=3') ?>">
 <?php endif; ?>
 
 <div id="sales-register" class="pm pm-<?= esc($posLayout, 'attr') ?>">
@@ -230,6 +241,6 @@ $posConfig = [
 </div>
 
 <?php if (empty($registerFragment)): ?>
-<script src="<?= base_url('js/pos_modern.js?v=2') ?>"></script>
+<script src="<?= base_url('js/pos_modern.js?v=3') ?>"></script>
 <?= view('partial/footer') ?>
 <?php endif; ?>

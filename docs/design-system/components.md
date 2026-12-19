@@ -14,6 +14,7 @@ The register's secondary buttons, in four sizes on white with a 1px `pm-line` bo
 | `pm-btn pm-btn-dark` | 48px | `radius-xl` | The one dark toolbar action, + New Item (`pm-navy`, 600) |
 | `pm-btn-md` | 44px | `radius-lg` | Sale-panel row: Bill discount, Suspend, Cancel |
 | `pm-btn-md pm-btn-danger` | 44px | `radius-lg` | Cancel sale only: `pm-danger` text, `pm-danger-line` border |
+| `pm-btn-md pm-reapply` | 44px | `radius-lg` | Full width, under the totals: "Reapply 10% bill discount" after a line change cleared the discount |
 | `pm-btn-sm` | 36px | `radius-md` | Inline actions in a box: Change customer |
 | `pm-btn-xs` | 32px | `radius-md` | Card-head actions: Remove, + New Customer |
 | `pm-icon-btn` | 44 × 44px | `radius-lg` | Icon-only, with an `aria-label`: the ⋯ sale menu |
@@ -103,8 +104,8 @@ Data comes from `sales/catalog` (value, name, price, stock, low, pinned). A kit 
 
 The sale's numbers, right above the money action.
 
-- **Touch** `pm-totals` at the foot of the sale panel: Subtotal · N items, then Bill discount (`pm-positive`, with a − sign) and one row per tax when present, then **Total** at `amount-md` (30px/700). Bill discount / Suspend / Cancel and Charge follow underneath.
-- **Scanner** `pm-card pm-sum-card`: the same rows, a `pm-rule`, then **Amount Due** at `amount-lg` (36px/700); it reflects payments already taken.
+- **Touch** `pm-totals` at the foot of the sale panel: Subtotal · N items, then Bill discount (`pm-positive`, with a − sign, or + on a return, where the allocation reduces the refund) and one row per tax when present, then **Total** at `amount-md` (30px/700). Bill discount / Suspend / Cancel and Charge follow underneath, then either the reapply button or a `pm-card-note` saying why a bill discount is not available (a receipt-based return or a cart mixing sales and returns).
+- **Scanner** `pm-card pm-sum-card`: the same rows, a `pm-rule`, then **Amount Due** at `amount-lg` (36px/700); it reflects payments already taken. The reapply button or the unavailable note sits at the end of the card.
 
 Labels left in `pm-muted`, amounts right. All figures come formatted from the backend (`to_currency`); the UI never computes a total.
 

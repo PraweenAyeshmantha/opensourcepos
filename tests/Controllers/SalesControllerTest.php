@@ -3,7 +3,18 @@
 namespace Tests\Controllers;
 
 use App\Controllers\Sales;
+use App\Libraries\Sale_lib;
+use App\Libraries\Tax_lib;
+use App\Models\Enums\Rounding_mode;
+use App\Models\Reports\Detailed_item_sales;
+use App\Models\Reports\Detailed_sales;
+use App\Models\Reports\Summary_discounts;
+use App\Models\Reports\Summary_payments;
+use App\Models\Reports\Summary_sales;
+use App\Models\Reports\Summary_taxes;
 use CodeIgniter\Database\Config;
+use CodeIgniter\Test\TestResponse;
+use ReflectionMethod;
 use CodeIgniter\Test\CIUnitTestCase;
 use App\Models\Appconfig;
 use CodeIgniter\Test\DatabaseTestTrait;
@@ -2466,5 +2477,586 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertTrue(json_decode($response->getJSON(), true)['success']);
         $row = Database::connect()->table('items')->where('item_id', $itemId)->get()->getRowArray();
         $this->assertSame('Typed at till', $row['description']);
+    }
+
+    public function testPostApplyBillDiscount_AcceptsManualReturnWithReversedAllocation(): void
+    {
+        $employeeId = $this->createBillDiscountEmployee();
+        $first = $this->createPricedItem();
+        $second = $this->createPricedItem();
+        $this->buildBillCart($employeeId, 'return', [[$first, '19.99', '-1'], [$second, '7.49', '-3']]);
+
+        $this->postBillDiscount('2', 'fixed');
+        $cart = Services::session()->get('sales_cart');
+        $this->assertSame('-0.94', $cart[1]['bill_discount']);
+        $this->assertSame('-1.06', $cart[2]['bill_discount']);
+
+        $this->postBillDiscount('7.5', 'percent');
+        $cart = Services::session()->get('sales_cart');
+        $this->assertSame('-1.50', $cart[1]['bill_discount']);
+        $this->assertSame('-1.68', $cart[2]['bill_discount']);
+        $this->assertSame(['type' => 'percent', 'value' => '7.5000'], Services::session()->get('sales_bill_discount'));
+        $this->withPosUi(POS_UI_MODERN, function (): void {
+            $this->get('/sales')->assertSee('+' . to_currency('3.18'));
+            $this->withSession();
+        });
+
+        [$html, $saleId] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-02-01');
+
+        $this->assertSame(to_currency('-39.28'), $this->documentTotal($html));
+        $reports = $this->assertReportsMatchDocument($this->documentTotal($html), '2041-02-01', 'returns');
+        $this->assertSame(to_currency('-3.18'), to_currency($reports['bill_discount']));
+        $saved = Database::connect()->table('sales')->where('sale_id', $saleId)->get()->getRowArray();
+        $this->assertSame('percent', $saved['bill_discount_type']);
+        $this->assertSame(SALE_TYPE_RETURN, (int) $saved['sale_type']);
+    }
+
+    public function testPostApplyBillDiscount_RejectsStackingOnReceiptReturn(): void
+    {
+        $employeeId = $this->createBillDiscountEmployee();
+        $first = $this->createPricedItem();
+        $second = $this->createPricedItem();
+        $this->buildBillCart($employeeId, 'sale', [[$first, '19.99', '1'], [$second, '7.49', '3']]);
+        $this->postBillDiscount('7.5', 'percent');
+        [$saleHtml, $saleId] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-02-02');
+        $this->assertSame(to_currency('39.28'), $this->documentTotal($saleHtml));
+
+        $this->startReceiptReturn($employeeId, $saleId);
+        $response = $this->postBillDiscount('10', 'percent');
+
+        $response->assertSee(lang('Sales.bill_discount_receipt_return'));
+        $cart = Services::session()->get('sales_cart');
+        $this->assertSame(0, bccomp((string) $cart[1]['bill_discount'], '-1.50', 4));
+        $this->assertSame(0, bccomp((string) $cart[2]['bill_discount'], '-1.68', 4));
+        $this->assertSame([], Services::session()->get('sales_bill_discount') ?? []);
+        [$html] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-02-20');
+        $this->assertSame(to_currency('-39.28'), $this->documentTotal($html));
+        $this->assertReportsMatchDocument($this->documentTotal($html), '2041-02-20', 'returns');
+
+        $undiscountedSale = $this->createSale($employeeId);
+        $this->startReceiptReturn($employeeId, $undiscountedSale);
+        $this->postBillDiscount('10', 'percent')->assertSee(lang('Sales.bill_discount_receipt_return'));
+        $this->assertSame(0, bccomp((string) array_values(Services::session()->get('sales_cart'))[0]['bill_discount'], '0', 4));
+    }
+
+    public function testPostApplyBillDiscount_RejectsMixedSaleAndReturnLines(): void
+    {
+        $employeeId = $this->createBillDiscountEmployee();
+        $returned = $this->createPricedItem();
+        $sold = $this->createPricedItem();
+        $this->buildBillCart($employeeId, 'return', [[$returned, '10.00', '-1'], [$sold, '4.00', '2']]);
+
+        $response = $this->postBillDiscount('10', 'percent');
+
+        $response->assertSee(lang('Sales.bill_discount_mixed'));
+        foreach (Services::session()->get('sales_cart') as $line) {
+            $this->assertSame(0, bccomp((string) $line['bill_discount'], '0', 4));
+        }
+        $register = $this->get('/sales');
+        $register->assertSee(lang('Sales.bill_discount_mixed'));
+        $this->assertStringNotContainsString('id="bill_discount_form"', $register->getBody());
+    }
+
+    public function testPostEditItem_ProratesPartialReceiptReturn(): void
+    {
+        $employeeId = $this->createBillDiscountEmployee();
+        $first = $this->createPricedItem();
+        $second = $this->createPricedItem();
+        $this->buildBillCart($employeeId, 'sale', [[$first, '3.33', '7'], [$second, '5.00', '1']]);
+        $this->postBillDiscount('10', 'percent');
+        $cart = Services::session()->get('sales_cart');
+        $this->assertSame('2.33', $cart[1]['bill_discount']);
+        $this->assertSame('0.50', $cart[2]['bill_discount']);
+        [, $saleId] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-02-03');
+
+        $this->startReceiptReturn($employeeId, $saleId);
+        $this->editBillLine(1, ['quantity' => '-3'])->assertDontSee(lang('Sales.bill_discount_cleared'));
+
+        $cart = Services::session()->get('sales_cart');
+        $this->assertSame('-1.00', $cart[1]['bill_discount']);
+        $this->assertSame(0, bccomp((string) $cart[2]['bill_discount'], '-0.50', 4));
+        $this->editBillLine(1, ['price' => '3.00'])->assertSee(lang('Sales.bill_discount_receipt_line'));
+        $this->editBillLine(1, ['quantity' => '-8'])->assertSee(lang('Sales.bill_discount_receipt_line'));
+        $this->editBillLine(1, ['quantity' => '2'])->assertSee(lang('Sales.bill_discount_receipt_line'));
+        $this->assertSame('-3', rtrim(rtrim((string) Services::session()->get('sales_cart')[1]['quantity'], '0'), '.'));
+        $this->get('/sales/deleteItem/2')->assertStatus(200);
+        $this->withSession();
+        $cart = Services::session()->get('sales_cart');
+        $this->assertCount(1, $cart);
+        $this->assertSame('-1.00', $cart[1]['bill_discount']);
+
+        [$html] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-02-04');
+
+        $this->assertSame(to_currency('-8.99'), $this->documentTotal($html));
+        $reports = $this->assertReportsMatchDocument($this->documentTotal($html), '2041-02-04', 'returns');
+        $this->assertSame(to_currency('-1.00'), to_currency($reports['bill_discount']));
+    }
+
+    public function testPostComplete_ReconcilesReceiptReturnWithSplitRefund(): void
+    {
+        $employeeId = $this->createBillDiscountEmployee();
+        $first = $this->createPricedItem(['VAT' => '10']);
+        $second = $this->createPricedItem(['VAT' => '10']);
+        $this->buildBillCart($employeeId, 'sale', [[$first, '12.00', '2'], [$second, '8.00', '1']]);
+        $this->postBillDiscount('4', 'fixed');
+        $this->assertSame('20.8', bcsub($this->billAmountDue(), '10', 1));
+        [$saleHtml, $saleId] = $this->completeBillSale([lang('Sales.cash') => '10.00', lang('Sales.debit') => '20.80'], '2041-02-05');
+        $this->assertSame(to_currency('30.80'), $this->documentTotal($saleHtml));
+        $this->assertReportsMatchDocument($this->documentTotal($saleHtml), '2041-02-05', 'sales');
+
+        $this->startReceiptReturn($employeeId, $saleId);
+        [$html] = $this->completeBillSale([lang('Sales.cash') => '-10.00', lang('Sales.debit') => '-20.80'], '2041-02-06');
+
+        $this->assertSame(to_currency('-30.80'), $this->documentTotal($html));
+        $reports = $this->assertReportsMatchDocument($this->documentTotal($html), '2041-02-06', 'returns');
+        $this->assertSame(to_currency('-2.80'), to_currency($reports['tax']));
+        $this->assertSame(to_currency('-4.00'), to_currency($reports['bill_discount']));
+    }
+
+    public function testPostComplete_ReconcilesDestinationCascadingTaxWithBillDiscount(): void
+    {
+        [$taxCodeId, $categoryId] = $this->createCascadingTaxCode();
+        $settings = [
+            'use_destination_based_tax' => '1', 'default_tax_code' => (string) $taxCodeId,
+            'default_tax_category' => (string) $categoryId, 'tax_included' => '0', 'receipt_show_taxes' => '1',
+        ];
+        $this->withSettings($settings, function () use ($categoryId): void {
+            // A walk-in sale and a customer without a tax code both fall back to the default tax code.
+            foreach (['2041-02-07' => false, '2041-02-21' => true] as $date => $withCustomer) {
+                $employeeId = $this->createBillDiscountEmployee();
+                $first = $this->createPricedItem([], $categoryId);
+                $second = $this->createPricedItem([], $categoryId);
+                $session = $withCustomer ? ['sales_customer' => $this->createAddressedCustomer()] : [];
+                $this->buildBillCart($employeeId, 'sale', [[$first, '19.99', '1'], [$second, '7.49', '3']], $session);
+
+                $this->postBillDiscount('7.5', 'percent');
+                [$html, $saleId] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], $date);
+
+                $this->assertSame(to_currency('45.36'), $this->documentTotal($html));
+                $reports = $this->assertReportsMatchDocument($this->documentTotal($html), $date, 'sales', oneTaxPerLine: false);
+                $this->assertSame(to_currency('6.08'), to_currency($reports['tax']));
+                $taxes = Database::connect()->table('sales_taxes')->where('sale_id', $saleId)->orderBy('print_sequence')->get()->getResultArray();
+                $this->assertSame(['1.96', '4.12'], array_map(static fn (array $tax): string => bcadd((string) $tax['sale_tax_amount'], '0', 2), $taxes));
+            }
+        });
+    }
+
+    public function testPostComplete_ReconcilesInclusiveAndExclusiveTaxWithBillDiscount(): void
+    {
+        foreach (['0' => ['2041-02-08', '25.98'], '1' => ['2041-02-09', '23.83']] as $taxIncluded => [$date, $expectedTotal]) {
+            $this->withSettings(['tax_included' => (string) $taxIncluded, 'receipt_show_taxes' => '1'], function () use ($date, $expectedTotal): void {
+                $employeeId = $this->createBillDiscountEmployee();
+                $first = $this->createPricedItem(['VAT10' => '10']);
+                $second = $this->createPricedItem(['VAT5' => '5']);
+                $this->buildBillCart($employeeId, 'sale', [[$first, '10.99', '2'], [$second, '5.25', '1']]);
+
+                $this->postBillDiscount('12.5', 'percent');
+                $cart = Services::session()->get('sales_cart');
+                $this->assertSame('2.74', $cart[1]['bill_discount']);
+                $this->assertSame('0.66', $cart[2]['bill_discount']);
+                [$html] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], $date);
+
+                $this->assertSame(to_currency($expectedTotal), $this->documentTotal($html));
+                $this->assertReportsMatchDocument($this->documentTotal($html), $date, 'sales');
+            });
+        }
+    }
+
+    public function testApplyBillDiscount_AcceptsZeroAndThreeDecimalCurrencies(): void
+    {
+        $this->withSettings(['currency_decimals' => '0', 'tax_decimals' => '0', 'tax_included' => '0'], function (): void {
+            $employeeId = $this->createBillDiscountEmployee();
+            $first = $this->createPricedItem(['VAT' => '10']);
+            $second = $this->createPricedItem();
+            $this->buildBillCart($employeeId, 'sale', [[$first, '1999', '1'], [$second, '749', '3']]);
+
+            $this->postBillDiscount('333.5', 'fixed')->assertSee(lang('Sales.bill_discount_invalid'));
+            $this->postBillDiscount('7.5', 'percent');
+            $cart = Services::session()->get('sales_cart');
+            $this->assertSame('150', $cart[1]['bill_discount']);
+            $this->assertSame('168', $cart[2]['bill_discount']);
+            [$html] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-02-10');
+
+            $this->assertSame(to_currency('4113'), $this->documentTotal($html));
+            $this->assertReportsMatchDocument($this->documentTotal($html), '2041-02-10', 'sales');
+        });
+        $this->withSettings(['currency_decimals' => '3', 'tax_decimals' => '3', 'tax_included' => '0'], function (): void {
+            $employeeId = $this->createBillDiscountEmployee();
+            $first = $this->createPricedItem(['VAT' => '10']);
+            $second = $this->createPricedItem();
+            $this->buildBillCart($employeeId, 'sale', [[$first, '1.23', '1'], [$second, '0.49', '3']]);
+
+            $this->postBillDiscount('0.125', 'fixed');
+            $cart = Services::session()->get('sales_cart');
+            $this->assertSame('0.057', $cart[1]['bill_discount']);
+            $this->assertSame('0.068', $cart[2]['bill_discount']);
+            $this->postBillDiscount('3.3333', 'percent');
+            $cart = Services::session()->get('sales_cart');
+            $this->assertSame('0.041', $cart[1]['bill_discount']);
+            $this->assertSame('0.049', $cart[2]['bill_discount']);
+            [$html] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-02-11');
+
+            $this->assertSame(to_currency('2.729'), $this->documentTotal($html));
+            // Upstream stores payment amounts with two decimals, so a 3-decimal tender is saved rounded.
+            $this->assertReportsMatchDocument($this->documentTotal($html), '2041-02-11', 'sales', paymentTotal: to_currency('2.730'));
+        });
+    }
+
+    public function testPostComplete_ReconcilesEveryDocumentTemplateWithBillDiscount(): void
+    {
+        $cases = [
+            'receipt_default' => ['sale', ['receipt_template' => 'receipt_default'], 'sales', 'receipt', 'receipt_email'],
+            'receipt_short'   => ['sale', ['receipt_template' => 'receipt_short'], 'sales', 'receipt', 'receipt_email'],
+            'invoice'         => ['sale_invoice', ['invoice_type' => 'invoice'], 'sales', 'invoice', 'invoice_email'],
+            'tax_invoice'     => ['sale_invoice', ['invoice_type' => 'tax_invoice'], 'sales', 'invoice', 'invoice_email'],
+            'quote'           => ['sale_quote', [], 'quotes', null, 'quote_email'],
+            'work_order'      => ['sale_work_order', [], 'work_orders', null, 'work_order_email'],
+        ];
+        $day = 11;
+        foreach ($cases as $template => [$mode, $settings, $reportType, $reprint, $emailView]) {
+            $date = '2041-03-' . str_pad((string) ++$day, 2, '0', STR_PAD_LEFT);
+            $this->withSettings($settings + ['tax_included' => '0', 'receipt_show_taxes' => '1'], function () use ($template, $mode, $reportType, $reprint, $emailView, $date): void {
+                $employeeId = $this->createBillDiscountEmployee();
+                $first = $this->createPricedItem(['VAT' => '10']);
+                $second = $this->createPricedItem();
+                $numbers = [
+                    'sales_invoice_number' => 'BD-INV-' . uniqid(), 'sales_quote_number' => 'BD-Q-' . uniqid(),
+                    'sales_work_order_number' => 'BD-WO-' . uniqid(), 'sales_price_work_orders' => '1',
+                ];
+                $this->buildBillCart($employeeId, $mode, [[$first, '19.99', '1'], [$second, '7.49', '3']], $numbers);
+                $this->postBillDiscount('7.5', 'percent');
+                $payments = $mode === 'sale_quote' ? [] : [lang('Sales.cash') => $this->billAmountDue()];
+
+                [$html, $saleId] = $this->completeBillSale($payments, $date);
+
+                $total = $this->documentTotal($html);
+                $this->assertSame(to_currency('41.13'), $total, $template);
+                $this->assertReportsMatchDocument($total, $date, $reportType, completed: $reprint !== null);
+                if ($reprint !== null) {
+                    $this->dropSaleTempTables();
+                    $this->withSession(['person_id' => $employeeId, 'menu_group' => 'home']);
+                    $this->assertSame($total, $this->documentTotal($this->get("/sales/$reprint/$saleId")->getBody()), "$template reprint");
+                }
+                $this->assertSame($total, $this->documentTotal($this->renderStoredDocument($employeeId, $saleId, $emailView)), "$template $emailView");
+            });
+        }
+    }
+
+    public function testPostEditItem_ConfirmsAndOffersReapplyOfClearedBillDiscount(): void
+    {
+        $employeeId = $this->createBillDiscountEmployee();
+        $itemId = $this->createPricedItem();
+        $this->buildBillCart($employeeId, 'sale', [[$itemId, '10.00', '2']]);
+        $this->postBillDiscount('10', 'percent');
+        $this->withPosUi(POS_UI_TRADITIONAL, function (): void {
+            $this->assertStringContainsString('let billDiscountConfirm = true;', $this->get('/sales')->getBody());
+            $this->withSession();
+        });
+        $this->withPosUi(POS_UI_MODERN, function (): void {
+            $this->assertTrue($this->modernRegisterConfig($this->get('/sales')->getBody())['clearsBillDiscount']);
+            $this->withSession();
+        });
+
+        $this->editBillLine(1, ['quantity' => '3'])->assertSee(lang('Sales.bill_discount_cleared'));
+
+        $this->assertSame(0, bccomp((string) Services::session()->get('sales_cart')[1]['bill_discount'], '0', 4));
+        $label = lang('Sales.bill_discount_reapply', ['10%']);
+        $this->withPosUi(POS_UI_TRADITIONAL, function () use ($label): void {
+            $register = $this->get('/sales');
+            $this->withSession();
+            $register->assertSee($label);
+            $this->assertStringContainsString('let billDiscountConfirm = false;', $register->getBody());
+        });
+        $this->withPosUi(POS_UI_MODERN, function () use ($label): void {
+            $modern = $this->get('/sales');
+            $this->withSession();
+            $modern->assertSee($label);
+            $this->assertStringContainsString('data-pm-action="bill-discount-reapply" data-value="10" data-type="percent"', $modern->getBody());
+        });
+        $this->postBillDiscount('10', 'percent');
+        $this->assertSame('3.00', Services::session()->get('sales_cart')[1]['bill_discount']);
+        $this->assertNull(Services::session()->get('sales_bill_discount_reapply'));
+        $this->get('/sales')->assertDontSee($label);
+    }
+
+    private const SALE_TEMP_TABLES = ['sales_items_taxes_temp', 'sales_payments_temp', 'sales_items_temp', 'sales_report_payments_temp', 'sumpay_taxes_temp', 'sumpay_items_temp', 'sumpay_payments_temp'];
+
+    private function dropSaleTempTables(): void
+    {
+        $db = Database::connect();
+        foreach (self::SALE_TEMP_TABLES as $table) {
+            $db->query('DROP TEMPORARY TABLE IF EXISTS ' . $db->prefixTable($table));
+        }
+    }
+
+    private function withSettings(array $settings, callable $test): void
+    {
+        $config = config(OSPOS::class);
+        $previous = [];
+        foreach ($settings as $key => $value) {
+            $previous[$key] = array_key_exists($key, $config->settings) ? [$config->settings[$key]] : null;
+            $config->settings[$key] = $value;
+        }
+        $scale = bcscale();
+        try {
+            $test();
+        } finally {
+            foreach ($previous as $key => $value) {
+                if ($value === null) {
+                    unset($config->settings[$key]);
+                } else {
+                    $config->settings[$key] = $value[0];
+                }
+            }
+            bcscale($scale);
+        }
+    }
+
+    private function createBillDiscountEmployee(): int
+    {
+        return $this->createEmployee(
+            first_name: 'Bill',
+            last_name:  'Discount',
+            email:      'bill.discount.' . uniqid() . '@test.com',
+            username:   'bill_discount_' . uniqid(),
+            grants: [
+                ['permission_id' => 'sales', 'menu_group' => 'home'],
+                ['permission_id' => 'sales_stock', 'menu_group' => 'home'],
+                ['permission_id' => 'sales_change_price', 'menu_group' => 'home'],
+                ['permission_id' => 'reports_sales', 'menu_group' => 'home'],
+            ],
+        );
+    }
+
+    private function createPricedItem(array $taxes = [], ?int $taxCategoryId = null): int
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $db = Database::connect();
+        if ($taxCategoryId !== null) {
+            $db->table('items')->where('item_id', $itemId)->update(['tax_category_id' => $taxCategoryId]);
+        }
+        foreach ($taxes as $name => $percent) {
+            $db->table('items_taxes')->insert(['item_id' => $itemId, 'name' => $name, 'percent' => $percent]);
+        }
+
+        return $itemId;
+    }
+
+    private function createAddressedCustomer(): int
+    {
+        $db = Database::connect();
+        $db->table('people')->insert([
+            'first_name' => 'Destination', 'last_name' => 'Customer', 'phone_number' => '555-0400',
+            'email' => 'destination-' . uniqid() . '@test.com', 'address_1' => '1 Main Street', 'address_2' => '',
+            'city' => 'Springfield', 'state' => 'Lakes', 'zip' => '12345', 'country' => '', 'comments' => '',
+        ]);
+        $personId = (int) $db->insertID();
+        $db->table('customers')->insert(['person_id' => $personId, 'employee_id' => 1, 'taxable' => 1]);
+
+        return $personId;
+    }
+
+    /**
+     * @return array{0: int, 1: int} Tax code and tax category: 5% state tax, then 10% city tax on the price plus the state tax.
+     */
+    private function createCascadingTaxCode(): array
+    {
+        $db = Database::connect();
+        $unique = uniqid();
+        $db->table('tax_codes')->insert(['tax_code' => 'BD' . substr($unique, -8), 'tax_code_name' => 'Cascade', 'city' => "City $unique", 'state' => "State $unique"]);
+        $codeId = (int) $db->insertID();
+        $db->table('tax_categories')->insert(['tax_category' => 'Cascade ' . $unique, 'tax_group_sequence' => 0]);
+        $categoryId = (int) $db->insertID();
+        foreach ([['ST5', '5', 0], ['CT10', '10', 1]] as [$group, $rate, $cascade]) {
+            $db->table('tax_jurisdictions')->insert([
+                'jurisdiction_name' => "$group $unique", 'tax_group' => $group, 'tax_type' => Tax_lib::TAX_TYPE_EXCLUDED,
+                'reporting_authority' => 'Test', 'tax_group_sequence' => $cascade, 'cascade_sequence' => $cascade,
+            ]);
+            $db->table('tax_rates')->insert([
+                'rate_tax_code_id' => $codeId, 'rate_tax_category_id' => $categoryId, 'rate_jurisdiction_id' => (int) $db->insertID(),
+                'tax_rate' => $rate, 'tax_rounding_code' => Rounding_mode::HALF_UP,
+            ]);
+        }
+
+        return [$codeId, $categoryId];
+    }
+
+    /**
+     * @param list<array{0: int, 1: string, 2: string}> $lines Item id, price and quantity of each line.
+     */
+    private function buildBillCart(int $employeeId, string $mode, array $lines, array $session = []): void
+    {
+        $this->dropSaleTempTables();
+        $this->withSession(array_merge(['person_id' => $employeeId, 'menu_group' => 'home', 'sale_id' => NEW_ENTRY, 'sales_mode' => $mode], $session));
+        foreach ($lines as $index => [$itemId, $price, $quantity]) {
+            $this->post('/sales/add', ['item' => (string) $itemId])->assertStatus(200);
+            $this->withSession();
+            $this->editBillLine($index + 1, ['price' => $price, 'quantity' => $quantity, 'discount' => '0']);
+        }
+        $this->assertCount(count($lines), Services::session()->get('sales_cart'));
+    }
+
+    private function editBillLine(int $line, array $changes): TestResponse
+    {
+        $item = Services::session()->get('sales_cart')[$line];
+        $response = $this->post('/sales/editItem/' . $line, array_merge([
+            'price'         => (string) $item['price'],
+            'quantity'      => (string) $item['quantity'],
+            'discount'      => (string) $item['discount'],
+            'discount_type' => (string) $item['discount_type'],
+            'location'      => (string) $item['item_location'],
+            'description'   => (string) $item['description'],
+            'serialnumber'  => '',
+        ], $changes));
+        $response->assertStatus(200);
+        $this->withSession();
+
+        return $response;
+    }
+
+    private function postBillDiscount(string $value, string $type): TestResponse
+    {
+        $response = $this->post('/sales/applyBillDiscount', ['bill_discount_value' => $value, 'bill_discount_type' => $type]);
+        $response->assertStatus(200);
+        $this->withSession();
+
+        return $response;
+    }
+
+    private function startReceiptReturn(int $employeeId, int $saleId): void
+    {
+        $this->withSession(['person_id' => $employeeId, 'menu_group' => 'home', 'sale_id' => NEW_ENTRY, 'sales_mode' => 'return']);
+        $this->post('/sales/add', ['item' => 'POS ' . $saleId])->assertStatus(200);
+        $this->withSession();
+    }
+
+    private function billAmountDue(): string
+    {
+        return (new Sale_lib())->get_amount_due();
+    }
+
+    /**
+     * @return array{0: string, 1: int} The printed document and the saved sale id, moved to the given day.
+     */
+    private function completeBillSale(array $payments, string $date): array
+    {
+        $rows = [];
+        foreach ($payments as $type => $amount) {
+            $rows[$type] = ['payment_type' => $type, 'payment_amount' => $amount, 'cash_refund' => 0, 'cash_adjustment' => 0, 'reference_code' => null];
+        }
+        $this->withSession(array_merge($this->session, ['sales_payments' => $rows]));
+        $db = Database::connect();
+        $before = (int) $db->table('sales')->selectMax('sale_id')->get()->getRow()->sale_id;
+        $this->dropSaleTempTables();
+
+        $response = $this->post('/sales/complete');
+
+        $response->assertStatus(200);
+        $saleId = (int) $db->table('sales')->selectMax('sale_id')->get()->getRow()->sale_id;
+        $this->assertGreaterThan($before, $saleId, strip_tags($response->getBody()));
+        $db->table('sales')->where('sale_id', $saleId)->update(['sale_time' => $date . ' 12:00:00']);
+        $this->withSession();
+
+        return [$response->getBody(), $saleId];
+    }
+
+    private function documentTotal(string $html): string
+    {
+        $document = new DOMDocument();
+        @$document->loadHTML($html);
+        $xpath = new DOMXPath($document);
+        $node = $xpath->query('//*[@id="total"]')->item(0)
+            ?? $xpath->query('//tr[td[normalize-space(.)="' . lang('Sales.total') . '"]]/td[last()]')->item(0);
+        $this->assertNotNull($node, 'The document shows no total.');
+
+        return trim($node->textContent);
+    }
+
+    private function renderStoredDocument(int $employeeId, int $saleId, string $view): string
+    {
+        $this->dropSaleTempTables();
+        $_SESSION['person_id'] = $employeeId;
+        $controller = new Sales();
+        $controller->initController(Services::request(), Services::response(), Services::logger());
+        $data = (new ReflectionMethod(Sales::class, '_load_sale_data'))->invoke($controller, $saleId);
+
+        return view('sales/' . $view, $data + ['img_tag' => '', 'mimetype' => '', 'barcode' => '']);
+    }
+
+    private function modernRegisterConfig(string $html): array
+    {
+        $document = new DOMDocument();
+        @$document->loadHTML($html);
+        $node = (new DOMXPath($document))->query('//script[contains(@class, "pm-config")]')->item(0);
+        $this->assertNotNull($node);
+
+        return json_decode($node->textContent, true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Runs the sales, detailed sales, item, payment, tax and discount reports for one day and checks them against
+     * the total printed on the document and the allocations saved for that day.
+     *
+     * @return array{tax: string, bill_discount: string}
+     */
+    private function assertReportsMatchDocument(string $documentTotal, string $date, string $saleType, bool $completed = true, bool $oneTaxPerLine = true, ?string $paymentTotal = null): array
+    {
+        $inputs = ['start_date' => $date, 'end_date' => $date, 'location_id' => 'all', 'sale_type' => $saleType, 'definition_ids' => [], 'discount_type' => FIXED];
+        $sum = static function (array $rows, string $column): string {
+            $total = '0';
+            foreach ($rows as $row) {
+                $total = bcadd($total, (string) ($row[$column] ?? '0'), 8);
+            }
+            return $total;
+        };
+        $db = Database::connect();
+        $statuses = $completed ? [COMPLETED] : [SUSPENDED];
+        $types = match ($saleType) {
+            'returns' => [SALE_TYPE_RETURN],
+            'sales' => [SALE_TYPE_POS, SALE_TYPE_INVOICE],
+            'quotes' => [SALE_TYPE_QUOTE],
+            'work_orders' => [SALE_TYPE_WORK_ORDER],
+            default => [SALE_TYPE_POS, SALE_TYPE_INVOICE, SALE_TYPE_RETURN],
+        };
+        $allocated = (string) ($db->table('sales_items AS sales_items')->selectSum('sales_items.bill_discount', 'total')
+            ->join('sales AS sales', 'sales.sale_id = sales_items.sale_id')
+            ->where('DATE(sales.sale_time)', $date)->whereIn('sales.sale_status', $statuses)->whereIn('sales.sale_type', $types)
+            ->get()->getRow()->total ?? '0');
+
+        $this->dropSaleTempTables();
+        $summary = (new Summary_sales())->getSummaryData($inputs);
+        $this->assertSame($documentTotal, to_currency((string) $summary['total']), 'Summary sales report');
+        $this->dropSaleTempTables();
+        $detailed = new Detailed_sales();
+        $detailed->create($inputs);
+        $this->assertSame($documentTotal, to_currency($sum($detailed->getData($inputs)['summary'], 'total')), 'Detailed sales report');
+        $billDiscount = '0';
+        foreach ([FIXED, PERCENT] as $discountType) {
+            $this->dropSaleTempTables();
+            $rows = (new Summary_discounts())->getData(['discount_type' => $discountType] + $inputs);
+            $billDiscount = bcadd($billDiscount, $sum(array_filter($rows, static fn (array $row): bool => str_contains($row['discount'], lang('Sales.bill_discount'))), 'total'), 8);
+        }
+        $this->assertSame(0, bccomp($allocated, $billDiscount, 4), 'Discount report');
+
+        if ($completed) {
+            $this->dropSaleTempTables();
+            $items = new Detailed_item_sales();
+            $itemInputs = ['discount_type' => 'all'] + $inputs;
+            $items->create($itemInputs);
+            $itemRows = $items->getData($itemInputs);
+            $this->assertSame($documentTotal, to_currency($sum($itemRows, 'total')), 'Detailed item report');
+            $this->assertSame(0, bccomp($allocated, $sum($itemRows, 'bill_discount'), 4), 'Item report bill discount');
+            $this->dropSaleTempTables();
+            $payments = array_filter((new Summary_payments())->getData($inputs), static fn (array $row): bool => $row['trans_group'] === lang('Reports.trans_payments'));
+            $this->assertSame($paymentTotal ?? $documentTotal, to_currency($sum($payments, 'trans_amount')), 'Payment report');
+            $this->dropSaleTempTables();
+            $taxes = (new Summary_taxes())->getData($inputs);
+            $this->assertSame(to_currency((string) $summary['tax']), to_currency($sum($taxes, 'tax')), 'Tax report tax');
+            if ($oneTaxPerLine) {
+                $this->assertSame($documentTotal, to_currency($sum($taxes, 'total')), 'Tax report total');
+            }
+        }
+
+        return ['tax' => (string) $summary['tax'], 'bill_discount' => $billDiscount];
     }
 }
