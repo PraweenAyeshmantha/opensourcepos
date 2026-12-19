@@ -9,11 +9,11 @@ class CloudposPlanTest extends CIUnitTestCase
 {
     private const END = 1_800_000_000;
 
-    private function plan(int $now, string $kind = 'trial'): CloudposPlan
+    private function plan(int $now, string $kind = 'trial', int $seats = 3): CloudposPlan
     {
         return CloudposPlan::fromArray([
             'kind'           => $kind,
-            'seat_limit'     => 3,
+            'seat_limit'     => $seats,
             'access_ends_at' => gmdate(DATE_ATOM, self::END),
             'grace_ends_at'  => gmdate(DATE_ATOM, self::END + 3 * 86400),
             'delete_at'      => gmdate(DATE_ATOM, self::END + 33 * 86400),
@@ -58,6 +58,17 @@ class CloudposPlanTest extends CIUnitTestCase
 
         $this->assertNull($this->plan(self::END + 5 * 86400)->banner(), 'A locked shop never renders pages, so it has no banner.');
         $this->assertNull($this->plan(self::END - 20 * 86400, 'paid')->banner(), 'A paid plan far from its end needs no banner.');
+    }
+
+    public function testUserLimitWording(): void
+    {
+        $one = $this->plan(self::END - 20 * 86400, 'trial', 1);
+        $this->assertStringEndsWith('), 1 user.', $one->banner()['text']);
+        $this->assertSame('Your CloudPOS plan allows 1 user. Contact support@cloudpos.test for more users.', $one->seatLimitMessage());
+        $this->assertSame(
+            'Your CloudPOS plan allows up to 3 users. Delete an employee you no longer need, or contact support@cloudpos.test for more users.',
+            $this->plan(self::END - 20 * 86400)->seatLimitMessage(),
+        );
     }
 
     public function testInvalidOrMissingPlanDoesNotRestrict(): void

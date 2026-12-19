@@ -183,6 +183,14 @@ final class CloudposPlan
     }
 
     /**
+     * "1 user" or "up to 3 users".
+     */
+    private function userLimit(): string
+    {
+        return $this->seatLimit === 1 ? '1 user' : "up to {$this->seatLimit} users";
+    }
+
+    /**
      * Whole days (rounded up) until access ends; 0 once it has ended.
      */
     public function daysLeft(): int
@@ -262,7 +270,7 @@ final class CloudposPlan
         if ($this->isTrial()) {
             return [
                 'level' => $days <= 7 ? 'warning' : 'info',
-                'text'  => "CloudPOS free trial: $left left (until " . $date($this->accessEndsAt) . "), up to {$this->seatLimit} users.",
+                'text'  => "CloudPOS free trial: $left left (until " . $date($this->accessEndsAt) . "), " . $this->userLimit() . '.',
             ];
         }
 
@@ -288,7 +296,9 @@ final class CloudposPlan
 
     public function seatLimitMessage(): string
     {
-        return "Your CloudPOS plan allows up to {$this->seatLimit} users. Delete an employee you no longer need, or contact "
+        $advice = $this->seatLimit === 1 ? 'Contact ' : 'Delete an employee you no longer need, or contact ';
+
+        return 'Your CloudPOS plan allows ' . $this->userLimit() . ". $advice"
             . $this->supportEmail . ' for more users.';
     }
 }
