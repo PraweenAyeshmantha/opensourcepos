@@ -2,6 +2,12 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.4.1 (patch) - 2026-12-19 (CloudPOS hosted register, branch saas/plans)
+
+Base 18182dc82 (custom build 1.4.0).
+
+- Say "1 user" instead of "up to 1 users" in the trial banner and the user limit message (be73e05b9).
+
 ## 1.4.0 (minor) - 2026-12-19 (CloudPOS hosted register, branch saas/plans)
 
 Base a7ce3f434 (custom build 1.3.0).
