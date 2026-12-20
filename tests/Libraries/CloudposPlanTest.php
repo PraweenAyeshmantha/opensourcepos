@@ -64,9 +64,14 @@ class CloudposPlanTest extends CIUnitTestCase
     {
         $one = $this->plan(self::END - 20 * 86400, 'trial', 1);
         $this->assertStringEndsWith('), 1 user.', $one->banner()['text']);
-        $this->assertSame('Your CloudPOS plan allows 1 user. Contact support@cloudpos.test for more users.', $one->seatLimitMessage());
         $this->assertSame(
-            'Your CloudPOS plan allows up to 3 users. Delete an employee you no longer need, or contact support@cloudpos.test for more users.',
+            'Your CloudPOS plan allows 1 user, including the owner. To add more users, see the plans in your account at '
+                . $one->accountUrl() . ' or write to support@cloudpos.test.',
+            $one->seatLimitMessage(),
+        );
+        $this->assertSame(
+            'Your CloudPOS plan allows up to 3 users, including the owner. Delete an employee you no longer need to free a place.'
+                . ' To add more users, see the plans in your account at ' . $one->accountUrl() . ' or write to support@cloudpos.test.',
             $this->plan(self::END - 20 * 86400)->seatLimitMessage(),
         );
     }

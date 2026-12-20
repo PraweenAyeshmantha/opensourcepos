@@ -686,7 +686,7 @@ class EmployeesControllerTest extends CIUnitTestCase
         $response->assertStatus(200);
         $result = json_decode($response->getJSON(), true);
         $this->assertFalse($result['success']);
-        $this->assertStringContainsString($before === 1 ? 'allows 1 user.' : "up to $before users", $result['message']);
+        $this->assertStringContainsString($before === 1 ? 'allows 1 user,' : "up to $before users", $result['message']);
         $this->assertSame($before, model(Employee::class)->get_total_rows(), 'No employee may be added over the plan limit.');
     }
 

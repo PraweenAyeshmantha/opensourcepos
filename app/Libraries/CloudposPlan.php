@@ -294,11 +294,14 @@ final class CloudposPlan
         }
     }
 
+    /**
+     * Shown when a new employee is refused. Plain text: the register's notifications strip links.
+     */
     public function seatLimitMessage(): string
     {
-        $advice = $this->seatLimit === 1 ? 'Contact ' : 'Delete an employee you no longer need, or contact ';
+        $advice = $this->seatLimit === 1 ? '' : ' Delete an employee you no longer need to free a place.';
 
-        return 'Your CloudPOS plan allows ' . $this->userLimit() . ". $advice"
-            . $this->supportEmail . ' for more users.';
+        return 'Your CloudPOS plan allows ' . $this->userLimit() . ", including the owner.$advice"
+            . " To add more users, see the plans in your account at {$this->accountUrl} or write to {$this->supportEmail}.";
     }
 }
