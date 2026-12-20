@@ -2,6 +2,12 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.4.2 (patch) - 2026-12-21 (CloudPOS hosted register, branch saas/plans)
+
+Base 8b0f4675f (custom build 1.4.1).
+
+- The user limit message says the owner is counted and where to see bigger plans (346c5d4d9).
+
 ## 1.4.1 (patch) - 2026-12-19 (CloudPOS hosted register, branch saas/plans)
 
 Base 18182dc82 (custom build 1.4.0).
