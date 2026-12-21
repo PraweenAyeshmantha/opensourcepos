@@ -34,6 +34,7 @@ return [
     'optionalHelp'   => '',
     'password'       => '',
     'policy'         => '',
+    'policyEnroll'   => '',
     'policyError'    => '',
     'prompt'         => '',
     'promptHelp'     => '',

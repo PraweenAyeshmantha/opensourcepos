@@ -39,7 +39,10 @@ class AccountSecurity extends BaseController
         $revision       = (int) $this->state->revision;
         $password       = hash('sha256', $employee->password);
         $account        = (bool) session('person_id');
-        if ($account && (! $this->flow || $this->flow['expires'] <= time())) {
+        // A policy or password change elsewhere outdates this page. Lock it again instead of leaving it.
+        $stale = $this->flow && $this->flow['mode'] === 'account' && $this->flow['id'] === $id
+            && ($this->flow['revision'] !== $revision || $this->flow['password'] !== $password);
+        if ($account && (! $this->flow || $this->flow['expires'] <= time() || $stale)) {
             $this->flow = [
                 'mode'    => 'account', 'id' => $id, 'revision' => $revision, 'password' => $password,
                 'expires' => time() + 300, 'attempts' => 0,
@@ -213,7 +216,7 @@ class AccountSecurity extends BaseController
             return null;
         }
         if ($action === 'app' && ! $state->secret) {
-            $this->flow['secret'] = TOTP::create()->getSecret();
+            $this->flow['secret'] = TOTP::create(secretSize: 20)->getSecret();
             unset($this->flow['mail']);
         } elseif ($action === 'email' && ! $state->email) {
             unset($this->flow['secret']);

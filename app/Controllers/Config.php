@@ -1745,6 +1745,10 @@ class Config extends Secure_Controller
         foreach (['app', 'email', 'prompt'] as $key) {
             $options[$key] = (bool) $this->request->getPost($key);
         }
+        // An administrator without a method could be locked out at the next login.
+        if (in_array($policy, ['admins', 'everyone'], true) && !$security->enabled($state)) {
+            return $this->securityResult(false, 'policyEnroll');
+        }
         if (!is_string($policy) || !$security->savePolicy($policy, $options)) {
             return $this->securityResult(false, 'policyError');
         }

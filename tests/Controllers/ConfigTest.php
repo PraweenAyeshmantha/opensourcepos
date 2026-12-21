@@ -1263,4 +1263,35 @@ class ConfigTest extends CIUnitTestCase
             $this->db->table('app_config')->whereIn('key', ['two_factor_policy', 'two_factor_options'])->delete();
         }
     }
+
+
+    public function testPostSaveSecurity_RequiredPolicyNeedsEnrolledAdministrator(): void
+    {
+        $codes = ['AAAAA-AAAAA-AAAAA-AAAAA', 'BBBBB-BBBBB-BBBBB-BBBBB'];
+        $input = ['email' => 'on', 'password' => 'pointofsale'];
+        $this->db->table('employee_security')->replace(['person_id' => 1, 'prompt' => 0]);
+        service('throttler')->remove('employee-security-1');
+        try {
+            foreach (['admins', 'everyone'] as $policy) {
+                $this->resetSession();
+                $result = json_decode($this->post('/config/saveSecurity', ['policy' => $policy] + $input)->getJSON());
+                $this->assertFalse($result->success);
+                $this->assertSame(lang('Security2fa.policyEnroll'), $result->message);
+                $this->assertSame('optional', model(Appconfig::class)->get_value('two_factor_policy', 'optional'));
+            }
+            $this->db->table('employee_security')->where('person_id', 1)->update([
+                'email' => 'admin@example.com',
+                'recovery' => json_encode(array_map(static fn (string $code): string => hash('sha256', $code), $codes)),
+            ]);
+            foreach (['admins', 'everyone'] as $index => $policy) {
+                $this->resetSession();
+                $result = $this->post('/config/saveSecurity', ['policy' => $policy, 'code' => $codes[$index]] + $input);
+                $this->assertTrue(json_decode($result->getJSON())->success);
+                $this->assertSame($policy, model(Appconfig::class)->get_value('two_factor_policy'));
+            }
+        } finally {
+            $this->db->table('employee_security')->replace(['person_id' => 1, 'prompt' => 0]);
+            $this->db->table('app_config')->whereIn('key', ['two_factor_policy', 'two_factor_options'])->delete();
+        }
+    }
 }

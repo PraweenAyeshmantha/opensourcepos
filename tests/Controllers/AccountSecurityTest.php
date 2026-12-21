@@ -202,4 +202,29 @@ final class AccountSecurityTest extends CIUnitTestCase
             ->assertSee(lang('Security2fa.invalid'));
         $this->assertNull(session('person_id'));
     }
+
+    public function testIndex_ChangeElsewhereLocksPageAgainInsteadOfLeaving(): void
+    {
+        $this->login();
+        session()->remove('twoFactor');
+        $this->withSession(['person_id' => 1])->post('security', ['action' => 'unlock', 'password' => 'pointofsale']);
+
+        foreach (['revision' => -1, 'password' => 'outdated'] as $field => $value) {
+            $flow = [$field => $value] + session('twoFactor');
+            $flow['unlocked'] = true;
+            $response = $this->withSession(['person_id' => 1, 'twoFactor' => $flow])->get('security');
+            $response->assertStatus(200);
+            $response->assertSee(lang('Security2fa.manage'));
+            $this->assertArrayNotHasKey('unlocked', session('twoFactor'));
+        }
+        $flow = ['revision' => -1, 'unlocked' => true] + session('twoFactor');
+        $this->withSession(['person_id' => 1, 'twoFactor' => $flow])->post('security', ['action' => 'app']);
+        $this->assertArrayNotHasKey('secret', session('twoFactor'));
+    }
+
+    public function testIndex_AppSetupKeyIsShortEnoughToType(): void
+    {
+        $this->withSession(['twoFactor' => $this->login()])->post('security', ['action' => 'app'])->assertStatus(200);
+        $this->assertSame(32, strlen(session('twoFactor')['secret']));
+    }
 }

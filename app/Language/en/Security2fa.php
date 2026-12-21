@@ -34,6 +34,7 @@ return [
     'optionalHelp'   => 'Employees can turn on verification in Account security.',
     'password'       => 'Current password',
     'policy'         => 'Store security policy',
+    'policyEnroll'   => 'Set up two-factor authentication in your own Account security first. Then you can require it for others.',
     'policyError'    => 'Select at least one method and check the store encryption key.',
     'prompt'         => 'Offer setup at first login',
     'promptHelp'     => 'New employees can skip optional setup. Required setup always appears.',
