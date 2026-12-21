@@ -20,11 +20,11 @@ $autoCollapse = $activeModule === 'sales';
 ?>
 <link rel="stylesheet" href="<?= base_url('css/app_rail.css?v=2') ?>">
 <link rel="stylesheet" href="<?= base_url('css/app_shell.css?v=4') ?>">
-<?php if (in_array($activeModule, ['employees', 'attributes', 'expenses_categories', 'customers', 'suppliers', 'items', 'item_kits', 'purchase_orders', 'security'], true)) : ?>
+<?php if (in_array($activeModule, ['home', 'employees', 'attributes', 'expenses_categories', 'customers', 'suppliers', 'items', 'item_kits', 'purchase_orders', 'security'], true)) : ?>
     <link rel="stylesheet" href="<?= base_url('css/people_lists.css?v=4') ?>">
 <?php endif; ?>
-<?php if ($activeModule === 'security') : ?>
-    <link rel="stylesheet" href="<?= base_url('css/account_security.css?v=2') ?>">
+<?php if ($activeModule === 'security' || ($activeModule === 'home' && strtolower(Services::request()->getUri()->getSegment(2)) === 'changepassword')) : ?>
+    <link rel="stylesheet" href="<?= base_url('css/account_security.css?v=3') ?>">
 <?php endif; ?>
 <?php if ($activeModule === 'config') : ?>
     <style>

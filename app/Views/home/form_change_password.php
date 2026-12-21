@@ -1,20 +1,28 @@
 <?php
 /**
  * @var object $person_info
+ * @var bool $standalone
  */
+$formId = $standalone ? 'account_password_form' : 'employee_form';
 ?>
 
-<p><?= anchor('security', lang('Security2fa.security'), ['class' => 'btn btn-default']) ?></p>
+<?php if ($standalone) : ?>
+    <?= view('partial/header') ?>
+    <main class="pl-page security-page security-narrow">
+        <header class="security-heading"><h1 class="pl-title"><?= lang('Employees.change_password') ?></h1></header>
+        <section class="pl-card security-panel pl-dialog">
+<?php endif; ?>
+<p><?= anchor('security', lang('Security2fa.security'), ['class' => 'btn btn-default pl-btn']) ?></p>
 <div id="required_fields_message"><?= lang('Common.fields_required_message') ?></div>
 <ul id="error_message_box" class="error_message_box"></ul>
 
-<?= form_open("home/save/$person_info->person_id", ['id' => 'employee_form', 'class' => 'form-horizontal']) ?>
+<?= form_open("home/save/$person_info->person_id", ['id' => $formId, 'class' => 'form-horizontal']) ?>
     <div class="tab-content">
         <div class="tab-pane fade in active" id="employee_login_info">
             <fieldset>
 
                 <div class="form-group form-group-sm">
-                    <?= form_label(lang('Employees.username'), 'username', ['class' => 'control-label col-xs-3 text-danger required']) ?>
+                    <?= form_label(lang('Employees.username'), 'username', ['class' => 'control-label col-xs-3']) ?>
                     <div class="col-xs-8">
                         <div class="input-group">
                             <span class="input-group-addon input-sm"><span class="glyphicon glyphicon-user"></span></span>
@@ -32,7 +40,7 @@
                 <?php $password_label_attributes = $person_info->person_id == "" ? ['class' => 'required'] : []; ?>
 
                 <div class="form-group form-group-sm">
-                    <?= form_label(lang('Employees.current_password'), 'current_password', array_merge($password_label_attributes, ['class' => 'control-label col-xs-3'])) ?>
+                    <?= form_label(lang('Employees.current_password'), 'current_password', array_merge($password_label_attributes, ['class' => 'control-label col-xs-3 text-danger required'])) ?>
                     <div class="col-xs-8">
                         <div class="input-group">
                             <span class="input-group-addon input-sm"><span class="glyphicon glyphicon-lock"></span></span>
@@ -46,7 +54,7 @@
                 </div>
 
                 <div class="form-group form-group-sm">
-                    <?= form_label(lang('Employees.password'), 'password', array_merge($password_label_attributes, ['class' => 'control-label col-xs-3'])) ?>
+                    <?= form_label(lang('Employees.password'), 'password', array_merge($password_label_attributes, ['class' => 'control-label col-xs-3 text-danger required'])) ?>
                     <div class="col-xs-8">
                         <div class="input-group">
                             <span class="input-group-addon input-sm"><span class="glyphicon glyphicon-lock"></span></span>
@@ -60,7 +68,7 @@
                 </div>
 
                 <div class="form-group form-group-sm">
-                    <?= form_label(lang('Employees.repeat_password'), 'repeat_password', array_merge($password_label_attributes, ['class' => 'control-label col-xs-3'])) ?>
+                    <?= form_label(lang('Employees.repeat_password'), 'repeat_password', array_merge($password_label_attributes, ['class' => 'control-label col-xs-3 text-danger required'])) ?>
                     <div class="col-xs-8">
                         <div class="input-group">
                             <span class="input-group-addon input-sm"><span class="glyphicon glyphicon-lock"></span></span>
@@ -76,11 +84,24 @@
             </fieldset>
         </div>
     </div>
+    <?php if ($standalone) : ?>
+        <button type="submit" class="pl-btn pl-btn-primary"><?= lang('Common.submit') ?></button>
+    <?php endif; ?>
 <?= form_close() ?>
+<?php if ($standalone) : ?>
+        </section>
+        <?= anchor('home', lang('Security2fa.back'), ['class' => 'pl-btn']) ?>
+    </main>
+<?php endif; ?>
 
 <script type="text/javascript">
     // Validation and submit handling
     $(document).ready(function() {
+        <?php if ($standalone) : ?>
+            dialog_support.init('a.modal-dlg');
+        <?php else : ?>
+            <?= view('partial/modern_dialog', ['formId' => 'employee_form', 'narrow' => true]) ?>
+        <?php endif; ?>
         $.validator.setDefaults({
             ignore: []
         });
@@ -89,11 +110,17 @@
             return this.optional(element) || value != $(param).val();
         }, '<?= lang('Employees.password_not_must_match') ?>');
 
-        $('#employee_form').validate($.extend({
+        $('#<?= esc($formId, 'js') ?>').validate($.extend({
             submitHandler: function(form) {
                 $(form).ajaxSubmit({
                     success: function(response) {
-                        dialog_support.hide();
+                        if (response.success) {
+                            <?php if ($standalone) : ?>
+                                form.reset();
+                            <?php else : ?>
+                                dialog_support.hide();
+                            <?php endif; ?>
+                        }
                         $.notify(response.message, {
                             type: response.success ? 'success' : 'danger'
                         });
@@ -129,3 +156,6 @@
         }, form_support.error));
     });
 </script>
+<?php if ($standalone) : ?>
+    <?= view('partial/footer') ?>
+<?php endif; ?>

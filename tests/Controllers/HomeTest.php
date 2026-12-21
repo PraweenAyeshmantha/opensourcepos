@@ -418,7 +418,19 @@ class HomeTest extends CIUnitTestCase
         $response = $this->get('/home/changePassword/' . $nonAdminId);
 
         $response->assertStatus(200);
-        $response->assertSee('nonadmin'); // Username should be visible
+        $response->assertSee('nonadmin');
+        $this->assertStringContainsString('id="app-rail"', $response->getBody());
+        $this->assertStringContainsString('type="submit"', $response->getBody());
+    }
+
+    public function testGetChangePassword_AjaxReturnsDialogWithoutPageShell(): void
+    {
+        $id = $this->createNonAdminEmployee();
+        $this->loginAs($id);
+        $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('/home/changePassword/' . $id);
+        $response->assertStatus(200);
+        $this->assertStringContainsString('id="employee_form"', $response->getBody());
+        $this->assertStringNotContainsString('id="app-rail"', $response->getBody());
     }
 
     /**

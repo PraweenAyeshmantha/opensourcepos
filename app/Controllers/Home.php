@@ -74,6 +74,7 @@ class Home extends Secure_Controller
             $person_info->$property = $value;
         }
         $data['person_info'] = $person_info;
+        $data['standalone'] = !$this->request->isAJAX();
 
         return view('home/form_change_password', $data);
     }

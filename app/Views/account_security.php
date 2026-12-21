@@ -32,6 +32,9 @@ $error = in_array($message, ['invalid', 'unavailable', 'sendError', 'policyError
 ?>
 <?php if ($account) : ?>
     <?= view('partial/header') ?>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => dialog_support.init('a.modal-dlg'));
+    </script>
 <?php else : ?>
 <!doctype html>
 <html lang="<?= esc(service('request')->getLocale(), 'attr') ?>">
