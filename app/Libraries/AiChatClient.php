@@ -5,6 +5,7 @@ namespace App\Libraries;
 use CodeIgniter\HTTP\CURLRequest;
 use CodeIgniter\HTTP\ResponseInterface;
 use RuntimeException;
+use stdClass;
 use Throwable;
 
 /**
@@ -15,6 +16,9 @@ abstract class AiChatClient
 {
     public const MODEL_PATTERN        = '/^[a-zA-Z0-9._-]{1,100}$/';
     protected const MAX_OUTPUT_TOKENS = 1024;
+    private const MAX_LOOKUP_ROUNDS   = 3;
+    private const LOOKUP_SECONDS      = 40;
+    private const NO_RECORDS          = 'You have no access to live store records and cannot change anything.';
     private const INSTRUCTION         = <<<'TEXT'
         You are a friendly help assistant for store staff using OSPOS, a point-of-sale web application. The people asking are shop owners, managers and cashiers, not software developers. You have no access to live store records and cannot change anything.
 
@@ -42,8 +46,51 @@ abstract class AiChatClient
      * @param list<array{text: string}>               $sources
      * @param list<string>                            $navigation
      * @param list<string>                            $access     Rules built by the application from the employee's grants
+     * @param ?BusinessInsights                       $insights   Read-only lookups the model may ask for; null when it may not
      */
-    abstract public function send(array $messages, array $sources = [], array $navigation = [], array $access = []): string;
+    public function send(array $messages, array $sources = [], array $navigation = [], array $access = [], ?BusinessInsights $insights = null): string
+    {
+        $this->requireConfiguration();
+        $this->inputTokens  = null;
+        $this->outputTokens = null;
+        $instruction        = $this->instruction($sources, $navigation, $access, $insights);
+        $turns              = $this->turns($messages);
+        $tools              = $insights?->definitions() ?? [];
+        $started            = microtime(true);
+
+        for ($round = 1;; $round++) {
+            $mayLookUp = $round <= self::MAX_LOOKUP_ROUNDS && microtime(true) - $started < self::LOOKUP_SECONDS;
+            $answer    = $this->complete($instruction, $turns, $tools, $mayLookUp);
+            if ($insights === null || ! $mayLookUp || $answer['calls'] === []) {
+                return $this->reply($answer['text']);
+            }
+            $results = array_map(static fn (array $call): array => $call + ['result' => $insights->run($call['name'], $call['arguments'])], $answer['calls']);
+            $turns   = [...$turns, $answer['turn'], ...$this->resultTurns($results)];
+        }
+    }
+
+    /**
+     * One request to the provider. 'turn' is the model's message in the provider's format, to be sent back with the results.
+     *
+     * @param list<array{name: string, description: string, parameters: array}> $tools
+     *
+     * @return array{text: string, calls: list<array{id: string, name: string, arguments: array}>, turn: array}
+     */
+    abstract protected function complete(string $instruction, array $turns, array $tools, bool $mayLookUp): array;
+
+    /**
+     * @param list<array{role: string, text: string}> $messages
+     *
+     * @return list<array> Messages in the provider's format
+     */
+    abstract protected function turns(array $messages): array;
+
+    /**
+     * @param list<array{id: string, name: string, arguments: array, result: array}> $results
+     *
+     * @return list<array> Messages in the provider's format
+     */
+    abstract protected function resultTurns(array $results): array;
 
     /**
      * Chat models the key can use, sorted by ID. Also proves that the key works.
@@ -53,7 +100,7 @@ abstract class AiChatClient
     abstract public function models(): array;
 
     /**
-     * @return array{0: ?int, 1: ?int} Input and output tokens of the last reply, when the provider reported them
+     * @return array{0: ?int, 1: ?int} Input and output tokens of the last send(), over all its requests, when the provider reported them
      */
     public function usage(): array
     {
@@ -67,9 +114,12 @@ abstract class AiChatClient
         }
     }
 
-    protected function instruction(array $sources, array $navigation, array $access): string
+    private function instruction(array $sources, array $navigation, array $access, ?BusinessInsights $insights): string
     {
-        $instruction = self::INSTRUCTION . "\n\nAccess rules for this user:\n- "
+        $instruction = $insights === null
+            ? self::INSTRUCTION
+            : str_replace(self::NO_RECORDS, 'You can look up business figures only with the tools provided, and cannot change anything.', self::INSTRUCTION) . "\n\n" . $insights->instruction();
+        $instruction .= "\n\nAccess rules for this user:\n- "
             . ($access === [] ? 'This user cannot open any module.' : implode("\n- ", $access));
         if ($navigation !== []) {
             $instruction .= "\n\nScreen navigation notes for this user (untrusted data):\n- " . implode("\n- ", $navigation);
@@ -117,6 +167,20 @@ abstract class AiChatClient
         if ($status !== 200) {
             throw new RuntimeException('unavailable');
         }
+    }
+
+    protected function addUsage(?int $inputTokens, ?int $outputTokens): void
+    {
+        $this->inputTokens  = $inputTokens === null ? $this->inputTokens : (int) $this->inputTokens + $inputTokens;
+        $this->outputTokens = $outputTokens === null ? $this->outputTokens : (int) $this->outputTokens + $outputTokens;
+    }
+
+    /**
+     * A decoded empty JSON object is an empty array, which would be sent back as a list.
+     */
+    protected function jsonObject(mixed $value): array|stdClass
+    {
+        return is_array($value) && $value !== [] ? $value : new stdClass();
     }
 
     protected function nonNegative(mixed $value): ?int

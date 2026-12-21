@@ -112,6 +112,18 @@ class ApplicationHelp
         '/\b(?:suppliers?|vendors?)\b/i'           => 'reports_suppliers',
         '/\b(?:tax(?:es)?|vat|gst)\b/i'            => 'reports_taxes',
     ];
+    private const CREATIVE_WRITING = '/\b(?:write|compose|tell|generate)\s+(?:me\s+)?(?:a\s+)?(?:poem|joke|story|song|essay)\b/i';
+    private const HOW_TO           = '/\b(?:how\s+(?:do|to|can|should)|where)\b/i';
+
+    // Words that ask for a figure rather than for help with a screen.
+    private const BUSINESS_FIGURES = [
+        '/\b(?:revenue|turnover|takings|income|profits?|profitable|margins?|earn(?:ed|ings?)?|sold|sell(?:s|ing|ers?)?|bought|buy(?:s|ing|ers?)?|spen[dt]|spenders?|purchased)\b/i',
+        '/\b(?:best|top|worst|highest|lowest|biggest|busiest|slowest|most|least|how\s+(?:much|many)|totals?|averages?|compared?|comparison|trends?|performance|perform(?:ed|ing)?|figures?|breakdown)\b/i',
+        '/\b(?:low\s+(?:on\s+)?stock|out\s+of\s+stock|low\s+inventory|restock|reorder|running\s+(?:low|out))\b/i',
+        '/\b(?:today|yesterday|tonight|(?:this|last|past|previous)\s+(?:\d+\s+)?(?:days?|weeks?|weekend|months?|quarters?|years?))\b/i',
+        '/\b(?:january|february|march|april|june|july|august|september|october|november|december|in\s+may|20\d{2})\b/i',
+        '/\b(?:sales|payments?|items?|products?|categories)\s+(?:by|per|between|since)\b/i',
+    ];
     private const MENU_MODULES = ['home', 'office'];
     private const STOP_WORDS   = ['the', 'and', 'for', 'how', 'what', 'where', 'can', 'you', 'does', 'this', 'that', 'with', 'from', 'into', 'use', 'using', 'please', 'tell', 'help', 'function', 'works', 'work', 'ospos'];
 
@@ -124,7 +136,7 @@ class ApplicationHelp
 
     public function isInScope(string $question): bool
     {
-        if (preg_match('/\b(?:write|compose|tell|generate)\s+(?:me\s+)?(?:a\s+)?(?:poem|joke|story|song|essay)\b/i', $question)) {
+        if (preg_match(self::CREATIVE_WRITING, $question)) {
             return false;
         }
 
@@ -134,6 +146,24 @@ class ApplicationHelp
 
         foreach (self::GROUPS as $group) {
             if (preg_match($group['pattern'], $question)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * True when the question asks for store figures. Whether the employee may see them is decided per lookup, by BusinessInsights.
+     */
+    public function asksForFigures(string $question): bool
+    {
+        if (preg_match(self::CREATIVE_WRITING, $question) || preg_match(self::HOW_TO, $question)) {
+            return false;
+        }
+
+        foreach (self::BUSINESS_FIGURES as $pattern) {
+            if (preg_match($pattern, $question)) {
                 return true;
             }
         }

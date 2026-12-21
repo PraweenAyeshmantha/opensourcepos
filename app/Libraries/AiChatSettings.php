@@ -125,6 +125,14 @@ class AiChatSettings
     }
 
     /**
+     * Business figures go only to the provider the store chose and has its own terms with, never to the system default.
+     */
+    public function answersBusinessQuestions(): bool
+    {
+        return $this->usesOwnKey() && ($this->settings['ai_chat_insights'] ?? '') === '1';
+    }
+
+    /**
      * When the provider last rejected the own key, or '' when it has worked since.
      */
     public function keyRejectedAt(): string
