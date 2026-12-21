@@ -264,17 +264,68 @@ foreach ($settingsGroups as $group) {
     }
     #security_tabs .cfg-ai-options label { min-height: 44px; }
     #security_tabs .security-reset-card { margin-top: 16px; padding-bottom: 20px; }
-    #security_proof { width: min(460px, 94vw); padding: 20px; border-radius: 16px; border: 1px solid #DCE2E8; color: #1E2B38; font: 14px/1.4 Inter, system-ui, sans-serif; }
-    #security_proof::backdrop { background: rgba(30,43,56,.45); }
-    #security_proof h2 { margin: 0 0 16px; font-size: 18px; font-weight: 700; }
-    #security_proof label { width: 100%; font-size: 13px; font-weight: 600; margin-bottom: 14px; }
-    #security_proof label[hidden] { display: none; }
-    #security_proof input:not([type=checkbox]) { display: block; width: 100%; height: 44px; padding: 0 12px; margin-top: 6px; border: 1px solid #D5DCE3; border-radius: 10px; }
-    #security_proof footer { display: flex; justify-content: flex-end; gap: 8px; }
-    #security_proof button, #security_reset { border: 1px solid #D5DCE3; background: white; border-radius: 10px; min-height: 44px; padding: 0 16px; font-weight: 600; }
-    #security_proof button[type=submit] { background: #2c3e50; color: white; }
-    #security_reset, #security_proof .error { color: #B42318; border-color: #F1C2C2; }
-    #security_reset:disabled { opacity: .5; }
+    #security_proof {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: min(500px, calc(100vw - 32px));
+        height: fit-content;
+        max-height: calc(100dvh - 32px);
+        overflow: auto;
+        padding: 0;
+        border: 1px solid #DCE2E8;
+        border-radius: 16px;
+        background: #fff;
+        color: #1E2B38;
+        font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    #security_proof::backdrop { background: rgba(30, 43, 56, .45); }
+    #security_proof form { margin: 0; }
+    #security_proof header, #security_proof footer { display: flex; align-items: center; gap: 10px; }
+    #security_proof header { padding: 12px 20px; border-bottom: 1px solid #E1E6EB; color: #2c3e50; }
+    #security_proof h2 { flex: 1; margin: 0; font: 700 18px/1.3 Inter, system-ui, sans-serif; color: #1E2B38; }
+    #security_proof .proof-fields { display: grid; gap: 16px; padding: 20px; }
+    #security_proof p { margin: 0; color: #5B6B7B; font-size: 13px; overflow-wrap: anywhere; }
+    #security_proof p:empty, #security_proof label[hidden] { display: none; }
+    #security_proof label { margin: 0; font-size: 13px; font-weight: 600; }
+    #security_proof input:not([type=checkbox]) {
+        display: block;
+        width: 100%;
+        height: 44px;
+        padding: 0 12px;
+        margin-top: 6px;
+        border: 1px solid #D5DCE3;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 400;
+    }
+    #security_proof input:not([type=checkbox]):focus {
+        outline: none;
+        border-color: #2c3e50;
+        box-shadow: 0 0 0 3px rgba(44, 62, 80, .12);
+    }
+    #security_proof footer {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        padding: 16px 20px;
+        background: #F7F9FB;
+        border-top: 1px solid #E1E6EB;
+    }
+    #security_proof button, #security_reset {
+        border: 1px solid #D5DCE3;
+        background: #fff;
+        border-radius: 10px;
+        min-height: 44px;
+        padding: 0 20px;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+    #security_proof header button { display: grid; place-items: center; width: 44px; padding: 0; }
+    #security_proof button:hover { border-color: #2c3e50; }
+    #security_proof button[type=submit]:not(.proof-danger) { background: #2c3e50; color: #fff; border-color: #2c3e50; }
+    #security_proof button[type=submit]:not(.proof-danger):hover { background: #1a2633; }
+    #security_reset, #security_proof .error, #security_proof button.proof-danger { color: #B42318; border-color: #F1C2C2; }
+    #security_reset:disabled, #security_proof button:disabled { opacity: .5; cursor: not-allowed; }
 </style>
     <div class="cfg-stage" data-cfg-stage>
     <div class="cfg-home" data-cfg-home>
@@ -474,7 +525,7 @@ foreach ($settingsGroups as $group) {
             section.panes.filter((paneId) => !indexedPanes.has(paneId)).forEach((paneId) => {
                 indexedPanes.add(paneId);
                 document.getElementById(paneId).querySelectorAll('label').forEach((label) => {
-                    const text = label.textContent.replace(/\s+/g, ' ').trim();
+                    const text = (label.querySelector('b') || label).textContent.replace(/\s+/g, ' ').trim();
                     const owner = label.closest('[data-cfg-owner]');
                     const ownerKey = owner === null ? key : owner.dataset.cfgOwner;
                     if (text !== '' && !label.classList.contains('sr-only')) {
@@ -757,7 +808,7 @@ foreach ($settingsGroups as $group) {
             const key = group[0];
             const labelFor = field.id ? form.querySelector('label[for="' + CSS.escape(field.id) + '"]') : null;
             const label = labelFor || field.closest('.form-group')?.querySelector('.control-label') || null;
-            const name = label ? label.textContent.replace(/\s+/g, ' ').replace(/\s*\*$/, '').trim() : '';
+            const name = label ? (label.querySelector('b') || label).textContent.replace(/\s+/g, ' ').replace(/\s*\*$/, '').trim() : '';
             const changes = dirty.get(pane.id) || new Map();
             if (group.some(isChanged)) {
                 changes.set(key, name);

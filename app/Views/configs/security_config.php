@@ -54,24 +54,41 @@ $securityText = static fn (string $key): string => esc(lang('Security2fa.' . $ke
     </fieldset>
 <?php endif; ?>
 
-<dialog id="security_proof" aria-labelledby="security_proof_title">
+<dialog id="security_proof" aria-labelledby="security_proof_title" aria-describedby="security_summary">
     <form autocomplete="off">
-        <h2 id="security_proof_title"></h2>
-        <label hidden id="security_identity">
-            <input type="checkbox" name="confirmed"> <?= $securityText('identity') ?>
-        </label>
-        <label><?= $securityText('password') ?><input name="password" type="password" autocomplete="current-password" required></label>
-        <?php if ($storeSecurity['requiresCode']) : ?>
-            <label><?= $securityText('code') ?><input name="code" autocomplete="one-time-code" maxlength="32" required></label>
-            <p><?= $securityText('instructions') ?></p>
-            <?php if ($storeSecurity['canEmail']) : ?>
-                <button type="button" id="security_send"><?= $securityText('send') ?></button>
+        <header>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5L12 2Zm-4 10 3 3 5-6"/>
+            </svg>
+            <h2 id="security_proof_title"></h2>
+            <button type="button" data-proof-close aria-label="<?= esc(lang('Common.close'), 'attr') ?>">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6 6 18"/>
+                </svg>
+            </button>
+        </header>
+        <div class="proof-fields">
+            <p id="security_summary"></p>
+            <label hidden id="security_identity">
+                <input type="checkbox" name="confirmed"> <?= $securityText('identity') ?>
+            </label>
+            <label><?= $securityText('password') ?>
+                <input name="password" type="password" autocomplete="current-password" required autofocus>
+            </label>
+            <?php if ($storeSecurity['requiresCode']) : ?>
+                <label><?= $securityText('code') ?>
+                    <input name="code" autocomplete="one-time-code" maxlength="32" required>
+                </label>
+                <p><?= $securityText('instructions') ?></p>
+                <?php if ($storeSecurity['canEmail']) : ?>
+                    <button type="button" id="security_send"><?= $securityText('send') ?></button>
+                <?php endif; ?>
             <?php endif; ?>
-        <?php endif; ?>
-        <p role="status"></p>
+            <p role="status"></p>
+        </div>
         <footer>
-            <button type="button" id="security_cancel"><?= esc(lang('Datepicker.cancel')) ?></button>
-            <button type="submit"><?= esc(lang('Common.submit')) ?></button>
+            <button type="button" data-proof-close><?= esc(lang('Datepicker.cancel')) ?></button>
+            <button type="submit"></button>
         </footer>
     </form>
 </dialog>
@@ -97,8 +114,14 @@ $(function () {
         status.textContent = '';
         identity.hidden = !id;
         proof.elements.confirmed.required = !!id;
-        title.textContent = id ? <?= json_encode(lang('Security2fa.reset')) ?> + ' · ' + employee.selectedOptions[0].text
-            : <?= json_encode(lang('Security2fa.save')) ?>;
+        title.textContent = id ? <?= json_encode(lang('Security2fa.reset')) ?> : <?= json_encode(lang('Security2fa.policy')) ?>;
+        submit.textContent = id ? <?= json_encode(lang('Security2fa.reset')) ?> : <?= json_encode(lang('Security2fa.save')) ?>;
+        submit.classList.toggle('proof-danger', !!id);
+        const policy = settings.querySelector('input[name=policy]:checked').closest('label').querySelector('b').textContent;
+        const methods = Array.from(settings.querySelectorAll('input[name=app]:checked, input[name=email]:checked'),
+            input => input.closest('label').querySelector('b').textContent);
+        document.getElementById('security_summary').textContent = id ? employee.selectedOptions[0].text
+            : [policy, ...methods].join(' · ');
         dialog.showModal();
     }
 
@@ -117,7 +140,7 @@ $(function () {
     }
 
     dialog.addEventListener('close', () => proof.reset());
-    document.getElementById('security_cancel').addEventListener('click', () => dialog.close());
+    dialog.querySelectorAll('[data-proof-close]').forEach(button => button.addEventListener('click', () => dialog.close()));
     if (send) {
         send.addEventListener('click', () => {
             send.disabled = true;

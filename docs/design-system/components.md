@@ -241,3 +241,5 @@ The employee name and rail avatar open the password form as a narrow edit dialog
 ### Store security
 
 The admin-only Security tile in Settings → System opens `config#section-security`. Use the settings sidebar, search and shared Save and Discard bar. Show the policy, enrollment methods and first-login prompt before asking for credentials. Confirm changes in a separate dialog so passwords and verification codes stay out of saved form values. Employee verification resets have their own confirmation and do not save pending policy edits.
+
+Center the security confirmation dialog in the viewport with fixed positioning and automatic margins. Show the selected policy and methods above the credentials. Use a bordered header, a light footer and a specific action label. Settings tiles use the bold label alone in search and the unsaved changes bar.
