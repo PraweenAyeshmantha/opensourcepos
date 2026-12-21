@@ -6,6 +6,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use App\Models\Appconfig;
+use App\Models\Employee;
 use CodeIgniter\HTTP\CURLRequest;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -834,7 +835,7 @@ class ConfigTest extends CIUnitTestCase
             'receipt'       => 'receipt_tab', 'invoices' => 'invoice_tab', 'barcodes' => 'barcode_tab',
             'appearance'    => 'general_tab', 'regional' => 'locale_tab', 'shortcuts' => 'shortcuts_tab',
             'email'         => 'email_tabs message_tabs', 'integrations' => 'integrations_tabs', 'ai_assistant' => 'ai_tabs',
-            'system_info'   => 'system_tabs license_tabs',
+            'security' => 'security_tabs', 'system_info'   => 'system_tabs license_tabs',
         ];
 
         $this->assertStringContainsString('id="cfg"', $body);
@@ -900,14 +901,14 @@ class ConfigTest extends CIUnitTestCase
         preg_match_all('/data-cfg-tile="([a-z_]+)">\s*<span class="cfg-tile-art"[^>]*>([^<]+)<\/span>/', $body, $matches);
         $initials = array_combine($matches[1], $matches[2]);
 
-        $this->assertCount(17, $initials);
+        $this->assertCount(18, $initials);
         $this->assertSame(array_values(array_unique($initials)), array_values($initials));
         $this->assertSame([
             'store_profile' => 'SP', 'stock_locations' => 'SL', 'tables' => 'TB',
             'register'      => 'RG', 'tax' => 'TX', 'payments' => 'PC', 'rewards' => 'RW',
             'receipt'       => 'RC', 'invoices' => 'IQ', 'barcodes' => 'BL',
             'appearance'    => 'AP', 'regional' => 'RE', 'shortcuts' => 'KS', 'email' => 'ES', 'integrations' => 'IN', 'ai_assistant' => 'AI',
-            'system_info'   => 'SI',
+            'security' => 'SC', 'system_info'   => 'SI',
         ], $initials);
     }
 
@@ -1221,5 +1222,45 @@ class ConfigTest extends CIUnitTestCase
         $this->resetSession();
 
         return json_decode((string) $this->post($uri, $data)->getJSON(), true);
+    }
+
+    public function testPostSaveSecurity_RejectsConfigPermissionWithoutAdminRights(): void
+    {
+        $person = ['first_name' => 'Config', 'last_name' => 'Tester'];
+        $employee = [
+            'username' => uniqid('config'), 'hash_version' => 2,
+            'password' => password_hash('password123', PASSWORD_DEFAULT),
+            'language_code' => 'en', 'language' => 'english',
+        ];
+        $grants = [['permission_id' => 'config', 'menu_group' => 'office']];
+        $this->db->transBegin();
+        try {
+            $this->assertTrue(model(Employee::class)->save_employee($person, $employee, $grants, NEW_ENTRY));
+            foreach (['saveSecurity', 'sendSecurityCode', 'resetSecurity'] as $action) {
+                $this->withSession(['person_id' => $person['person_id'], 'menu_group' => 'office'])
+                    ->post('config/' . $action, ['policy' => 'disabled', 'password' => 'password123'])
+                    ->assertStatus(403);
+            }
+        } finally {
+            $this->db->transRollback();
+        }
+    }
+
+    public function testPostSaveSecurity_RequiresAdminPasswordAndSavesPolicy(): void
+    {
+        $this->resetSession();
+        $this->db->table('employee_security')->replace(['person_id' => 1, 'prompt' => 0]);
+        $input = ['policy' => 'disabled', 'app' => 'on', 'password' => 'incorrect'];
+        try {
+            $result = $this->post('/config/saveSecurity', $input);
+            $this->assertFalse(json_decode($result->getJSON())->success);
+            $input['password'] = 'pointofsale';
+            $this->resetSession();
+            $result = $this->post('/config/saveSecurity', $input);
+            $this->assertTrue(json_decode($result->getJSON())->success);
+            $this->assertSame('disabled', model(Appconfig::class)->get_value('two_factor_policy'));
+        } finally {
+            $this->db->table('app_config')->whereIn('key', ['two_factor_policy', 'two_factor_options'])->delete();
+        }
     }
 }

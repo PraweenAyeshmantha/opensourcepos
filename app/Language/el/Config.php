@@ -437,6 +437,7 @@ return [
     'settings_section_regional'                 => '',
     'settings_section_register'                 => '',
     'settings_section_rewards'                  => '',
+    'settings_section_security'                 => '',
     'settings_section_shortcuts'                => '',
     'settings_section_stock_locations'          => '',
     'settings_section_store_profile'            => '',

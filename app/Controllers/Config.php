@@ -9,6 +9,7 @@ use App\Libraries\Mailchimp_lib;
 use App\Libraries\Receiving_lib;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
+use App\Libraries\TwoFactor;
 use App\Models\Appconfig;
 use App\Models\Attribute;
 use App\Models\Customer_rewards;
@@ -298,6 +299,23 @@ class Config extends Secure_Controller
         $data['mailchimp']['lists'] = $this->_mailchimp();
 
         $data['aiChat']            = $this->aiChatData();
+        $adminId = (int) session('person_id');
+        if ($this->employee->isAdmin($adminId)) {
+            $security = new TwoFactor();
+            $state = $security->state($adminId);
+            $data['storeSecurity'] = [
+                'policy' => $security->policy(),
+                'options' => $security->options(),
+                'requiresCode' => $security->enabled($state),
+                'canEmail' => $state->email !== null,
+                'employees' => $this->db->table('employees')->select('employees.person_id, username')
+                    ->select('f.email IS NOT NULL AS has_email, f.secret IS NOT NULL AS has_app', false)
+                    ->join('employee_security f', 'employees.person_id = f.person_id')
+                    ->where('deleted', 0)->where('employees.person_id !=', $adminId)
+                    ->groupStart()->where('f.email IS NOT NULL')->orWhere('f.secret IS NOT NULL')->groupEnd()
+                    ->orderBy('username')->get()->getResult(),
+            ];
+        }
         $data['settingsGroups']    = $this->settingsGroups($data);
         $data['settingsAttention'] = $this->settingsAttention();
         $data['receiptPreview']    = $this->receiptPreview();
@@ -394,6 +412,11 @@ class Config extends Secure_Controller
                 'ai_assistant' => [['ai_tabs'], $ai->usesOwnKey()
                     ? [lang('Config.settings_ai_own_key'), $ai->providerName(), $ai->model()]
                     : [lang('Config.settings_ai_system'), $ai->providerName()], [], $ai->keyRejectedAt() !== ''],
+                ...(!isset($data['storeSecurity']) ? [] : [
+                    'security' => [['security_tabs'], [
+                        lang('Security2fa.title'), lang('Security2fa.' . $data['storeSecurity']['policy']),
+                    ]],
+                ]),
                 'system_info' => [['system_tabs', 'license_tabs'], [lang('Config.settings_system_info_summary')]],
             ],
         ];
@@ -1652,5 +1675,85 @@ class Config extends Secure_Controller
         $fallback = $fieldType === 'first' ? 'name' : '';
 
         return in_array($column, $allowed, true) ? $column : $fallback;
+    }
+
+    public function postSendSecurityCode(): ResponseInterface
+    {
+        $id = (int) session('person_id');
+        if (!$this->employee->isAdmin($id)) {
+            return $this->response->setStatusCode(403);
+        }
+        $security = new TwoFactor();
+        $state = $security->state($id);
+        $flow = ['id' => $id];
+        $sent = $state->email && $security->send($state, $state->email, $flow);
+        if ($sent) {
+            session()->set('storeSecurityProof', $flow);
+        }
+
+        return $this->securityResult($sent, $sent ? 'sent' : 'sendError');
+    }
+
+    public function postSaveSecurity(): ResponseInterface
+    {
+        return $this->changeSecurity(false);
+    }
+
+    public function postResetSecurity(): ResponseInterface
+    {
+        return $this->changeSecurity(true);
+    }
+
+    private function changeSecurity(bool $reset): ResponseInterface
+    {
+        $id = (int) session('person_id');
+        if (!$this->employee->isAdmin($id)) {
+            return $this->response->setStatusCode(403);
+        }
+        $security = new TwoFactor();
+        $state = $security->state($id);
+        $flow = session('storeSecurityProof') ?? [];
+        if (($flow['id'] ?? null) !== $id) {
+            $flow = [];
+        }
+        $employee = $this->db->table('employees')->where(['person_id' => $id, 'deleted' => 0])->get()->getRow();
+        $password = $this->request->getPost('password');
+        $code = $this->request->getPost('code');
+        if (!$employee || !Services::throttler()->check('employee-security-' . $id, 10, 300)
+            || !is_string($password) || !password_verify($password, $employee->password)
+            || ($security->enabled($state) && (!is_string($code) || !$security->verify($state, $flow, trim($code))))) {
+            $security->audit($state, 'verification_failed');
+            return $this->securityResult(false, 'invalid');
+        }
+        session()->remove('storeSecurityProof');
+
+        if ($reset) {
+            $target = (int) $this->request->getPost('target');
+            if ($target <= 0 || $target === $id || !$this->request->getPost('confirmed')
+                || !$this->employee->canModifyEmployee($target, $id)
+                || !$this->db->table('employees')->where(['person_id' => $target, 'deleted' => 0])->countAllResults()) {
+                return $this->securityResult(false, 'invalid');
+            }
+            $security->update($security->state($target), [
+                'prompt' => 2, 'secret' => null, 'email' => null, 'recovery' => null, 'last_step' => 0,
+            ], 'admin_reset');
+            return $this->securityResult(true, 'saved');
+        }
+
+        $policy = $this->request->getPost('policy');
+        $options = [];
+        foreach (['app', 'email', 'prompt'] as $key) {
+            $options[$key] = (bool) $this->request->getPost($key);
+        }
+        if (!is_string($policy) || !$security->savePolicy($policy, $options)) {
+            return $this->securityResult(false, 'policyError');
+        }
+        $security->audit($state, 'policy_' . $policy);
+        return $this->securityResult(true, 'saved');
+    }
+
+    private function securityResult(bool $success, string $message): ResponseInterface
+    {
+        return $this->response->setJSON(['success' => $success, 'message' => lang('Security2fa.' . $message)]);
     }
 }

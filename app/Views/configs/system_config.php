@@ -45,6 +45,9 @@ foreach ($settingsGroups as $group) {
 }
 ?>
 <div id="cfg-system-panes">
+    <?php if (isset($storeSecurity)) : ?>
+        <div class="tab-pane" id="security_tabs"><?= view('configs/security_config') ?></div>
+    <?php endif; ?>
     <div class="tab-pane" id="system_tabs"><?= view('configs/system_info') ?></div>
     <div class="tab-pane" id="email_tabs"><?= view('configs/email_config') ?></div>
     <div class="tab-pane" id="message_tabs"><?= view('configs/message_config') ?></div>
@@ -259,6 +262,19 @@ foreach ($settingsGroups as $group) {
     @media (max-width: 599px) {
         .cfg-tiles { grid-template-columns: minmax(0, 1fr); }
     }
+    #security_tabs .cfg-ai-options label { min-height: 44px; }
+    #security_tabs .security-reset-card { margin-top: 16px; padding-bottom: 20px; }
+    #security_proof { width: min(460px, 94vw); padding: 20px; border-radius: 16px; border: 1px solid #DCE2E8; color: #1E2B38; font: 14px/1.4 Inter, system-ui, sans-serif; }
+    #security_proof::backdrop { background: rgba(30,43,56,.45); }
+    #security_proof h2 { margin: 0 0 16px; font-size: 18px; font-weight: 700; }
+    #security_proof label { width: 100%; font-size: 13px; font-weight: 600; margin-bottom: 14px; }
+    #security_proof label[hidden] { display: none; }
+    #security_proof input:not([type=checkbox]) { display: block; width: 100%; height: 44px; padding: 0 12px; margin-top: 6px; border: 1px solid #D5DCE3; border-radius: 10px; }
+    #security_proof footer { display: flex; justify-content: flex-end; gap: 8px; }
+    #security_proof button, #security_reset { border: 1px solid #D5DCE3; background: white; border-radius: 10px; min-height: 44px; padding: 0 16px; font-weight: 600; }
+    #security_proof button[type=submit] { background: #2c3e50; color: white; }
+    #security_reset, #security_proof .error { color: #B42318; border-color: #F1C2C2; }
+    #security_reset:disabled { opacity: .5; }
 </style>
     <div class="cfg-stage" data-cfg-stage>
     <div class="cfg-home" data-cfg-home>
@@ -452,6 +468,9 @@ foreach ($settingsGroups as $group) {
         const indexedPanes = new Set();
         sections.forEach((section, key) => {
             fieldIndex.push({ key: key, label: section.title, section: section.title, field: '' });
+            if (key === 'security') {
+                fieldIndex.push({ key, label: <?= json_encode(lang('Security2fa.title') . ' (2FA)') ?>, section: section.title, field: '' });
+            }
             section.panes.filter((paneId) => !indexedPanes.has(paneId)).forEach((paneId) => {
                 indexedPanes.add(paneId);
                 document.getElementById(paneId).querySelectorAll('label').forEach((label) => {

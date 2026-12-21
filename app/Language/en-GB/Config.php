@@ -437,6 +437,7 @@ return [
     'settings_section_regional'                 => 'Regional',
     'settings_section_register'                 => 'Register & POS UI',
     'settings_section_rewards'                  => 'Rewards',
+    'settings_section_security'                 => 'Security',
     'settings_section_shortcuts'                => 'Keyboard shortcuts',
     'settings_section_stock_locations'          => 'Stock locations',
     'settings_section_store_profile'            => 'Store profile',

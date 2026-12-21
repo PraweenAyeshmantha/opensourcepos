@@ -51,7 +51,6 @@ class AccountSecurity extends BaseController
             return $this->cancel();
         }
 
-        $admin  = $account && model(Employee::class)->isAdmin($id);
         $action = $this->request->getMethod() === 'POST' ? (string) $this->request->getPost('action') : '';
         if ($action === 'cancel') {
             return $this->cancel();
@@ -59,7 +58,7 @@ class AccountSecurity extends BaseController
 
         try {
             if ($action !== '') {
-                $result = $this->handle($action, $admin);
+                $result = $this->handle($action);
                 if ($result) {
                     return $result;
                 }
@@ -92,12 +91,8 @@ class AccountSecurity extends BaseController
 
             return $this->response->setBody(view('account_security', $shell + [
                 'security'  => $this->security, 'state' => $this->state, 'flow' => $this->flow,
-                'admin'     => $admin, 'qr' => $qr, 'codes' => $this->codes, 'message' => $this->message,
+                'qr' => $qr, 'codes' => $this->codes, 'message' => $this->message,
                 'email'     => db_connect()->table('people')->where('person_id', $id)->get()->getRow()->email ?? '',
-                'employees' => $admin ? db_connect()->table('employees')->select('employees.person_id, username')
-                    ->select('f.email IS NOT NULL AS has_email, f.secret IS NOT NULL AS has_app', false)
-                    ->join('employee_security f', 'employees.person_id = f.person_id', 'left')
-                    ->where('deleted', 0)->where('employees.person_id !=', $id)->get()->getResult() : [],
             ]));
         } catch (Throwable $exception) {
             log_message('error', 'Account security operation failed at {file}:{line}', [
@@ -132,7 +127,7 @@ class AccountSecurity extends BaseController
         return redirect()->to('home');
     }
 
-    private function handle(string $action, bool $admin): ?ResponseInterface
+    private function handle(string $action): ?ResponseInterface
     {
         $state   = $this->state;
         $service = $this->security;
@@ -183,35 +178,6 @@ class AccountSecurity extends BaseController
             }
 
             return $this->finish();
-        }
-        if ($admin && $action === 'policy') {
-            $policy  = $this->request->getPost('policy');
-            $options = [];
-
-            foreach (['app', 'email', 'prompt'] as $key) {
-                $options[$key] = (bool) $this->request->getPost($key);
-            }
-            if (is_string($policy) && $service->savePolicy($policy, $options)) {
-                $service->update($state, [], 'policy_' . $policy);
-                $this->message = 'saved';
-            } else {
-                $this->message = 'policyError';
-            }
-
-            return null;
-        }
-        if ($admin && $action === 'reset') {
-            $id = (int) $this->request->getPost('target');
-            if ($id !== $this->flow['id'] && $id > 0 && $this->request->getPost('confirmed')
-                && model(Employee::class)->canModifyEmployee($id, $this->flow['id'])
-                && db_connect()->table('employees')->where(['person_id' => $id, 'deleted' => 0])->countAllResults()) {
-                $service->update($service->state($id), [
-                    'prompt' => 2, 'secret' => null, 'email' => null, 'recovery' => null, 'last_step' => 0,
-                ], 'admin_reset');
-                $this->message = 'saved';
-            }
-
-            return null;
         }
         if ($action === 'renew' && $enabled) {
             $this->codes = $service->recovery($state);

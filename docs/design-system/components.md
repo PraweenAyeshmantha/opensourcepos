@@ -232,8 +232,12 @@ The Permissions tab of the employee dialog: one row per module (`li.pl-perm`).
 
 ### Account security
 
-The security page uses the back-office card, button and typography styles from `people_lists.css`. Additional layout rules live in `account_security.css` under `.security-page`. First-login enrollment and challenges use a standalone panel without navigation. Signed-in settings use AppShell. Administrators see the store policy next to the methods card on wide screens. The panels stack below 1200px, and the email field and QR layout stack below 640px.
+The security page uses the back-office card, button and typography styles from `people_lists.css`. Additional layout rules live in `account_security.css` under `.security-page`. First-login enrollment and challenges use a standalone panel without navigation. Signed-in settings use AppShell. Personal settings show only the methods of the signed-in employee. The email field and QR layout stack below 640px.
 
 Use navy for verification and save actions, white for secondary actions and outlined danger buttons for removing a method or resetting an employee. Keep controls at least 44px tall. Keep setup codes in the mono family and allow manual keys to wrap. The verification form remains usable without JavaScript.
 
 The employee name and rail avatar open the password form as a narrow edit dialog. A direct visit to the password URL uses the same fields in AppShell with its own Submit and Back controls. Only AJAX requests receive the dialog fragment.
+
+### Store security
+
+The admin-only Security tile in Settings → System opens `config#section-security`. Use the settings sidebar, search and shared Save and Discard bar. Show the policy, enrollment methods and first-login prompt before asking for credentials. Confirm changes in a separate dialog so passwords and verification codes stay out of saved form values. Employee verification resets have their own confirmation and do not save pending policy edits.

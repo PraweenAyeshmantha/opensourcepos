@@ -131,19 +131,14 @@ final class AccountSecurityTest extends CIUnitTestCase
         $this->assertNull(session('twoFactor'));
     }
 
-    public function testIndex_AdminChangesPolicyAfterPasswordVerification(): void
+    public function testIndex_AdminAccountShowsOnlyPersonalMethods(): void
     {
         $this->login();
         session()->remove('twoFactor');
         $response = $this->withSession(['person_id' => 1])->post('security', ['action' => 'unlock', 'password' => 'pointofsale']);
-        $response->assertSee(lang('Security2fa.policy'));
+        $this->assertStringNotContainsString(lang('Security2fa.policy'), $response->getBody());
         $this->assertStringContainsString('id="app-rail"', $response->getBody());
         $this->assertStringContainsString('css/people_lists.css', $response->getBody());
-        $this->withSession(['person_id' => 1, 'twoFactor' => session('twoFactor')])->post('security', [
-            'action' => 'policy', 'policy' => 'everyone', 'app' => 'on',
-        ])->assertSee(lang('Security2fa.saved'));
-        $this->assertSame('everyone', $this->service->policy());
-        $this->assertFalse($this->service->options()['email']);
     }
 
     public function testIndex_RejectsPasswordOnlyChangesForProtectedAccount(): void

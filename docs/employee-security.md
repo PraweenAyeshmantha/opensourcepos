@@ -6,7 +6,7 @@
 2. Set a unique, stable random key of at least 32 bytes in `encryption.key` or `ENCRYPTION_KEY` before enrollment. Keep the same key across replicas. Retain the previous key when rotating it. Test authenticator verification after any key change.
 3. Configure store email delivery and send a test message. The verification address is confirmed separately and stays unchanged when employee contact details change.
 4. Start with the optional policy. Test both methods and recovery on a noncritical account. Verify that issuing a new email code invalidates the previous one. Keep a second administrator or securely stored recovery codes available before requiring enrollment.
-5. Use **Store Configuration → Store security policy** as an administrator. Select which methods can be enrolled and whether to offer optional setup at first login. Restrictions on new enrollment preserve existing methods. Required enrollment overrides the optional prompt setting.
+5. Use **Settings → System → Security** as an administrator. Select which methods can be enrolled and whether to offer optional setup at first login. Restrictions on new enrollment preserve existing methods. Required enrollment overrides the optional prompt setting.
 
 ## Employee experience
 
@@ -18,7 +18,7 @@ Save the ten recovery codes privately. Each works once. Replacing them invalidat
 
 ## Recovery and operations
 
-An administrator can verify the employee's identity through the store's established procedure, then open **Account security**, reauthenticate, select the employee and confirm the reset. This removes both methods and recovery codes and forces enrollment after the next password login. Reset the password separately if compromise is suspected. A reset does not terminate existing signed-in sessions.
+An administrator can verify the employee's identity through the store's established procedure, then open **Settings → System → Security**, select the employee under **Reset employee verification** and confirm the reset with their own credentials. This removes both methods and recovery codes and forces enrollment after the next password login. Reset the password separately if compromise is suspected. A reset does not terminate existing signed-in sessions.
 
 For a sole administrator who has lost all methods and recovery codes, contact the authorized store operator. After independent ownership checks, take the store offline, back up the database and invalidate sessions. Within that store only, clear the affected employee's secret, email and recovery values, reset last_step, increment revision and set prompt to 2 in the employee_security table. Record the operator action, restore access and supervise re-enrollment. Never share enrollment secrets or recovery codes.
 

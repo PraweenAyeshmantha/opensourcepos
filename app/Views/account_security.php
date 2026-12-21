@@ -4,8 +4,8 @@ use App\Libraries\TwoFactor;
 $label = static fn(string $key): string => esc(lang('Security2fa.' . $key));
 $button = static function (string $action, string $key) use ($label): string {
     $variant = match ($action) {
-        'reset', 'removeApp', 'removeEmail' => ' pl-btn-danger',
-        'confirm', 'unlock', 'verify', 'app', 'policy' => ' pl-btn-primary',
+        'removeApp', 'removeEmail' => ' pl-btn-danger',
+        'confirm', 'unlock', 'verify', 'app' => ' pl-btn-primary',
         'continue' => $key === 'skip' ? '' : ' pl-btn-primary',
         default => '',
     };
@@ -48,7 +48,7 @@ $error = in_array($message, ['invalid', 'unavailable', 'sendError', 'policyError
 </head>
 <body class="security-login">
 <?php endif; ?>
-<main class="pl-page security-page <?= $locked || $challenge ? 'security-narrow' : ($admin && !$settingUp && !$codes ? 'security-wide' : '') ?>">
+<main class="pl-page security-page <?= $locked || $challenge ? 'security-narrow' : '' ?>">
     <header class="security-heading">
         <span class="security-icon"><?= $icon('shield') ?></span>
         <div>
@@ -148,32 +148,6 @@ $error = in_array($message, ['invalid', 'unavailable', 'sendError', 'policyError
                 </div>
             <?php endif; ?>
         </section>
-        <?php if ($admin) : ?>
-            <section class="pl-card security-panel security-policy">
-                <h2><?= $label('policy') ?></h2>
-                <?= form_open('security', ['class' => 'security-settings']) ?>
-                <select name="policy" aria-label="<?= $label('policy') ?>">
-                    <?php foreach (TwoFactor::POLICIES as $option) : ?>
-                        <option value="<?= $option ?>" <?= $policy === $option ? 'selected' : '' ?>><?= $label($option) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <?php foreach ($options as $key => $checked) : ?>
-                    <label class="security-check"><input type="checkbox" name="<?= esc($key, 'attr') ?>" <?= $checked ? 'checked' : '' ?>> <?= $label($key) ?></label>
-                <?php endforeach; ?>
-                <?= $button('policy', 'save') . form_close() ?>
-                <?php if ($employees) : ?>
-                    <?= form_open('security', ['class' => 'security-reset']) ?>
-                    <label><?= $label('reset') ?><select name="target" required>
-                        <option value="">—</option>
-                        <?php foreach ($employees as $employee) : ?>
-                            <option value="<?= (int) $employee->person_id ?>"><?= esc($employee->username) ?> · <?= $employee->has_app ? $label('app') : '' ?> <?= $employee->has_email ? $label('email') : '' ?><?= !$employee->has_app && !$employee->has_email ? $label('inactive') : '' ?></option>
-                        <?php endforeach; ?>
-                    </select></label>
-                    <label class="security-check"><input type="checkbox" name="confirmed" required> <?= $label('identity') ?></label>
-                    <?= $button('reset', 'reset') . form_close() ?>
-                <?php endif; ?>
-            </section>
-        <?php endif; ?>
     <?php endif; ?>
     <footer class="security-row">
         <?= form_open('security') . $button('cancel', $account ? 'back' : 'cancel') . form_close() ?>
