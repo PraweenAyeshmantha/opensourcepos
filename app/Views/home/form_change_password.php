@@ -4,6 +4,7 @@
  */
 ?>
 
+<p><?= anchor('security', lang('Security2fa.security'), ['class' => 'btn btn-default']) ?></p>
 <div id="required_fields_message"><?= lang('Common.fields_required_message') ?></div>
 <ul id="error_message_box" class="error_message_box"></ul>
 

@@ -1,0 +1,187 @@
+<?php
+
+namespace Tests\Controllers;
+
+use App\Libraries\TwoFactor;
+use App\Models\Employee;
+use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\DatabaseTestTrait;
+use CodeIgniter\Test\FeatureTestTrait;
+use Config\Encryption;
+use OTPHP\TOTP;
+
+/**
+ * @internal
+ */
+final class AccountSecurityTest extends CIUnitTestCase
+{
+    use DatabaseTestTrait;
+    use FeatureTestTrait;
+
+    protected $migrateOnce = true;
+    protected $refresh     = false;
+    protected $namespace;
+    private TwoFactor $service;
+    private string $key;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        service('throttler')->remove('employee-security-1');
+        session()->destroy();
+        $this->key                     = config(Encryption::class)->key;
+        config(Encryption::class)->key = random_bytes(32);
+        $this->service                 = new TwoFactor();
+        $this->db->table('employee_security')->where('person_id', 1)->delete();
+        $this->db->table('app_config')->whereIn('key', ['two_factor_policy', 'two_factor_options'])->delete();
+    }
+
+    protected function tearDown(): void
+    {
+        config(Encryption::class)->key = $this->key;
+        $this->db->table('employee_security')->replace(['person_id' => 1, 'prompt' => 0]);
+        $this->db->table('app_config')->whereIn('key', ['two_factor_policy', 'two_factor_options'])->delete();
+        session()->destroy();
+        parent::tearDown();
+    }
+
+    private function login(): array
+    {
+        $employee = model(Employee::class);
+        $this->assertTrue($employee->login('admin', 'pointofsale'));
+        $this->assertFalse($employee->is_logged_in());
+
+        return session('twoFactor');
+    }
+
+    public function testIndex_FirstLoginCanSkipOnce(): void
+    {
+        $flow = $this->login();
+        $this->assertSame('setup', $flow['mode']);
+        $this->withSession(['twoFactor' => $flow])->get('security')->assertSee(lang('Security2fa.skip'));
+        $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'continue'])->assertRedirectTo('home');
+        $this->assertSame(1, session('person_id'));
+        $this->assertSame(0, (int) $this->service->state(1)->prompt);
+    }
+
+    public function testIndex_RequiredPolicyPreventsSkip(): void
+    {
+        $this->db->table('app_config')->insert(['key' => 'two_factor_policy', 'value' => 'admins']);
+        $this->withSession(['twoFactor' => $this->login()])->post('security', ['action' => 'continue'])
+            ->assertSee(lang('Security2fa.required'));
+        $this->assertNull(session('person_id'));
+    }
+
+    public function testIndex_EnrollsAppAndRejectsReplayedCode(): void
+    {
+        $this->withSession(['twoFactor' => $this->login()])->post('security', ['action' => 'app'])->assertStatus(200);
+        $flow = session('twoFactor');
+        $otp  = TOTP::createFromSecret($flow['secret']);
+        $code = $otp->now();
+        $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'confirm', 'code' => $code])
+            ->assertSee(lang('Security2fa.saveCodes'));
+        $state = $this->service->state(1);
+        $this->assertNotSame($flow['secret'], $state->secret);
+        $this->assertCount(10, json_decode($state->recovery));
+        $flow = $this->login();
+        $this->assertSame('login', $flow['mode']);
+        $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'verify', 'code' => $code])
+            ->assertSee(lang('Security2fa.invalid'));
+        $this->assertNull(session('person_id'));
+        $this->withSession(['twoFactor' => session('twoFactor')])->post('security', [
+            'action' => 'verify', 'code' => $otp->at(time() + 30),
+        ])->assertRedirectTo('home');
+        $this->assertSame(1, session('person_id'));
+    }
+
+    public function testIndex_EmailAndRecoveryCodesAreSingleUse(): void
+    {
+        $state = $this->service->state(1);
+        $this->service->update($state, ['email' => 'user@example.com'], 'enabled');
+        $codes        = $this->service->recovery($state);
+        $flow         = $this->login();
+        $flow['mail'] = [
+            'digest' => hash_hmac('sha256', '012345', config(Encryption::class)->key),
+            'email'  => $state->email, 'sent' => (int) $state->sent_at, 'expires' => time() + 300,
+        ];
+        $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'verify', 'code' => '012345'])
+            ->assertRedirectTo('home');
+        $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'verify', 'code' => '012345'])
+            ->assertRedirectTo('login');
+        $this->withSession(['twoFactor' => $this->login()])->post('security', ['action' => 'verify', 'code' => $codes[0]])
+            ->assertRedirectTo('home');
+        $this->withSession(['twoFactor' => $this->login()])->post('security', ['action' => 'verify', 'code' => $codes[0]])
+            ->assertSee(lang('Security2fa.invalid'));
+    }
+
+    public function testIndex_ExpiredOrExhaustedChallengeCannotSignIn(): void
+    {
+        $this->service->update($this->service->state(1), ['email' => 'user@example.com'], 'enabled');
+        $flow            = $this->login();
+        $flow['expires'] = time() - 1;
+        $this->withSession(['twoFactor' => $flow])->get('security')->assertRedirectTo('login');
+        $flow             = $this->login();
+        $flow['attempts'] = 4;
+        $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'verify', 'code' => 'wrong'])
+            ->assertRedirectTo('login');
+        $this->assertNull(session('person_id'));
+        $this->assertNull(session('twoFactor'));
+    }
+
+    public function testIndex_AdminChangesPolicyAfterPasswordVerification(): void
+    {
+        $this->login();
+        session()->remove('twoFactor');
+        $this->withSession(['person_id' => 1])->post('security', ['action' => 'unlock', 'password' => 'pointofsale'])
+            ->assertSee(lang('Security2fa.policy'));
+        $this->withSession(['person_id' => 1, 'twoFactor' => session('twoFactor')])->post('security', [
+            'action' => 'policy', 'policy' => 'everyone', 'app' => 'on',
+        ])->assertSee(lang('Security2fa.saved'));
+        $this->assertSame('everyone', $this->service->policy());
+        $this->assertFalse($this->service->options()['email']);
+    }
+
+    public function testIndex_RejectsPasswordOnlyChangesForProtectedAccount(): void
+    {
+        $this->login();
+        session()->remove('twoFactor');
+        $state = $this->service->state(1);
+        $this->service->update($state, ['email' => 'test@example.com'], 'enabled');
+        $this->withSession(['person_id' => 1])->post('security', ['action' => 'removeEmail'])
+            ->assertSee(lang('Security2fa.invalid'));
+        $this->assertSame('test@example.com', $this->service->state(1)->email);
+    }
+
+    public function testIndex_UpgradeNeedsVerificationWithoutOpeningStoreSession(): void
+    {
+        $state = $this->service->state(1);
+        $this->service->update($state, ['email' => 'user@example.com'], 'enabled');
+        $codes = $this->service->recovery($state);
+        $employee = model(Employee::class);
+        $this->assertTrue($employee->login('admin', 'pointofsale', true));
+        $flow = session('twoFactor');
+        $this->assertSame('upgrade', $flow['mode']);
+        $this->assertFalse($employee->is_logged_in());
+        $this->withSession(['twoFactor' => $flow])->post('security', [
+            'action' => 'verify', 'code' => $codes[0],
+        ])->assertRedirectTo('login');
+        $this->assertNull(session('person_id'));
+    }
+
+    public function testIndex_ExpiredAndSupersededEmailCodesAreRejected(): void
+    {
+        $this->service->update($this->service->state(1), ['email' => 'user@example.com', 'sent_at' => 2], 'enabled');
+        $flow = $this->login();
+        $flow['mail'] = [
+            'digest' => hash_hmac('sha256', '012345', config(Encryption::class)->key),
+            'email' => 'user@example.com', 'sent' => 2, 'expires' => time() - 1,
+        ];
+        $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'verify', 'code' => '012345'])
+            ->assertSee(lang('Security2fa.invalid'));
+        $flow['mail']['expires'] = time() + 300;
+        $flow['mail']['sent'] = 1;
+        $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'verify', 'code' => '012345'])
+            ->assertSee(lang('Security2fa.invalid'));
+        $this->assertNull(session('person_id'));
+    }
+}

@@ -77,7 +77,7 @@ class Email_lib
         $result = $email->send();
 
         if (!$result) {
-            log_message('error', $email->printDebugger());
+            log_message('error', 'Email delivery failed');
         }
 
         return $result;

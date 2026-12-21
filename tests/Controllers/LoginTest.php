@@ -46,6 +46,8 @@ class LoginTest extends CIUnitTestCase
     {
         parent::setUp();
 
+        // Existing employees retain password-only login after the migration.
+        Database::connect()->table('employee_security')->replace(['person_id' => 1, 'prompt' => 0]);
         Services::session()->destroy();
         $this->clearThrottleState();
     }

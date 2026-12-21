@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\TwoFactor;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Session\Session;
 use stdClass;
@@ -381,42 +382,24 @@ class Employee extends Person
         return $builder->get();
     }
 
-    /**
-     * Attempts to log in employee and set session. Returns boolean based on outcome.
-     */
-    public function login(string $username, string $password): bool
+    public function login(string $username, string $password, bool $upgrade = false): bool
     {
         $builder = $this->db->table('employees');
-        $query = $builder->getWhere(['username' => $username, 'deleted' => 0], 1);
-
-        if ($query->getNumRows() === 1) {
-            $row = $query->getRow();
-
-            // Compare passwords depending on the hash version
-            if ($row->hash_version === '1' && $row->password === md5($password)) {
-                $builder->where('person_id', $row->person_id);
-                $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-                $updated = $builder->update(['hash_version' => 2, 'password' => $passwordHash]);
-
-                if ($updated) {
-                    if (session_status() === PHP_SESSION_ACTIVE) {
-                        $this->session->regenerate(true);
-                    }
-                    $this->session->set('person_id', $row->person_id);
-                }
-
-                return $updated;
-            } elseif ($row->hash_version === '2' && password_verify($password, $row->password)) {
-                if (session_status() === PHP_SESSION_ACTIVE) {
-                    $this->session->regenerate(true);
-                }
-                $this->session->set('person_id', $row->person_id);
-
-                return true;
+        $row = $builder->getWhere(['username' => $username, 'deleted' => 0], 1)->getRow();
+        if (!$row) {
+            return false;
+        }
+        if ((int) $row->hash_version === 1 && hash_equals($row->password, md5($password))) {
+            $row->password = password_hash($password, PASSWORD_DEFAULT);
+            if (!$builder->where('person_id', $row->person_id)->update(['hash_version' => 2, 'password' => $row->password])) {
+                return false;
             }
+        } elseif ((int) $row->hash_version !== 2 || !password_verify($password, $row->password)) {
+            return false;
         }
 
-        return false;
+        (new TwoFactor())->begin($row, $upgrade);
+        return true;
     }
 
     /**

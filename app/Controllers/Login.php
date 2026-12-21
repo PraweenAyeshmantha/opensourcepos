@@ -61,7 +61,7 @@ class Login extends BaseController
 
             if (!$data['isLatest'] || $data['isNewInstall']) {
                 if (!$data['isNewInstall']) {
-                    $rules = ['username' => 'required|login_check[data]'];
+                    $rules = ['username' => 'required|login_check[upgrade]'];
                     $messages = ['username' => [
                         'required'    => lang('Login.required_username'),
                         'login_check' => lang('Login.invalid_username_and_password'),
@@ -74,6 +74,9 @@ class Login extends BaseController
                     }
                 }
 
+                if (!$data['isNewInstall'] && session('twoFactor')) {
+                    return redirect()->to('security');
+                }
                 try {
                     set_time_limit(3600);
                     $migration->migrateToCI4();
@@ -100,7 +103,7 @@ class Login extends BaseController
             }
         }
 
-        return redirect()->to('home');
+        return redirect()->to(session('twoFactor') ? 'security' : 'home');
     }
 
     public function migrate(): ResponseInterface
@@ -118,7 +121,7 @@ class Login extends BaseController
         $isNewInstall = $currentVersion === 0;
 
         if (!$isNewInstall) {
-            $rules = ['username' => 'required|login_check[data]'];
+            $rules = ['username' => 'required|login_check[upgrade]'];
             $messages = [
                 'username' => [
                     'required'    => lang('Login.required_username'),
@@ -134,6 +137,9 @@ class Login extends BaseController
             }
         }
 
+        if (!$isNewInstall && session('twoFactor')) {
+            return $this->response->setJSON(['verify' => site_url('security')]);
+        }
         try {
             $migration = new MY_Migration(config('Migrations'));
             $migration->migrateToCI4();

@@ -6,6 +6,7 @@ use CodeIgniter\Router\RouteCollection;
 $routes->setDefaultController('Login');
 
 $routes->get('/', 'Login::index');
+$routes->match(['get', 'post'], 'security', 'AccountSecurity::index');
 $routes->get('login', 'Login::index');
 $routes->post('login', 'Login::index');
 $routes->post('migrate', 'Login::migrate');

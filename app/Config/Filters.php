@@ -81,7 +81,7 @@ class Filters extends BaseFilters
             // CloudPOS SaaS only: a shop whose plan ended is locked, sign-in included.
             'cloudposPlanLock',
             'honeypot',
-            'isLoggedIn' => ['except' => ['login', 'migrate']],
+            'isLoggedIn' => ['except' => ['login', 'migrate', 'security']],
             'csrf' => ['except' => ['login', 'migrate']],
             'invalidchars',
         ],

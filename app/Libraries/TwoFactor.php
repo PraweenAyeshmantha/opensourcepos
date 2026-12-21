@@ -1,0 +1,252 @@
+<?php
+
+namespace App\Libraries;
+
+use App\Models\Appconfig;
+use App\Models\Employee;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
+use CodeIgniter\Database\BaseConnection;
+use Config\Encryption;
+use Config\Services;
+use OTPHP\TOTP;
+use RuntimeException;
+use Throwable;
+
+class TwoFactor
+{
+    public const POLICIES = ['optional', 'admins', 'everyone', 'disabled'];
+
+    private BaseConnection $db;
+
+    public function __construct()
+    {
+        $this->db = db_connect();
+    }
+
+    public function state(int $id): object
+    {
+        $table = $this->db->table('employee_security');
+        $row   = $table->where('person_id', $id)->get()->getRow();
+        if (! $row) {
+            $table->ignore(true)->insert(['person_id' => $id, 'prompt' => 1]);
+            $row = $table->where('person_id', $id)->get()->getRow();
+        }
+
+        return $row;
+    }
+
+    public function policy(): string
+    {
+        return model(Appconfig::class)->get_value('two_factor_policy', 'optional');
+    }
+
+    public function options(): array
+    {
+        $stored = model(Appconfig::class)->get_value('two_factor_options', '');
+
+        return array_replace(['app' => true, 'email' => true, 'prompt' => true], json_decode($stored, true) ?: []);
+    }
+
+    public function savePolicy(string $policy, array $options): bool
+    {
+        if (! in_array($policy, self::POLICIES, true) || (! $options['app'] && ! $options['email'])
+                                                      || (! $this->available() && in_array($policy, ['admins', 'everyone'], true))) {
+            return false;
+        }
+        $this->db->transStart();
+        $this->db->table('app_config')->replace(['key' => 'two_factor_policy', 'value' => $policy]);
+        $this->db->table('app_config')->replace(['key' => 'two_factor_options', 'value' => json_encode($options)]);
+
+        return $this->db->transComplete();
+    }
+
+    public function required(object $state): bool
+    {
+        $policy = $this->policy();
+
+        return (int) $state->prompt === 2 || $policy === 'everyone'
+                                          || ($policy === 'admins' && model(Employee::class)->isAdmin((int) $state->person_id));
+    }
+
+    public function enabled(object $state): bool
+    {
+        return $state->secret !== null || $state->email !== null;
+    }
+
+    public function begin(object $employee, bool $upgrade): void
+    {
+        $session = session();
+        $session->remove(['person_id', 'twoFactor']);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $session->regenerate(true);
+        }
+        $id = (int) $employee->person_id;
+        if ($upgrade && ! $this->db->tableExists('employee_security')) {
+            return;
+        }
+        $state   = $this->state($id);
+        $enabled = $this->enabled($state);
+        if (! $enabled && ($upgrade || (! $this->required($state)
+            && (! $state->prompt || ! $this->options()['prompt'] || $this->policy() === 'disabled')))) {
+            if (! $upgrade) {
+                $session->set('person_id', $id);
+            }
+
+            return;
+        }
+        $session->set('twoFactor', [
+            'id'       => $id,
+            'password' => hash('sha256', $employee->password),
+            'revision' => (int) $state->revision,
+            'mode'     => $upgrade ? 'upgrade' : ($enabled ? 'login' : 'setup'),
+            'expires'  => time() + ($enabled ? 300 : 900),
+            'attempts' => 0,
+        ]);
+    }
+
+    public function update(object $state, array $changes, string $event): void
+    {
+        $changes['revision'] = (int) $state->revision + 1;
+        $this->db->table('employee_security')->where([
+            'person_id' => $state->person_id, 'revision' => $state->revision,
+        ])->update($changes);
+        if ($this->db->affectedRows() !== 1) {
+            throw new RuntimeException('Expired security state');
+        }
+
+        foreach ($changes as $field => $value) {
+            $state->{$field} = $value;
+        }
+        $this->audit($state, $event);
+    }
+
+    public function audit(object $state, string $event): void
+    {
+        $this->db->table('security_events')->insert([
+            'person_id'  => $state->person_id,
+            'actor'      => session('person_id') ?: $state->person_id,
+            'event'      => $event,
+            'created_at' => gmdate('Y-m-d H:i:s'),
+        ]);
+    }
+
+    public function available(): bool
+    {
+        return strlen(config(Encryption::class)->key) >= 32;
+    }
+
+    public function qr(string $secret, string $label, string $issuer): string
+    {
+        $otp = TOTP::createFromSecret($secret);
+        $otp->setLabel(str_replace(':', '-', $label));
+        $otp->setIssuer(str_replace(':', '-', $issuer ?: 'OSPOS'));
+        $writer = new Writer(new ImageRenderer(new RendererStyle(240), new SvgImageBackEnd()));
+
+        return 'data:image/svg+xml;base64,' . base64_encode($writer->writeString($otp->getProvisioningUri()));
+    }
+
+    public function step(string $secret, string $code): ?int
+    {
+        $otp = TOTP::createFromSecret($secret);
+        $now = intdiv(time(), 30);
+
+        foreach ([$now, $now - 1, $now + 1] as $step) {
+            if (hash_equals($otp->at($step * 30), $code)) {
+                return $step;
+            }
+        }
+
+        return null;
+    }
+
+    public function send(object $state, string $email, array &$flow): bool
+    {
+        if (! $this->available() || ! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
+            return false;
+        }
+        $sent = time();
+        $this->db->table('employee_security')->where('person_id', $state->person_id)
+            ->where('sent_at <=', time() - 60)->update(['sent_at' => $sent]);
+        if ($this->db->affectedRows() !== 1) {
+            return false;
+        }
+        unset($flow['mail']);
+        $code = sprintf('%06d', random_int(0, 999999));
+
+        try {
+            if (! (new Email_lib())->sendEmail($email, lang('Security2fa.subject'), lang('Security2fa.body', [$code]))) {
+                return false;
+            }
+        } catch (Throwable) {
+            return false;
+        }
+        $flow['mail'] = [
+            'email'  => $email, 'sent' => $sent, 'expires' => time() + 300,
+            'digest' => hash_hmac('sha256', $code, config(Encryption::class)->key),
+        ];
+
+        return true;
+    }
+
+    public function checkMail(object $state, array &$flow, string $code): bool
+    {
+        $mail = $flow['mail'] ?? null;
+        if (! $mail || $mail['expires'] <= time() || $mail['sent'] !== (int) $state->sent_at
+                    || ! hash_equals($mail['digest'], hash_hmac('sha256', $code, config(Encryption::class)->key))) {
+            return false;
+        }
+        unset($flow['mail']);
+
+        return true;
+    }
+
+    public function verify(object $state, array &$flow, string $code): bool
+    {
+        if ($state->email && ($flow['mail']['email'] ?? null) === $state->email
+            && $this->checkMail($state, $flow, $code)) {
+            $this->update($state, [], 'email_verified');
+
+            return true;
+        }
+        if ($state->secret && preg_match('/^\d{6}$/D', $code)) {
+            try {
+                $secret = Services::encrypter()->decrypt(base64_decode($state->secret, true));
+                $step   = $this->step($secret, $code);
+                if ($step !== null && $step > (int) $state->last_step) {
+                    $this->update($state, ['last_step' => $step], 'app_verified');
+
+                    return true;
+                }
+            } catch (Throwable) {
+                return false;
+            }
+        }
+        $codes = json_decode($state->recovery ?? '[]', true);
+        $index = array_search(hash('sha256', strtoupper($code)), $codes, true);
+        if ($index === false) {
+            return false;
+        }
+        unset($codes[$index]);
+        $this->update($state, ['recovery' => json_encode(array_values($codes))], 'recovery_used');
+
+        return true;
+    }
+
+    public function recovery(object $state): array
+    {
+        $codes = [];
+
+        for ($i = 0; $i < 10; $i++) {
+            $codes[] = implode('-', str_split(strtoupper(bin2hex(random_bytes(10))), 5));
+        }
+        $this->update($state, ['recovery' => json_encode(array_map(
+            static fn (string $code): string => hash('sha256', $code),
+            $codes,
+        ))], 'recovery_generated');
+
+        return $codes;
+    }
+}

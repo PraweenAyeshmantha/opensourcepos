@@ -19,7 +19,7 @@ class OSPOSRules
     private array $config;
 
     /**
-     * Validates the username and password sent to the login view. User is logged in on successful validation.
+     * Validates the username and password sent to the login view. A second step may still be required.
      *
      * @param string $username Username to check against.
      * @param string $fields Comma separated string of the fields for validation.
@@ -53,7 +53,7 @@ class OSPOSRules
         }
 
         $password = $data['password'];
-        if (!$employee->login($username, $password)) {
+        if (!$employee->login($username, $password, $fields === 'upgrade')) {
             $error = lang('Login.invalid_username_and_password');
 
             return false;

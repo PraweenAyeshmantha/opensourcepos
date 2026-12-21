@@ -12,6 +12,9 @@
     dialog_support.init("a.modal-dlg");
 </script>
 
+<?php if (model(\App\Models\Employee::class)->isAdmin((int) session('person_id'))) : ?>
+    <p><?= anchor('security', lang('Security2fa.policy'), ['class' => 'btn btn-default']) ?></p>
+<?php endif; ?>
 <ul class="nav nav-tabs" data-tabs="tabs">
     <li class="active" role="presentation">
         <a data-toggle="tab" href="#info_tab" title="<?= lang('Config.info_configuration') ?>"><?= lang('Config.info') ?></a>

@@ -6,6 +6,8 @@ use CodeIgniter\Database\Migration;
 
 class Migration_Initial_Schema extends Migration
 {
+    public static bool $freshInstall = false;
+
     public function __construct()
     {
         parent::__construct();
@@ -25,6 +27,7 @@ class Migration_Initial_Schema extends Migration
     public function up(): void
     {
         helper('migration');
+        self::$freshInstall = true;
         executeScript(APPPATH . 'Database/Migrations/sqlscripts/initial_schema.sql');
     }
 

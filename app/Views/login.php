@@ -302,7 +302,9 @@ $request = Services::request();
                             password: $('#input-password').val(),
                         },
                         success: function(response) {
-                            if (response.success) {
+                            if (response.verify) {
+                                window.location.assign(response.verify);
+                            } else if (response.success) {
                                 APP_STATE.isNewInstall = false;
                                 APP_STATE.isLatest = true;
                                 showMigrationSuccess();
