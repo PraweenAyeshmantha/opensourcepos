@@ -229,3 +229,9 @@ The Permissions tab of the employee dialog: one row per module (`li.pl-perm`).
 - A 40 × 24px switch (the module's checkbox, `module-toggle`), the module name (its label) and description, and a **Show in** segmented control (Home / Office / Both) that drives the hidden `menu_group_*` select.
 - Sub-permissions (stock locations, reports) sit under the module as chips (`pl-chip-input` + `pl-chip`), shown only while the module is on. Each `grant_*` checkbox stays a direct child of its `li`, which the form's validation relies on.
 - A counter above the list reads "N of M on". Off rows sit on `pm-surface-head` with their controls disabled.
+
+### Account security
+
+The security page uses the back-office card, button and typography styles from `people_lists.css`. Additional layout rules live in `account_security.css` under `.security-page`. First-login enrollment and challenges use a standalone panel without navigation. Signed-in settings use AppShell. Administrators see the store policy next to the methods card on wide screens. The panels stack below 1200px, and the email field and QR layout stack below 640px.
+
+Use navy for verification and save actions, white for secondary actions and outlined danger buttons for removing a method or resetting an employee. Keep controls at least 44px tall. Keep setup codes in the mono family and allow manual keys to wrap. The verification form remains usable without JavaScript.

@@ -1,0 +1,141 @@
+/* Reuse the back-office palette, typography, cards and button variants. */
+html.app-shell body:has(.security-page),
+html.app-shell .wrapper:has(.security-page) { background: #EEF1F4; }
+
+html.app-shell .security-page { padding: 0 0 24px; }
+
+.security-login {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    background: #EEF1F4;
+}
+
+.security-page,
+.security-page * { box-sizing: border-box; }
+
+.security-page {
+    width: min(720px, 100%);
+    margin: auto;
+    padding: 24px 16px;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.security-narrow { max-width: 500px; }
+.security-page form { margin: 0; }
+.security-page h2 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.security-page .pl-eyebrow { white-space: normal; margin-bottom: 4px; }
+.security-page .pl-sub { margin: 4px 0 0; }
+.security-page .pl-card { text-align: left; }
+.security-page .pl-btn { cursor: pointer; font-family: inherit; white-space: normal; min-height: 44px; height: auto; padding-block: 10px; }
+.security-page .pl-btn-primary { min-height: 48px; }
+.security-page :focus-visible { outline: 2px solid var(--pl-navy); outline-offset: 2px; }
+.security-heading, .security-row, .security-email {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.security-heading { margin: 0 0 16px; }
+.security-row { flex-wrap: wrap; justify-content: space-between; }
+.security-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    background: var(--pl-blue-tint);
+    color: var(--pl-navy);
+    border-radius: 12px;
+}
+
+.security-heading .security-icon { color: var(--pl-surface); background: var(--pl-navy); }
+.security-intro, .security-recovery { margin: 0; padding: 16px 20px; background: var(--pl-head); }
+.security-recovery, .security-method { border-top: 1px solid var(--pl-line-soft); }
+.security-method {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+}
+
+.security-method .security-email { align-items: end; grid-column: 2 / -1; }
+.security-email label { flex: 1; min-width: 0; }
+.security-method form .pl-btn { min-width: 204px; }
+.security-panel { padding: 20px; }
+.security-panel h2 + form, .security-panel h2 + div { margin-top: 16px; }
+.security-page label { display: block; font-weight: 600; font-size: 13px; margin: 0; }
+.security-page select, .security-page input:not([type=checkbox], [type=hidden]) {
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin-top: 6px;
+    padding: 0 12px;
+    border: 1px solid var(--pl-line);
+    border-radius: 10px;
+    background: var(--pl-surface);
+    color: var(--pl-ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.security-page input:focus, .security-page select:focus {
+    border-color: var(--pl-navy) !important;
+    box-shadow: var(--pl-focus);
+    outline: none;
+}
+
+.security-panel form > * + label, .security-panel form > label + p,
+.security-panel form > .pl-btn { margin-top: 16px; }
+.security-panel form > .pl-btn { width: 100%; }
+.security-page .security-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin: 4px 0 0;
+    cursor: pointer;
+}
+
+.security-check input { margin: 0; width: 18px; height: 18px; flex: none; accent-color: var(--pl-navy); }
+.security-page .security-reset { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--pl-line-soft); }
+.security-scan { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 24px; align-items: center; }
+.security-scan img { max-width: 100%; height: auto; justify-self: center; }
+.security-page summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 600; color: var(--pl-navy); }
+.security-page code { padding: 4px; background: transparent; color: var(--pl-ink); font: 14px/1.5 "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.security-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); margin-top: 12px; padding: 12px; text-align: center; border-radius: 10px; background: var(--pl-sunken); }
+.security-notice { padding: 12px 16px; border-radius: 10px; background: var(--pl-blue-tint); color: var(--pl-navy); margin-bottom: 16px; }
+.security-error { background: var(--pl-surface); color: var(--pl-danger); border: 1px solid var(--pl-danger-line); }
+
+@media (min-width: 1200px) {
+    .security-wide {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+        column-gap: 16px;
+        align-items: start;
+        width: 100%;
+    }
+
+    .security-wide > :is(header, footer, .security-notice) { grid-column: 1 / -1; }
+    .security-wide .security-methods { align-self: stretch; }
+    .security-wide .security-method form .pl-btn { min-width: 0; }
+    .security-wide .security-method form { max-width: 100%; }
+    .security-wide .security-email { flex-wrap: wrap; }
+    .security-wide .security-email label { flex-basis: 170px; }
+}
+
+@media (max-width: 640px) {
+    .security-page { padding: 16px 12px; }
+    .security-page .pl-title { font-size: 18px; }
+    .security-panel, .security-method, .security-intro, .security-recovery { padding: 16px; }
+    .security-method { grid-template-columns: 44px minmax(0, 1fr); }
+    .security-method form, .security-method .security-email { grid-column: 1 / -1; }
+    .security-email, .security-scan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .security-method form .pl-btn, .security-recovery form, .security-recovery .pl-btn { width: 100%; min-width: 0; }
+    .security-page input:not([type=checkbox], [type=hidden]) { font-size: 16px; }
+}

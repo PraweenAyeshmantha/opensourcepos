@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\MY_Migration;
 use App\Libraries\TwoFactor;
 use App\Models\Employee;
+use App\Models\Module;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\OSPOS;
 use Config\Services;
@@ -77,7 +78,19 @@ class AccountSecurity extends BaseController
                 config(OSPOS::class)->settings['company'] ?? 'OSPOS',
             ) : null;
 
-            return $this->response->setBody(view('account_security', [
+            $shell = ['config' => config(OSPOS::class)->settings];
+            if ($account) {
+                $employees                = model(Employee::class);
+                $shell['user_info']       = $employees->get_logged_in_employee_info();
+                $shell['allowed_modules'] = model(Module::class)->getNavigationModules(
+                    $id,
+                    session('menu_group'),
+                    $employees->has_module_grant('office', $id),
+                );
+                $shell['controller_name'] = 'security';
+            }
+
+            return $this->response->setBody(view('account_security', $shell + [
                 'security'  => $this->security, 'state' => $this->state, 'flow' => $this->flow,
                 'admin'     => $admin, 'qr' => $qr, 'codes' => $this->codes, 'message' => $this->message,
                 'email'     => db_connect()->table('people')->where('person_id', $id)->get()->getRow()->email ?? '',

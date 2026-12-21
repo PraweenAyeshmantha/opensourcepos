@@ -58,7 +58,10 @@ final class AccountSecurityTest extends CIUnitTestCase
     {
         $flow = $this->login();
         $this->assertSame('setup', $flow['mode']);
-        $this->withSession(['twoFactor' => $flow])->get('security')->assertSee(lang('Security2fa.skip'));
+        $response = $this->withSession(['twoFactor' => $flow])->get('security');
+        $response->assertSee(lang('Security2fa.skip'));
+        $this->assertStringContainsString('css/account_security.css', $response->getBody());
+        $this->assertStringNotContainsString('id="app-rail"', $response->getBody());
         $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'continue'])->assertRedirectTo('home');
         $this->assertSame(1, session('person_id'));
         $this->assertSame(0, (int) $this->service->state(1)->prompt);
@@ -132,8 +135,10 @@ final class AccountSecurityTest extends CIUnitTestCase
     {
         $this->login();
         session()->remove('twoFactor');
-        $this->withSession(['person_id' => 1])->post('security', ['action' => 'unlock', 'password' => 'pointofsale'])
-            ->assertSee(lang('Security2fa.policy'));
+        $response = $this->withSession(['person_id' => 1])->post('security', ['action' => 'unlock', 'password' => 'pointofsale']);
+        $response->assertSee(lang('Security2fa.policy'));
+        $this->assertStringContainsString('id="app-rail"', $response->getBody());
+        $this->assertStringContainsString('css/people_lists.css', $response->getBody());
         $this->withSession(['person_id' => 1, 'twoFactor' => session('twoFactor')])->post('security', [
             'action' => 'policy', 'policy' => 'everyone', 'app' => 'on',
         ])->assertSee(lang('Security2fa.saved'));
