@@ -32,6 +32,8 @@ return [
     'migrate_desc'               => 'עדכון מסד הנתונים של OSPOS.',
     'office'                     => 'משרד',
     'office_desc'                => 'רשימת תפריטי מודל המשרד.',
+    'purchase_orders'            => '',
+    'purchase_orders_desc'       => '',
     'receivings'                 => 'קליטה \\ החזרה',
     'receivings_desc'            => 'תהליך רכישת הזמנות.',
     'reports'                    => 'דוחות',

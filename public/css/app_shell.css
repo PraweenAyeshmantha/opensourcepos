@@ -51,6 +51,35 @@ html.app-shell .module_item {
     vertical-align: top;
 }
 
+html.app-shell .module-icon {
+    position: relative;
+    display: inline-block;
+    vertical-align: bottom;
+}
+
+html.app-shell .module-icon svg {
+    display: block;
+}
+
+/* Count on a home tile, such as low-stock lines on Purchase orders. */
+html.app-shell .module-badge {
+    position: absolute;
+    top: -6px;
+    right: -14px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 7px;
+    border: 2px solid #ffffff;
+    border-radius: 999px;
+    background: #B42318;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+    text-decoration: none;
+}
+
 html.app-shell-ready body {
     transition: padding-left .18s ease;
 }

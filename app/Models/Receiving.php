@@ -23,7 +23,8 @@ class Receiving extends Model
         'comment',
         'receiving_id',
         'payment_type',
-        'reference'
+        'reference',
+        'purchase_order_id'
     ];
 
     /**
@@ -100,7 +101,7 @@ class Receiving extends Model
     /**
      * @throws ReflectionException
      */
-    public function save_value(array $items, int $supplier_id, int $employee_id, string $comment, string $reference, ?string $payment_type, int $receiving_id = NEW_ENTRY): int    // TODO: $receiving_id gets overwritten before it's evaluated. It doesn't make sense to pass this here.
+    public function save_value(array $items, int $supplier_id, int $employee_id, string $comment, string $reference, ?string $payment_type, int $receiving_id = NEW_ENTRY, ?int $purchaseOrderId = null): int    // TODO: $receiving_id gets overwritten before it's evaluated. It doesn't make sense to pass this here.
     {
         $attribute = model(Attribute::class);
         $inventory = model('Inventory');
@@ -120,6 +121,10 @@ class Receiving extends Model
             'comment'        => $comment,
             'reference'      => $reference
         ];
+
+        if ($purchaseOrderId !== null) {
+            $receivings_data['purchase_order_id'] = $purchaseOrderId;
+        }
 
         // Run these queries as a transaction, we want to make sure we do all or nothing
         $this->db->transStart();
@@ -184,6 +189,10 @@ class Receiving extends Model
             $attribute->copy_attribute_links($item_data['item_id'], 'receiving_id', $receiving_id);
         }
 
+        if ($purchaseOrderId !== null) {
+            model(PurchaseOrder::class)->refreshStatus($purchaseOrderId);
+        }
+
         $this->db->transComplete();
 
         return $this->db->transStatus() ? $receiving_id : -1;
@@ -220,6 +229,8 @@ class Receiving extends Model
         // Start a transaction to assure data integrity
         $this->db->transStart();
 
+        $purchaseOrderId = $this->get_info($receiving_id)->getRow()?->purchase_order_id;
+
         if ($update_inventory) {
             // TODO: defect, not all item deletions will be undone? get array with all the items involved in the sale to update the inventory tracking
             $items = $this->get_receiving_items($receiving_id)->getResultArray();
@@ -252,6 +263,10 @@ class Receiving extends Model
         // Delete sale itself
         $builder = $this->db->table('receivings');
         $builder->delete(['receiving_id' => $receiving_id]);
+
+        if ($purchaseOrderId !== null) {
+            model(PurchaseOrder::class)->refreshStatus((int) $purchaseOrderId);
+        }
 
         // Execute transaction
         $this->db->transComplete();

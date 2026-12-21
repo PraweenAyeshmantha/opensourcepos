@@ -28,7 +28,7 @@ class Home extends Secure_Controller
      */
     public function getIndex(): string
     {
-        return view('home/home');
+        return view('home/home', ['lowStockCount' => $this->lowStockCount()]);
     }
 
     public function getActiveUsers(): string

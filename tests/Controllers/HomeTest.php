@@ -12,6 +12,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use RuntimeException;
 use Tests\Support\EmployeeFixtureTrait;
+use Tests\Support\PurchaseOrderFixtureTrait;
 
 /**
  * Test suite for Home controller password validation
@@ -25,6 +26,7 @@ class HomeTest extends CIUnitTestCase
     use DatabaseTestTrait;
     use FeatureTestTrait;
     use EmployeeFixtureTrait;
+    use PurchaseOrderFixtureTrait;
 
     protected $migrate     = true;
     protected $migrateOnce = true;
@@ -636,7 +638,7 @@ class HomeTest extends CIUnitTestCase
 
         $body = $this->get('/home')->getBody();
 
-        $this->assertStringContainsString('href="' . base_url('css/app_shell.css?v=3') . '"', $body);
+        $this->assertStringContainsString('href="' . base_url('css/app_shell.css?v=4') . '"', $body);
         $this->assertMatchesRegularExpression('/html\.app-shell \.wrapper > \.navbar \+ \.container \{\s*padding: 20px 39px 0;/', (string) file_get_contents(FCPATH . 'css/app_shell.css'));
         $this->assertMatchesRegularExpression('/<template id="app-shell-rail">\s*<nav class="app-rail" id="app-rail"/', $body);
         $this->assertSame(1, substr_count($body, 'id="app-rail"'));
@@ -753,5 +755,43 @@ class HomeTest extends CIUnitTestCase
         $employee = model(Employee::class);
         $user     = $employee->get_info($nonAdminId);
         $this->assertTrue(password_verify('ownpass123', $user->password));
+    }
+
+    public function testGetIndex_AcceptsLowStockBadgeForAllowedLocations(): void
+    {
+        $locationId      = $this->createLocation('Store');
+        $otherLocationId = $this->createLocation('Warehouse');
+        $this->db->table('items')->where('deleted', 0)->update(['deleted' => 1]);
+        $this->createStockedItem($locationId, 1, 5, null);
+        $this->createStockedItem($locationId, 5, 5, null);
+        $this->createStockedItem($otherLocationId, 1, 5, null);
+        $personId = $this->createEmployee(grants: [['permission_id' => 'home', 'menu_group' => 'home'], ...$this->moduleGrants('purchase_orders', $locationId)]);
+
+        $body = $this->withSession(['person_id' => $personId, 'menu_group' => 'home'])->get('/home')->getBody();
+
+        $this->assertMatchesRegularExpression('#id="low-stock-badge"[^>]*>2</a>#', $body);
+        $this->assertStringContainsString('2 low-stock items', $body);
+    }
+
+    public function testGetIndex_AcceptsTileWithoutBadgeWhenNothingIsLow(): void
+    {
+        $this->db->table('items')->where('deleted', 0)->update(['deleted' => 1]);
+        $personId = $this->createEmployee(grants: [['permission_id' => 'home', 'menu_group' => 'home'], ...$this->moduleGrants('purchase_orders', $this->createLocation('Store'))]);
+
+        $body = $this->withSession(['person_id' => $personId, 'menu_group' => 'home'])->get('/home')->getBody();
+
+        $this->assertStringContainsString('purchase_orders', $body);
+        $this->assertStringNotContainsString('low-stock-badge', $body);
+    }
+
+    public function testGetIndex_RequiresPurchaseOrdersGrantForTheLowStockBadge(): void
+    {
+        $locationId = $this->createLocation('Store');
+        $this->createStockedItem($locationId, 1, 5, null);
+        $personId = $this->createEmployee(grants: [['permission_id' => 'home', 'menu_group' => 'home'], ...$this->moduleGrants('items', $locationId)]);
+
+        $body = $this->withSession(['person_id' => $personId, 'menu_group' => 'home'])->get('/home')->getBody();
+
+        $this->assertStringNotContainsString('low-stock-badge', $body);
     }
 }

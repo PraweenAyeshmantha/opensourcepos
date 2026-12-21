@@ -9,6 +9,7 @@ return [
     'suppliers'           => '<path d="M3 7h11v9H3z"></path><path d="M14 10h4l3 3v3h-7"></path><circle cx="7" cy="18" r="1.5"></circle><circle cx="17" cy="18" r="1.5"></circle>',
     'reports'             => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>',
     'receivings'          => '<path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M4 17v3h16v-3"></path>',
+    'purchase_orders'     => '<rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4V2.5h6V4"></path><path d="M9 10h6M9 14h6M9 18h3"></path>',
     'giftcards'           => '<rect x="3" y="8" width="18" height="12" rx="2"></rect><path d="M12 8v12M3 12h18"></path><path d="M12 8c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1"></path>',
     'messages'            => '<path d="M4 5h16v11H8l-4 4z"></path>',
     'expenses'            => '<rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M3 10h18"></path><path d="M7 15h4"></path>',

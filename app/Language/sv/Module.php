@@ -32,6 +32,8 @@ return [
     'migrate_desc'               => 'Uppdatera OSPOS-databasen.',
     'office'                     => 'Kontor',
     'office_desc'                => 'Lista kontors menyn moduler.',
+    'purchase_orders'            => '',
+    'purchase_orders_desc'       => '',
     'receivings'                 => 'Inkomster',
     'receivings_desc'            => 'Behandla inköpsordrar.',
     'reports'                    => 'Rapporter',

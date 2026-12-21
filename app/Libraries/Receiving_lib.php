@@ -271,14 +271,22 @@ class Receiving_lib
      */
     public function add_item(string $itemId, int $quantity = 1, ?int $itemLocation = null, float $discount = 0, int $discountType = 0, ?float $price = null, ?string $description = null, ?string $serialNumber = null, ?float $receivingQuantity = null, ?int $receivingId = null, bool $includeDeleted = false): bool
     {
-        $config = config(OSPOS::class)->settings;
         $itemInfo = $this->item->get_info_by_id_or_number($itemId, $includeDeleted);
 
         if (empty($itemInfo)) {
             return false;
         }
 
-        $itemId = $itemInfo->item_id;
+        return $this->addItemById((int) $itemInfo->item_id, $quantity, $itemLocation, $discount, $discountType, $price != null ? $price : null, $description, $serialNumber, $receivingQuantity, $receivingId);
+    }
+
+    /**
+     * Adds a line for a known item. add_item() resolves what was typed or scanned first, and there a barcode
+     * can match before the item id does.
+     */
+    private function addItemById(int $itemId, float $quantity, ?int $itemLocation, float $discount = 0, int $discountType = 0, ?float $price = null, ?string $description = null, ?string $serialNumber = null, ?float $receivingQuantity = null, ?int $receivingId = null): bool
+    {
+        $config = config(OSPOS::class)->settings;
         $items = $this->get_cart();
 
         $maxKey = 0;
@@ -297,9 +305,9 @@ class Receiving_lib
         }
 
         $insertKey = $maxKey + 1;
-        $itemInfo = $this->item->get_info((int) $itemId);
+        $itemInfo = $this->item->get_info($itemId);
 
-        $price = $price != null ? $price : $itemInfo->cost_price;
+        $price ??= $itemInfo->cost_price;
 
         if ($config['multi_pack_enabled']) {
             $itemInfo->name .= NAME_SEPARATOR . $itemInfo->pack_name;
@@ -318,7 +326,7 @@ class Receiving_lib
             $receivingQuantity = $itemInfo->receiving_quantity;
         }
 
-        $attributeLinks = $this->attribute->get_link_values((int) $itemId, 'receiving_id', $receivingId, Attribute::SHOW_IN_RECEIVINGS)->getRowObject();
+        $attributeLinks = $this->attribute->get_link_values($itemId, 'receiving_id', $receivingId, Attribute::SHOW_IN_RECEIVINGS)->getRowObject();
 
         $item = [
             $insertKey => [
@@ -337,7 +345,7 @@ class Receiving_lib
                 'quantity'                   => $quantity,
                 'discount'                   => $discount,
                 'discount_type'              => $discountType,
-                'in_stock'                   => $this->item_quantity->get_item_quantity((int) $itemId, $itemLocation)->quantity,
+                'in_stock'                   => $this->item_quantity->get_item_quantity($itemId, $itemLocation)->quantity,
                 'price'                      => $price,
                 'receiving_quantity'         => $receivingQuantity,
                 'receiving_quantity_choices' => $receivingQuantityChoices,
@@ -462,12 +470,46 @@ class Receiving_lib
         // $this->set_reference($this->receiving->get_info($receiving_id)->getRow()->reference);    // TODO: If this code won't be added back in, then let's delete it.
     }
 
+    public function getPurchaseOrderId(): ?int
+    {
+        return $this->session->get('recv_purchase_order_id');
+    }
+
+    /**
+     * The cart stays; it is just no longer booked against the order.
+     */
+    public function clearPurchaseOrder(): void
+    {
+        $this->session->remove('recv_purchase_order_id');
+    }
+
+    /**
+     * Starts a new receiving with what a purchase order still expects. Lines are in stock units, so the pack
+     * size is always one.
+     *
+     * @param array $order An order from PurchaseOrder::getOrder()
+     */
+    public function loadPurchaseOrder(array $order): void
+    {
+        $this->clear_all();
+        $this->set_supplier((int) $order['supplier_id']);
+        $this->session->set('recv_purchase_order_id', (int) $order['purchase_order_id']);
+
+        // The register lists the newest line first, so adding from the end keeps the order's sequence.
+        foreach (array_reverse($order['lines']) as $line) {
+            if ((float) $line['outstanding'] > 0) {
+                $this->addItemById((int) $line['item_id'], (float) $line['outstanding'], (int) $line['location_id'], price: (float) $line['cost_price'], receivingQuantity: 1);
+            }
+        }
+    }
+
     /**
      * @return void
      */
     public function clear_all(): void
     {
         $this->clear_mode();
+        $this->clearPurchaseOrder();
         $this->empty_cart();
         $this->remove_supplier();
         $this->clear_comment();

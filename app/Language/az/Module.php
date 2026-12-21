@@ -32,6 +32,8 @@ return [
     'migrate_desc'               => 'ALSAN Məlumat Bazasıni Yenilə.',
     'office'                     => 'Ofis',
     'office_desc'                => 'Ofis menyusu siyahısı modulları.',
+    'purchase_orders'            => '',
+    'purchase_orders_desc'       => '',
     'receivings'                 => 'Qəbul Edilənlər',
     'receivings_desc'            => 'Satınalma sifarişləri işləyin.',
     'reports'                    => 'Hesabatlar',

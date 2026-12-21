@@ -1478,7 +1478,7 @@ class ItemsControllerTest extends CIUnitTestCase
 
         $body = $this->renderPage('/items', ['filters' => ['low_inventory']]);
 
-        $this->assertStringContainsString('css/people_lists.css?v=3', $body);
+        $this->assertStringContainsString('css/people_lists.css?v=4', $body);
         $this->assertStringContainsString('class="pl-page"', $body);
         $this->assertStringContainsString(lang('Items.list_subtitle'), $body);
         $this->assertStringContainsString('id="pl-filters" class="pl-filters print_hide"', $body);

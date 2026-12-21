@@ -627,6 +627,11 @@ class Config extends Secure_Controller
                 'label' => lang('Config.seasonal_period'),
                 'rules' => 'permit_empty|in_list[' . implode(',', SEASONAL_PERIODS) . ']',
             ],
+            'purchase_order_buffer' => [
+                'label'  => lang('Config.purchase_order_buffer'),
+                'rules'  => 'permit_empty|nonNegativeDecimal',
+                'errors' => ['nonNegativeDecimal' => lang('Config.purchase_order_buffer_number')],
+            ],
         ];
         if (!$this->validate($rules)) {
             $errors = $this->validator->getErrors();
@@ -677,6 +682,11 @@ class Config extends Secure_Controller
             $batchSaveData["seasonal_{$theme}_enabled"] = $entry['enabled'];
             $batchSaveData["seasonal_{$theme}_start"] = $entry['start'];
             $batchSaveData["seasonal_{$theme}_end"] = $entry['end'];
+        }
+
+        $purchaseOrderBuffer = trim((string) $this->request->getPost('purchase_order_buffer'));
+        if ($purchaseOrderBuffer !== '') {
+            $batchSaveData['purchase_order_buffer'] = sprintf('%.3F', (float) parse_quantity($purchaseOrderBuffer));
         }
 
         $this->module->set_show_office_group($this->request->getPost('show_office_group') != null);

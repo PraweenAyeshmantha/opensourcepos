@@ -32,6 +32,8 @@ return [
     'migrate_desc'               => 'Update the OSPOS Database.',
     'office'                     => 'Office',
     'office_desc'                => 'List office menu modules.',
+    'purchase_orders'            => 'Purchase Orders',
+    'purchase_orders_desc'       => 'Reorder low stock and manage Purchase Orders to Suppliers.',
     'receivings'                 => 'Receivings',
     'receivings_desc'            => 'Process Purchase Orders.',
     'reports'                    => 'Reports',

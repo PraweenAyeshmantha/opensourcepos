@@ -119,6 +119,10 @@ The frame of every signed-in page, including both register layouts, checkout and
 - Full-screen work areas (the register and settings) add `html.app-fill`. They are `position: fixed` between `--app-top` (top bar height), `--app-rail-w` and `--app-bottom` (footer height); the shell measures these and updates them when the top bar or footer resizes. The footer becomes a 1px-bordered white strip at the bottom, so the page itself still never scrolls.
 - Print hides the rail and removes the padding.
 
+### ModuleBadge
+
+The count on a Home or Office tile, such as low-stock lines on Purchase orders (`purchase_orders/module_tile.php`, `.module-badge` in `app_shell.css`). A 26px pill at the icon's top right corner, white on `#B42318` with a 2px white ring, linking to the list it counts, with the full wording in `title` and `aria-label`. It is hidden at zero and shows "999+" above 999.
+
 ### ModuleRail
 
 The navy column on the left of every page (see **AppShell**). One partial, `app/Views/partial/app_rail.php`, styled by `public/css/app_rail.css`; the shell passes `activeModule`, the first URL segment.
@@ -175,7 +179,7 @@ Gift cards and reference codes swap the field's behaviour as described under Pay
 
 ## Lists and dialogs
 
-The back-office list pages and their edit dialogs, in the register's tokens. Used on Employees, Attributes and Expense categories (`app/Views/employees/manage.php`, `attributes/manage.php`, `expenses_categories/manage.php` and their `form.php`), and on Customers and Suppliers (the shared `people/manage.php`, `customers/form.php`, `suppliers/form.php`), Items and Item kits (`items/manage.php`, `item_kits/manage.php` and their `form.php`). Styles are in `public/css/people_lists.css`, which `partial/app_shell.php` loads on those modules only; every class starts with `pl-`, under a `.pl-page` or `.pl-dialog` root that defines the `--pl-*` variables (the same values as `--pm-*`). These screens move no money, so they carry no `pm-accent`: the primary action is navy.
+The back-office list pages and their edit dialogs, in the register's tokens. Used on Employees, Attributes and Expense categories (`app/Views/employees/manage.php`, `attributes/manage.php`, `expenses_categories/manage.php` and their `form.php`), and on Customers and Suppliers (the shared `people/manage.php`, `customers/form.php`, `suppliers/form.php`), Items and Item kits (`items/manage.php`, `item_kits/manage.php` and their `form.php`), and Purchase orders (`purchase_orders/manage.php`, `low_stock.php`, `view.php`). Styles are in `public/css/people_lists.css`, which `partial/app_shell.php` loads on those modules only; every class starts with `pl-`, under a `.pl-page` or `.pl-dialog` root that defines the `--pl-*` variables (the same values as `--pm-*`). These screens move no money, so they carry no `pm-accent`: the primary action is navy.
 
 ### ListPage
 
@@ -190,6 +194,17 @@ A list of records: the page head, then one white card holding the toolbar, the t
 - Pager: "Showing … rows" and the page size left, page buttons right (36px, `radius-md`, the current page `pm-navy`).
 
 Lists keep `table_support` and the module's `search` endpoint. Formatters receive the escaped cell value but the raw row: they only wrap the value, and a formatter that builds from row fields (names, initials) escapes them itself.
+
+### PurchaseOrder
+
+One purchase order (`purchase_orders/view.php`), a full page in the list style instead of a dialog.
+
+- Head: "PO N" with its status tag, the supplier as the sub line, and the actions on the right: white for navigation, print and PDF, `pl-btn-danger` for Cancel, navy for Receive.
+- Status tags: Draft outlined, Sent `pl-tag-group`, Partially received `pl-tint-4`, Received `pl-tint-2`, Cancelled struck through (`pl-tag-off`). `PurchaseOrderStatus::tagClass()` is the one place that maps them.
+- Cards (`pl-card`): the facts (`pl-facts`), the lines (`pl-lines`, numbers right-aligned) with the total and the form's buttons in the last row, and the linked receivings. A draft's lines are inputs with a `pl-row-remove` each; from Sent on, the same table is read-only and shows Ordered, Received and Outstanding.
+- The total is that of the saved lines. Editing greys it out until the next save.
+- Messages sit above the head and stay until the next page load.
+- The low-stock list is a ListPage whose filter strip holds supplier, category and location selects.
 
 ### EditDialog
 
