@@ -10,6 +10,7 @@ use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use CodeIgniter\Database\BaseConnection;
 use Config\Encryption;
+use Config\OSPOS;
 use Config\Services;
 use OTPHP\TOTP;
 use RuntimeException;
@@ -162,6 +163,35 @@ class TwoFactor
         return null;
     }
 
+    private function deliverCode(string $email, string $code): bool
+    {
+        if (! defined('CLOUDPOS_TENANT_DIR') && ! env('CLOUDPOS_VERIFICATION_MAIL', false)) {
+            return (new Email_lib())->sendEmail($email, lang('Security2fa.subject'), lang('Security2fa.body', [$code]));
+        }
+
+        // Never route hosted codes through editable store SMTP settings.
+        $company = config(OSPOS::class)->settings['company'] ?? '';
+        $store   = preg_replace('/[^\p{L}\p{M}\p{N} &()_-]+/u', ' ', $company);
+        $payload = json_encode([
+            'email' => $email,
+            'code'  => $code,
+            'store' => trim(mb_substr($store ?? '', 0, 80)) ?: 'CloudPOS',
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE) . "\n";
+
+        $socket = @stream_socket_client('unix:///run/cloudpos-mail/verification.sock', $errno, $error, 2);
+        if (! $socket) {
+            return false;
+        }
+
+        try {
+            stream_set_timeout($socket, 15);
+
+            return fwrite($socket, $payload) === strlen($payload) && fgets($socket, 16) === "OK\n";
+        } finally {
+            fclose($socket);
+        }
+    }
+
     public function send(object $state, string $email, array &$flow): bool
     {
         if (! $this->available() || ! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
@@ -177,7 +207,7 @@ class TwoFactor
         $code = sprintf('%06d', random_int(0, 999999));
 
         try {
-            if (! (new Email_lib())->sendEmail($email, lang('Security2fa.subject'), lang('Security2fa.body', [$code]))) {
+            if (! $this->deliverCode($email, $code)) {
                 return false;
             }
         } catch (Throwable) {

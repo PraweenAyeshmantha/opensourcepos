@@ -45,6 +45,24 @@ final class AccountSecurityTest extends CIUnitTestCase
         parent::tearDown();
     }
 
+    public function testIndex_UnavailablePortalDoesNotIssueEmailCode(): void
+    {
+        $previous = $_ENV['CLOUDPOS_VERIFICATION_MAIL'] ?? null;
+        $_ENV['CLOUDPOS_VERIFICATION_MAIL'] = 'true';
+
+        try {
+            $flow = ['mail' => ['digest' => 'obsolete']];
+            $this->assertFalse($this->service->send($this->service->state(1), 'user@example.test', $flow));
+            $this->assertArrayNotHasKey('mail', $flow);
+        } finally {
+            if ($previous === null) {
+                unset($_ENV['CLOUDPOS_VERIFICATION_MAIL']);
+            } else {
+                $_ENV['CLOUDPOS_VERIFICATION_MAIL'] = $previous;
+            }
+        }
+    }
+
     private function login(): array
     {
         $employee = model(Employee::class);
