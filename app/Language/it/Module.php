@@ -32,6 +32,8 @@ return [
     'migrate_desc'               => 'Aggiorna Database.',
     'office'                     => 'Ufficio',
     'office_desc'                => 'Elenco Moduli Ufficio.',
+    'purchase_orders'            => '',
+    'purchase_orders_desc'       => '',
     'receivings'                 => 'Movimentazioni',
     'receivings_desc'            => 'Elabora Ordine di Acquisto.',
     'reports'                    => 'Resoconti',

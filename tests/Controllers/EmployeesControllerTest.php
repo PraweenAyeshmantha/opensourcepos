@@ -443,6 +443,16 @@ class EmployeesControllerTest extends CIUnitTestCase
         $this->assertStringContainsString('name="active_users_permission_present" value="1"', $body);
     }
 
+    public function testGetView_AcceptsReadablePurchaseOrderLocationLabel(): void
+    {
+        $this->withSession(['person_id' => 1, 'menu_group' => 'home']);
+
+        $body = $this->get('/employees/view/-1')->getBody();
+
+        $this->assertStringContainsString('purchase_orders_stock', $body);
+        $this->assertStringNotContainsString('Orders Stock', $body);
+    }
+
     public function testPostSave_AcceptsGrantsFromRedesignedPermissionForm(): void
     {
         $this->loginAsAdmin();

@@ -32,6 +32,8 @@ return [
     'migrate_desc'               => '',
     'office'                     => '',
     'office_desc'                => '',
+    'purchase_orders'            => '',
+    'purchase_orders_desc'       => '',
     'receivings'                 => 'Eingänge',
     'receivings_desc'            => 'Hinzufügen, Ändern, Löschen und Suchen',
     'reports'                    => 'Berichte',

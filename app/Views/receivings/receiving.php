@@ -14,6 +14,9 @@
  * @var bool $print_after_sale
  * @var string $reference
  * @var array $payment_options
+ * @var int|null $purchase_order_id
+ * @var array $open_purchase_orders
+ * @var array $over_receipts
  * @var array $config
  */
 ?>
@@ -100,6 +103,10 @@ if (isset($success)) {
     </div>
 
     <?= form_close() ?>
+
+    <?php if ($purchase_order_id !== null || $open_purchase_orders !== []) { ?>
+        <?= view('receivings/purchase_order', ['purchase_order_id' => $purchase_order_id, 'open_purchase_orders' => $open_purchase_orders, 'over_receipts' => $over_receipts, 'cart' => $cart]) ?>
+    <?php } ?>
 
     <!-- Receiving Items List -->
 
@@ -413,6 +420,15 @@ if (isset($success)) {
                                 </tr>
                             </table>
                         </div>
+
+                        <?php if ($over_receipts !== []) { ?>
+                            <div class="checkbox" id="over_receipt_confirmation">
+                                <label class="text-danger" for="confirm_over_receipt">
+                                    <?= form_checkbox(['name' => 'confirm_over_receipt', 'id' => 'confirm_over_receipt', 'value' => '1']) ?>
+                                    <?= lang('Receivings.confirm_over_receipt') ?>
+                                </label>
+                            </div>
+                        <?php } ?>
 
                         <div class="btn btn-sm btn-danger pull-left" id="cancel_receiving_button">
                             <span class="glyphicon glyphicon-remove">&nbsp;</span><?= lang(ucfirst($controller_name) . '.cancel_receiving') ?>

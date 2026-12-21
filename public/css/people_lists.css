@@ -1,6 +1,6 @@
 /*
  * List pages and their edit dialogs in the modern style (docs/design-system): Employees, Attributes, Expense
- * categories, Customers, Suppliers, Items and Item kits. Lists keep bootstrap-table and the dialogs keep their
+ * categories, Customers, Suppliers, Items, Item kits and Purchase orders. Lists keep bootstrap-table and the dialogs keep their
  * forms; this file only restyles them. Loaded from partial/app_shell.php on those modules.
  */
 
@@ -415,6 +415,14 @@
     background: transparent;
     border: 1px solid var(--pl-navy);
     color: var(--pl-navy);
+}
+
+.pl-tag.pl-tint-2 { background: #E4F2EC; color: #0E5C4C; }
+.pl-tag.pl-tint-4 { background: #F4EFDF; color: #6B5412; }
+
+.pl-tag-off {
+    color: var(--pl-muted);
+    text-decoration: line-through;
 }
 
 .pl-tag-group {
@@ -1571,6 +1579,171 @@
 .pl-dialog .pl-row-remove:focus {
     border-color: var(--pl-danger);
     color: var(--pl-danger);
+}
+
+/* ---------- Purchase orders ---------- */
+
+.pl-notice {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border: 1px solid;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pl-notice-success {
+    border-color: #B9DDCF;
+    background: #E4F2EC;
+    color: #0E5C4C;
+}
+
+.pl-notice-danger {
+    border-color: var(--pl-danger-line);
+    background: #FDF3F2;
+    color: var(--pl-danger);
+}
+
+.pl-page .pl-btn-primary .pl-count {
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+}
+
+.pl-card {
+    margin: 0 0 16px;
+    border: 1px solid var(--pl-line-card);
+    border-radius: 14px;
+    background: var(--pl-surface);
+    overflow: hidden;
+}
+
+.pl-card-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+}
+
+.pl-card-row + .pl-lines,
+.pl-lines + .pl-card-row {
+    border-top: 1px solid var(--pl-line-soft);
+}
+
+.pl-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    margin: 0;
+}
+
+.pl-facts dt {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--pl-muted);
+}
+
+.pl-facts dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pl-lines {
+    width: 100%;
+    margin: 0;
+    font-size: 14px;
+}
+
+.pl-lines th {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--pl-line-card);
+    background: var(--pl-head);
+    color: var(--pl-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.pl-lines td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--pl-line-faint);
+    vertical-align: middle;
+}
+
+.pl-lines tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.pl-lines .pl-number {
+    text-align: right;
+}
+
+.pl-page .pl-lines input.form-control,
+.pl-page .pl-add-line .form-control {
+    height: 44px;
+    border: 1px solid var(--pl-line);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--pl-ink);
+    box-shadow: none;
+}
+
+.pl-page .pl-lines input.form-control {
+    display: inline-block;
+    width: 120px;
+    text-align: right;
+}
+
+.pl-page .pl-lines input.form-control:focus,
+.pl-page .pl-add-line .form-control:focus {
+    border-color: var(--pl-navy);
+    box-shadow: var(--pl-focus);
+}
+
+.pl-add-line {
+    display: flex;
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.pl-page .pl-add-line input.form-control {
+    width: 300px;
+    max-width: 100%;
+}
+
+.pl-page .pl-add-line select.form-control {
+    width: auto;
+}
+
+.pl-total {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.pl-page .pl-row-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--pl-line);
+    border-radius: 8px;
+    background: var(--pl-surface);
+    color: var(--pl-danger);
+}
+
+.pl-page .pl-row-remove:hover,
+.pl-page .pl-row-remove:focus {
+    border-color: var(--pl-danger);
+}
+
+.pl-inline-form {
+    display: inline;
 }
 
 @media print {

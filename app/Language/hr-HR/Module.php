@@ -32,6 +32,8 @@ return [
     'migrate_desc'               => '',
     'office'                     => '',
     'office_desc'                => '',
+    'purchase_orders'            => '',
+    'purchase_orders_desc'       => '',
     'receivings'                 => 'Primka',
     'receivings_desc'            => 'Dodaj, ažuriraj, obriši ili traži primke',
     'reports'                    => 'Izvještaji',

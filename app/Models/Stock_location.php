@@ -190,6 +190,7 @@ class Stock_location extends Model
             $this->_insert_new_permission('items', $location_id, $location_name);    // TODO: need to refactor out the hungarian notation.
             $this->_insert_new_permission('sales', $location_id, $location_name);
             $this->_insert_new_permission('receivings', $location_id, $location_name);
+            $this->_insert_new_permission('purchase_orders', $location_id, $location_name);
 
             // Insert quantities for existing items
             $item = model(Item::class);
@@ -219,6 +220,7 @@ class Stock_location extends Model
             $this->_insert_new_permission('items', $location_id, $location_name);
             $this->_insert_new_permission('sales', $location_id, $location_name);
             $this->_insert_new_permission('receivings', $location_id, $location_name);
+            $this->_insert_new_permission('purchase_orders', $location_id, $location_name);
         }
 
         $builder = $this->db->table('stock_locations');
@@ -250,6 +252,11 @@ class Stock_location extends Model
 
         foreach ($employees->getResultArray() as $employee) {
             $this->employee = model(Employee::class);
+
+            // Location grants alone would open the module, so only employees who already have it get the new location.
+            if ($module === 'purchase_orders' && !$this->employee->has_grant($module, $employee['person_id'])) {
+                continue;
+            }
 
             // Retrieve the menu_group assigned to the grant for the module and use that for the new stock locations
             $menu_group = $this->employee->get_menu_group($module, $employee['person_id']);

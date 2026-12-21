@@ -8,7 +8,7 @@ namespace Tests\Support;
  */
 trait PageRenderTrait
 {
-    protected function renderPage(string $uri, ?array $params = null): string
+    protected function renderPage(string $uri, ?array $params = null, string $method = 'get'): string
     {
         $server = $_SERVER;
         $_SERVER += ['SERVER_SOFTWARE' => 'PHPUnit', 'SERVER_PORT' => '80', 'HTTP_USER_AGENT' => 'PHPUnit'];
@@ -24,7 +24,7 @@ trait PageRenderTrait
         }
 
         try {
-            $response = $this->get($uri, $params);
+            $response = $this->{$method}($uri, $params);
             $response->assertStatus(200);
 
             // TestResponse::getBody() returns the DOM re-serialized by libxml, which rewrites inline scripts.

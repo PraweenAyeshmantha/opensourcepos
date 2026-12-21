@@ -6,6 +6,8 @@ Before an upgrade, back up the application image, database, configuration and up
 
 The migrations add nullable sale-name and discount-setting fields, plus a zero-default line allocation. Historical sales without a stored sale name continue to use the inventory name. The migration down methods remove the added data; restoring the pre-upgrade backup is the safer rollback after sales have been recorded with these fields.
 
+Purchase orders add two tables, a nullable `purchase_order_id` on receivings, a module with one permission per stock location, and the `purchase_order_buffer` setting. Only administrators get the module at first. What was received is always read from the linked receivings, so stock still moves only through Receivings. The down method drops the orders and the link; receivings and stock stay.
+
 Sales, item, payment, tax and discount reports use stored bill-discount allocations. Detailed sales and item reports show the allocation separately; a return without its original discount type is grouped as an untyped bill discount in the fixed-amount discount summary. Subtotals in reports remain net of discounts, while sales documents show a pre-bill-discount subtotal and the bill discount separately. Validate report reconciliation against representative sales and returns before production use.
 
 A fixed or percentage bill discount can be applied to a sale or to a manual return, with up to four decimal places in a percentage and up to four currency decimal places. The allocation uses the same minor-unit rounding for both; on a return every allocation is negative, so the refund shrinks exactly as the matching sale total would, and the entered setting is saved with the return for the discount reports.

@@ -148,7 +148,7 @@ class ItemKitsControllerTest extends CIUnitTestCase
 
         $body = $this->renderPage('/item_kits');
 
-        $this->assertStringContainsString('css/people_lists.css?v=3', $body);
+        $this->assertStringContainsString('css/people_lists.css?v=4', $body);
         $this->assertStringContainsString('class="pl-page"', $body);
         $this->assertStringContainsString(lang('Item_kits.list_subtitle'), $body);
         $this->assertMatchesRegularExpression('/class="btn pl-btn pl-btn-primary modal-dlg"[^>]*data-href="item_kits\/view"/', $body);

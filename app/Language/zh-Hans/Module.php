@@ -32,6 +32,8 @@ return [
     'migrate_desc'               => '',
     'office'                     => '',
     'office_desc'                => '',
+    'purchase_orders'            => '',
+    'purchase_orders_desc'       => '',
     'receivings'                 => '進貨',
     'receivings_desc'            => '採購訂單流程',
     'reports'                    => '報表',

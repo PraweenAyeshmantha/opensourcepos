@@ -236,6 +236,22 @@
             </div>
 
             <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.purchase_order_buffer'), 'purchase_order_buffer', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-sm-4 col-md-3 col-lg-2">
+                    <?= form_input([
+                        'name'      => 'purchase_order_buffer',
+                        'id'        => 'purchase_order_buffer',
+                        'class'     => 'form-control input-sm',
+                        'inputmode' => 'decimal',
+                        'value'     => to_quantity_decimals((string) ($config['purchase_order_buffer'] ?? '0'))
+                    ]) ?>
+                </div>
+                <label class="control-label">
+                    <span class="glyphicon glyphicon-info-sign" data-toggle="tooltip" data-placement="right" title="<?= lang('Config.purchase_order_buffer_tooltip') ?>"></span>
+                </label>
+            </div>
+
+            <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.enforce_privacy'), 'enforce_privacy', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
                 <div class="col-xs-9">
                     <?= form_checkbox([

@@ -134,8 +134,10 @@
                             if ($permission->module_id != $module->module_id) {
                                 continue;
                             }
-                            $explodedPermission = explode('_', $permission->permission_id, 2);
-                            $subpermissions[] = ['permission' => $permission, 'label' => ucwords(str_replace('_', ' ', $explodedPermission[1]))];
+                            $permissionName = str_starts_with($permission->permission_id, "{$module->module_id}_")
+                                ? substr($permission->permission_id, strlen($module->module_id) + 1)
+                                : explode('_', $permission->permission_id, 2)[1];
+                            $subpermissions[] = ['permission' => $permission, 'label' => ucwords(str_replace('_', ' ', $permissionName))];
                         }
                         ?>
                         <li class="pl-perm">

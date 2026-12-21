@@ -720,6 +720,28 @@ class ConfigTest extends CIUnitTestCase
 
     // ========== postSaveTax: negative default tax rate ==========
 
+    public function testPostSaveGeneral_AcceptsPurchaseOrderBuffer(): void
+    {
+        $this->resetSession();
+
+        foreach (['2.5' => '2.500', '' => '2.500', '0' => '0.000'] as $input => $expected) {
+            $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload(['purchase_order_buffer' => (string) $input]));
+
+            $this->assertTrue(json_decode($response->getJSON(), true)['success']);
+            $this->seeInDatabase('app_config', ['key' => 'purchase_order_buffer', 'value' => $expected]);
+        }
+    }
+
+    public function testPostSaveGeneral_RejectsNegativeOrTextPurchaseOrderBuffer(): void
+    {
+        foreach (['-1', 'some'] as $input) {
+            $this->resetSession();
+            $response = $this->post('/config/saveGeneral', $this->baseGeneralPayload(['purchase_order_buffer' => $input]));
+
+            $this->assertFalse(json_decode($response->getJSON(), true)['success']);
+        }
+    }
+
     public function testSaveTax_RejectsNegativeDefaultTaxRate(): void
     {
         $this->resetSession();
@@ -897,7 +919,7 @@ class ConfigTest extends CIUnitTestCase
 
         $this->assertStringContainsString('<nav class="app-rail" id="app-rail"', $template);
         $this->assertStringContainsString('href="' . base_url('css/app_rail.css?v=2') . '"', $body);
-        $this->assertStringContainsString('href="' . base_url('css/app_shell.css?v=3') . '"', $body);
+        $this->assertStringContainsString('href="' . base_url('css/app_shell.css?v=4') . '"', $body);
         $this->assertMatchesRegularExpression('/<a href="' . preg_quote(base_url('config'), '/') . '" class="app-rail-link is-active"[^>]*aria-current="page">/', $template);
         $this->assertStringContainsString('class="app-rail-text">' . lang('Module.config') . '</span>', $template);
         $this->assertStringContainsString('data-rail-toggle aria-controls="app-rail" aria-expanded="false"', $template);

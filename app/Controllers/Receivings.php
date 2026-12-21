@@ -5,13 +5,16 @@ namespace App\Controllers;
 use App\Libraries\Receiving_lib;
 use App\Libraries\Token_lib;
 use App\Libraries\Barcode_lib;
+use App\Models\Enums\PurchaseOrderStatus;
 use App\Models\Inventory;
 use App\Models\Item;
 use App\Models\Item_kit;
+use App\Models\PurchaseOrder;
 use App\Models\Receiving;
 use App\Models\Stock_location;
 use App\Models\Supplier;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Database;
 use Config\OSPOS;
 use Config\Services;
 use ReflectionException;
@@ -27,6 +30,7 @@ class Receivings extends Secure_Controller
     private Receiving $receiving;
     private Stock_location $stock_location;
     private Supplier $supplier;
+    private PurchaseOrder $purchaseOrder;
     private array $config;
 
     public function __construct()
@@ -43,6 +47,7 @@ class Receivings extends Secure_Controller
         $this->receiving = model(Receiving::class);
         $this->stock_location = model(Stock_location::class);
         $this->supplier = model(Supplier::class);
+        $this->purchaseOrder = model(PurchaseOrder::class);
         $this->config = config(OSPOS::class)->settings;
     }
 
@@ -94,10 +99,43 @@ class Receivings extends Secure_Controller
     {
         $supplier_id = $this->request->getPost('supplier', FILTER_SANITIZE_NUMBER_INT);
         if ($this->supplier->exists($supplier_id)) {
+            if ((int) $supplier_id !== $this->receiving_lib->get_supplier()) {
+                $this->receiving_lib->clearPurchaseOrder();
+            }
             $this->receiving_lib->set_supplier($supplier_id);
         }
 
         return $this->_reload();    // TODO: Hungarian notation
+    }
+
+    /**
+     * Starts a receiving from an open purchase order. Used in app/Views/receivings/receiving.php and app/Views/purchase_orders/view.php
+     *
+     * @noinspection PhpUnused
+     */
+    public function postSelectPurchaseOrder(): string
+    {
+        $order = $this->purchaseOrder->getOrder((int) $this->request->getPost('purchase_order_id'), $this->purchaseOrderLocations());
+
+        if ($order === null || !PurchaseOrderStatus::from($order['status'])->isOpen()) {
+            return $this->_reload(['error' => lang('Receivings.purchase_order_not_open')]);
+        }
+
+        $this->receiving_lib->loadPurchaseOrder($order);
+
+        return $this->_reload();
+    }
+
+    /**
+     * Keeps the cart but books it as an ordinary receiving. Used in app/Views/receivings/receiving.php
+     *
+     * @noinspection PhpUnused
+     */
+    public function postRemovePurchaseOrder(): string
+    {
+        $this->receiving_lib->clearPurchaseOrder();
+
+        return $this->_reload();
     }
 
     /**
@@ -117,6 +155,9 @@ class Receivings extends Secure_Controller
             $this->receiving_lib->clear_reference();
             $mode = $this->request->getPost('mode', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
             $this->receiving_lib->set_mode($mode);
+            if ($mode !== 'receive') {
+                $this->receiving_lib->clearPurchaseOrder();
+            }
         } elseif ($this->stock_location->is_allowed_location($stock_source, 'receivings') &&
             ($stock_destination === null ||
                 $this->stock_location->is_allowed_location((int) $stock_destination, 'receivings'))
@@ -325,6 +366,7 @@ class Receivings extends Secure_Controller
     public function getRemoveSupplier(): string
     {
         $this->receiving_lib->clear_reference();
+        $this->receiving_lib->clearPurchaseOrder();
         $this->receiving_lib->remove_supplier();
 
         return $this->_reload();    // TODO: Hungarian notation
@@ -375,8 +417,23 @@ class Receivings extends Secure_Controller
             }
         }
 
+        $db = Database::connect();
+        $db->transStart();
+
+        $purchaseOrderId = $this->receiving_lib->getPurchaseOrderId();
+        $purchaseOrderError = $purchaseOrderId === null ? null : $this->purchaseOrderError($purchaseOrderId, $data['cart']);
+
+        if ($purchaseOrderError !== null) {
+            $db->transRollback();
+
+            return $this->_reload(['error' => $purchaseOrderError]);
+        }
+
         // SAVE receiving to database
-        $data['receiving_id'] = 'RECV ' . $this->receiving->save_value($data['cart'], $supplier_id, $employee_id, $data['comment'], $data['reference'], $data['payment_type'], $data['stock_location']);
+        $data['receiving_id'] = 'RECV ' . $this->receiving->save_value($data['cart'], $supplier_id, $employee_id, $data['comment'], $data['reference'], $data['payment_type'], $data['stock_location'], $purchaseOrderId);
+        $data['purchase_order_id'] = $purchaseOrderId;
+
+        $db->transComplete();
 
         if ($data['receiving_id'] == 'RECV -1') {
             $data['error_message'] = lang('Receivings.transaction_failed');
@@ -402,6 +459,8 @@ class Receivings extends Secure_Controller
      */
     public function postRequisitionComplete(): string
     {
+        $this->receiving_lib->clearPurchaseOrder();
+
         if ($this->receiving_lib->get_stock_source() != $this->receiving_lib->get_stock_destination()) {
             foreach ($this->receiving_lib->get_cart() as $item) {
                 $this->receiving_lib->delete_item($item['line']);
@@ -441,6 +500,7 @@ class Receivings extends Secure_Controller
         $data['show_stock_locations'] = $this->stock_location->show_locations('receivings');
         $data['payment_type'] = $receiving_info['payment_type'];
         $data['reference'] = $this->receiving_lib->get_reference();
+        $data['purchase_order_id'] = $receiving_info['purchase_order_id'];
         $data['receiving_id'] = 'RECV ' . $receiving_id;
         $data['barcode'] = $this->barcode_lib->generate_receipt_barcode($data['receiving_id']);
         $employee_info = $this->employee->get_info($receiving_info['employee_id']);
@@ -510,8 +570,51 @@ class Receivings extends Secure_Controller
         }
 
         $data['print_after_sale'] = $this->receiving_lib->is_print_after_sale();
+        $data['purchase_order_id'] = $this->receiving_lib->getPurchaseOrderId();
+        $data['open_purchase_orders'] = [];
+        $data['over_receipts'] = [];
+
+        if ($data['purchase_order_id'] !== null) {
+            $data['over_receipts'] = $this->purchaseOrder->getOverReceipts($data['purchase_order_id'], $data['cart']);
+        } elseif ($data['mode'] === 'receive') {
+            $data['open_purchase_orders'] = $this->purchaseOrder->getOpenOrders($this->purchaseOrderLocations());
+        }
 
         return view("receivings/receiving", $data);
+    }
+
+    /**
+     * Locations whose purchase orders this employee may receive: allowed both for ordering and for receiving.
+     *
+     * @return int[]
+     */
+    private function purchaseOrderLocations(): array
+    {
+        if (!$this->employee->has_grant('purchase_orders', (int) $this->session->get('person_id'))) {
+            return [];
+        }
+
+        return array_keys(array_intersect_key(
+            $this->stock_location->get_allowed_locations('purchase_orders'),
+            $this->stock_location->get_allowed_locations('receivings')
+        ));
+    }
+
+    /**
+     * Why the cart cannot be booked against the order, or null. Run it inside the transaction that saves the
+     * receiving: it locks the order, so what is outstanding cannot change in between.
+     */
+    private function purchaseOrderError(int $purchaseOrderId, array $cart): ?string
+    {
+        if ($this->purchaseOrder->lockStatus($purchaseOrderId)?->isOpen() !== true) {
+            return lang('Receivings.purchase_order_not_open');
+        }
+
+        if ($this->request->getPost('confirm_over_receipt') !== '1' && $this->purchaseOrder->getOverReceipts($purchaseOrderId, $cart) !== []) {
+            return lang('Receivings.over_receipt_unconfirmed');
+        }
+
+        return null;
     }
 
     /**

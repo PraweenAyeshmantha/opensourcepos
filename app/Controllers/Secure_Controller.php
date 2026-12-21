@@ -4,6 +4,8 @@ namespace App\Controllers;
 
 use App\Models\Employee;
 use App\Models\Module;
+use App\Models\PurchaseOrder;
+use App\Models\Stock_location;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Model;
@@ -82,6 +84,20 @@ class Secure_Controller extends BaseController
         }
 
         return in_array((string) $field, $validColumns, true) ? $field : $default;
+    }
+
+    /**
+     * Low-stock lines for the badge on the Purchase orders tile, or null when the employee cannot open the module.
+     */
+    protected function lowStockCount(): ?int
+    {
+        if (!$this->employee->has_grant('purchase_orders', (int) $this->session->get('person_id'))) {
+            return null;
+        }
+
+        $locations = model(Stock_location::class)->get_allowed_locations('purchase_orders');
+
+        return model(PurchaseOrder::class)->countLowStock(array_keys($locations));
     }
 
     /**
