@@ -9,7 +9,10 @@ Base 4496a13d3 (custom build 1.7.0). No migrations.
 - The store policy "Disable new enrollment" is now **Off**: nobody is asked for a code, including employees who set up a method; methods are kept and work again when the policy is turned back on.
 - One rule for "off" (store policy Off or the CloudPOS switch): no codes anywhere, no new setup, and Account security plus the store Security tab work with the password alone, so a lost method can be removed. The CloudPOS switch no longer hides these pages; the store tab and Account security say why 2-step is off. A sign-in that was waiting for a code when 2-step was turned off goes straight in.
 - Reset employee verification asks whether to require setup at the next sign-in (unticked: 2-step is simply off for that employee).
-- Test fix: `ConfigTest` expected `app_rail.css?v=2` after the stylesheet moved to `?v=3`.
+- Account security gets "Forget remembered browsers": every browser remembered for the employee so far is asked again (the cookie now carries its issue time, compared with the latest `browsers_forgotten` security event; no migration).
+- Hosted email codes send the shop id to the CloudPOS mail service, which caps codes per shop (portal 1.1.9).
+- Session and CSRF cookies are `Secure` when the site runs on HTTPS (`FORCE_HTTPS` or an HTTPS request), as CloudPOS shops do.
+- Test fixes: `ConfigTest` expected `app_rail.css?v=2` after the stylesheet moved to `?v=3`; the forged-cookie check in `AccountSecurityTest` could leave the cookie unchanged 1 time in 16.
 
 ## 1.7.0 (minor) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
 

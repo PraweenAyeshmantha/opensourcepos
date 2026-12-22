@@ -153,6 +153,13 @@ $error = in_array($message, ['invalid', 'unavailable', 'sendError', 'sendFailed'
                     <h2><?= $label('recovery') ?> <span class="pl-count"><?= count(json_decode($state->recovery ?? '[]', true)) ?></span></h2>
                     <?= form_open('security') . $button('renew', 'renew') . form_close() ?>
                 </div>
+                <div class="security-row security-recovery">
+                    <div>
+                        <h2><?= $label('browsers') ?></h2>
+                        <p class="pl-sub"><?= $label('browsersHelp') ?></p>
+                    </div>
+                    <?= form_open('security') . $button('forget', 'forget') . form_close() ?>
+                </div>
             <?php endif; ?>
         </section>
     <?php endif; ?>

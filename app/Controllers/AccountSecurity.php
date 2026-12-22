@@ -175,6 +175,12 @@ class AccountSecurity extends BaseController
 
             return null;
         }
+        if ($action === 'forget' && $mode === 'account') {
+            $service->forgetBrowsers($state);
+            $this->message = 'forgotten';
+
+            return null;
+        }
         if ($action === 'discard') {
             unset($this->flow['secret'], $this->flow['mail']);
 

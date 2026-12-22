@@ -56,6 +56,16 @@ class Cookie extends BaseConfig
      */
     public bool $secure = false;
 
+    public function __construct()
+    {
+        parent::__construct();
+        // Same test as Config\App::$https_on: sites behind an HTTPS proxy (FORCE_HTTPS, as CloudPOS
+        // shops are) never send session or CSRF cookies over plain HTTP.
+        if (($_SERVER['HTTPS'] ?? '') === 'on' || ($_ENV['FORCE_HTTPS'] ?? '') === 'true') {
+            $this->secure = true;
+        }
+    }
+
     /**
      * --------------------------------------------------------------------------
      * Cookie HTTPOnly

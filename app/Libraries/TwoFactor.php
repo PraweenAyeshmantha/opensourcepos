@@ -99,14 +99,28 @@ class TwoFactor
         return ! self::switchedOff() && $this->policy() !== 'disabled';
     }
 
-    private function trustSignature(object $state, object $employee, string $day, string $nonce): string
+    private function trustSignature(object $state, object $employee, string $day, string $issued, string $nonce): string
     {
         $key = hash_hmac('sha256', 'employee-2step-browser', config(Encryption::class)->key);
 
         // A new password or any change to the employee's methods ends every remembered browser.
         return hash_hmac('sha256', implode('|', [
-            (int) $state->person_id, $day, $nonce, $employee->password, $state->secret ?? '', $state->email ?? '',
+            (int) $state->person_id, $day, $issued, $nonce, $employee->password, $state->secret ?? '', $state->email ?? '',
         ]), $key);
+    }
+
+    /** Ends every browser remembered for this employee so far; each one is asked again. */
+    public function forgetBrowsers(object $state): void
+    {
+        $this->audit($state, 'browsers_forgotten');
+    }
+
+    private function browsersForgottenAt(object $state): int
+    {
+        $row = $this->db->table('security_events')->selectMax('created_at', 'at')
+            ->where(['person_id' => (int) $state->person_id, 'event' => 'browsers_forgotten'])->get()->getRow();
+
+        return $row && $row->at ? (int) strtotime($row->at . ' UTC') : 0;
     }
 
     /**
@@ -115,12 +129,13 @@ class TwoFactor
      */
     public function trustCookie(object $state, object $employee): array
     {
-        $day   = date('Y-m-d');
-        $nonce = bin2hex(random_bytes(16));
+        $day    = date('Y-m-d');
+        $issued = (string) time();
+        $nonce  = bin2hex(random_bytes(16));
 
         return [
             'name'     => self::TRUST_COOKIE . (int) $state->person_id,
-            'value'    => $day . '.' . $nonce . '.' . $this->trustSignature($state, $employee, $day, $nonce),
+            'value'    => $day . '.' . $issued . '.' . $nonce . '.' . $this->trustSignature($state, $employee, $day, $issued, $nonce),
             'expire'   => max(60, strtotime('tomorrow') - time()),
             'path'     => '/',
             'secure'   => str_starts_with(config(App::class)->baseURL, 'https'),
@@ -136,12 +151,13 @@ class TwoFactor
             return false;
         }
         $value = $request->getCookie(self::TRUST_COOKIE . (int) $state->person_id);
-        if (! is_string($value) || ! preg_match('/^(\d{4}-\d{2}-\d{2})\.([0-9a-f]{32})\.([0-9a-f]{64})$/D', $value, $parts)) {
+        if (! is_string($value) || ! preg_match('/^(\d{4}-\d{2}-\d{2})\.(\d{1,12})\.([0-9a-f]{32})\.([0-9a-f]{64})$/D', $value, $parts)) {
             return false;
         }
 
         return $parts[1] === date('Y-m-d')
-            && hash_equals($this->trustSignature($state, $employee, $parts[1], $parts[2]), $parts[3]);
+            && hash_equals($this->trustSignature($state, $employee, $parts[1], $parts[2], $parts[3]), $parts[4])
+            && (int) $parts[2] > $this->browsersForgottenAt($state);
     }
 
     public function begin(object $employee, bool $upgrade): void
@@ -275,10 +291,13 @@ class TwoFactor
 
         $company = config(OSPOS::class)->settings['company'] ?? '';
         $store   = preg_replace('/[^\p{L}\p{M}\p{N} &()_-]+/u', ' ', $company);
+        $shop    = defined('CLOUDPOS_TENANT_DIR') ? basename((string) constant('CLOUDPOS_TENANT_DIR')) : '';
         $payload = json_encode([
             'email' => $email,
             'code'  => $code,
             'store' => trim(mb_substr($store ?? '', 0, 80)) ?: 'CloudPOS',
+            // CloudPOS caps codes per shop, so a single shop cannot flood other inboxes.
+            ...(preg_match('/^s[0-9a-f]{24}$/D', $shop) ? ['shop' => $shop] : []),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE) . "\n";
 
         $socket = @stream_socket_client('unix:///run/cloudpos-mail/verification.sock', $errno, $error, 2);

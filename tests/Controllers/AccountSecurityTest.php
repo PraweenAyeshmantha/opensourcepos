@@ -191,11 +191,31 @@ final class AccountSecurityTest extends CIUnitTestCase
 
         $this->assertTrue($this->loginWithCookie($cookie->getValue()), 'A remembered browser signs in without a code.');
         $this->assertFalse($this->loginWithCookie(null), 'A new browser must be asked.');
-        $this->assertFalse($this->loginWithCookie(substr($cookie->getValue(), 0, -1) . '0'), 'A forged cookie must be asked.');
+        $forged = substr($cookie->getValue(), 0, -1) . (str_ends_with($cookie->getValue(), '0') ? '1' : '0');
+        $this->assertFalse($this->loginWithCookie($forged), 'A forged cookie must be asked.');
         $yesterday = date('Y-m-d', strtotime('-1 day'));
         $this->assertFalse($this->loginWithCookie($yesterday . substr($cookie->getValue(), 10)), 'Yesterday\'s browser must be asked.');
         $this->service->update($this->service->state(1), ['email' => 'other@example.com'], 'enabled');
         $this->assertFalse($this->loginWithCookie($cookie->getValue()), 'A changed method ends remembered browsers.');
+    }
+
+    public function testIndex_ForgetEndsEveryRememberedBrowser(): void
+    {
+        $this->service->update($this->service->state(1), ['email' => 'user@example.com'], 'enabled');
+        $employee = $this->db->table('employees')->where('person_id', 1)->get()->getRow();
+        $cookie   = $this->service->trustCookie($this->service->state(1), $employee)['value'];
+        $this->assertTrue($this->loginWithCookie($cookie));
+
+        session()->destroy();
+        $this->withSession(['person_id' => 1])->get('security')->assertStatus(200);
+        $flow = ['unlocked' => true] + session('twoFactor');
+        $this->withSession(['person_id' => 1, 'twoFactor' => $flow])->post('security', ['action' => 'forget'])
+            ->assertSee(lang('Security2fa.forgotten'));
+        $this->assertFalse($this->loginWithCookie($cookie), 'A forgotten browser must be asked.');
+
+        sleep(1);
+        $fresh = $this->service->trustCookie($this->service->state(1), $employee)['value'];
+        $this->assertTrue($this->loginWithCookie($fresh), 'A browser verified after forgetting is remembered again.');
     }
 
     public function testIndex_ShopSwitchedOffNeverAsksForTwoStep(): void
