@@ -38,6 +38,8 @@ return [
     'marked_sent'               => 'Purchase order marked as sent.',
     'no_drafts_created'         => 'Nothing to order: no low-stock items match.',
     'no_lines'                  => 'Add at least one item before sending the order.',
+    'no_low_stock_items'        => 'No low-stock items match the filters.',
+    'no_purchase_orders_to_display' => 'No purchase orders to display.',
     'no_supplier'               => 'No supplier',
     'no_supplier_email'         => 'This supplier has no email address. Add one on the Suppliers page to email the order.',
     'not_a_draft'               => 'Only a draft can be edited.',

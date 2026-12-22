@@ -20,7 +20,7 @@ $locations  = ['' => lang('Purchase_orders.all_locations')] + $stock_locations;
 
 <script type="text/javascript">
     $(document).ready(function() {
-        <?= view('partial/bootstrap_tables_locale') ?>
+        <?= view('partial/bootstrap_tables_locale', ['no_matches_key' => 'Purchase_orders.no_low_stock_items']) ?>
 
         const headers = <?= $table_headers ?>;
         const dash = '<span class="pl-none">—</span>';

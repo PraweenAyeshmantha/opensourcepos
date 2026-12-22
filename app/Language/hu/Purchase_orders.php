@@ -38,6 +38,8 @@ return [
     'marked_sent'               => '',
     'no_drafts_created'         => '',
     'no_lines'                  => '',
+    'no_low_stock_items'        => '',
+    'no_purchase_orders_to_display' => '',
     'no_supplier'               => '',
     'no_supplier_email'         => '',
     'not_a_draft'               => '',
