@@ -33,10 +33,18 @@ final class CookieTest extends CIUnitTestCase
         parent::tearDown();
     }
 
-    public function testConstruct_RequiresHttpsForCookiesWhenForced(): void
+    public function testConstruct_AcceptsPlainHttpBehindForcedHttpsProxy(): void
     {
+        // CloudPOS shops: FORCE_HTTPS, but PHP sees plain HTTP from the proxy. CodeIgniter would
+        // refuse to send a Secure cookie there and fail the response.
         $_ENV['FORCE_HTTPS'] = 'true';
-        $this->assertTrue((new Cookie())->secure);
+        $this->assertFalse((new Cookie())->secure);
+    }
+
+    public function testConstruct_AcceptsHttpsOff(): void
+    {
+        $_SERVER['HTTPS'] = 'off';
+        $this->assertFalse((new Cookie())->secure);
     }
 
     public function testConstruct_RequiresHttpsForCookiesOnHttpsRequests(): void

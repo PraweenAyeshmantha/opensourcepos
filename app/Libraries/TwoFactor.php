@@ -10,7 +10,7 @@ use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\IncomingRequest;
-use Config\App;
+use Config\Cookie;
 use Config\Encryption;
 use Config\OSPOS;
 use Config\Services;
@@ -138,7 +138,8 @@ class TwoFactor
             'value'    => $day . '.' . $issued . '.' . $nonce . '.' . $this->trustSignature($state, $employee, $day, $issued, $nonce),
             'expire'   => max(60, strtotime('tomorrow') - time()),
             'path'     => '/',
-            'secure'   => str_starts_with(config(App::class)->baseURL, 'https'),
+            // Same rule as the session cookie: CodeIgniter refuses a Secure cookie on a request it sees as plain HTTP.
+            'secure'   => config(Cookie::class)->secure,
             'httponly' => true,
             'samesite' => 'Lax',
         ];

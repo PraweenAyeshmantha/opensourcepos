@@ -59,9 +59,11 @@ class Cookie extends BaseConfig
     public function __construct()
     {
         parent::__construct();
-        // Same test as Config\App::$https_on: sites behind an HTTPS proxy (FORCE_HTTPS, as CloudPOS
-        // shops are) never send session or CSRF cookies over plain HTTP.
-        if (($_SERVER['HTTPS'] ?? '') === 'on' || ($_ENV['FORCE_HTTPS'] ?? '') === 'true') {
+        // Secure only when PHP itself sees HTTPS: CodeIgniter refuses to send a Secure cookie on a
+        // request it does not consider secure, and CloudPOS shops (FORCE_HTTPS) are reached over plain
+        // HTTP behind their HTTPS proxy, so forcing it there broke every response that set a cookie.
+        $https = $_SERVER['HTTPS'] ?? null;
+        if (is_string($https) && $https !== '' && strtolower($https) !== 'off') {
             $this->secure = true;
         }
     }

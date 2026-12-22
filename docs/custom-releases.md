@@ -2,6 +2,12 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.9.1 (patch) - 2026-12-23 (CloudPOS hosted register, branch saas/plans)
+
+Base 6b2b97df7 (custom build 1.9.0). No migrations.
+
+- Hotfix: since 1.8.0 the session and CSRF cookies were marked Secure whenever `FORCE_HTTPS` was set. CloudPOS shops are reached over plain HTTP behind their HTTPS proxy, so CodeIgniter refused to send those cookies and failed the response with a 500 (lists in Sales, Items, Employees stopped loading whenever the session cookie was refreshed). Cookies are now Secure only when PHP itself sees HTTPS, as before 1.8.0. The 2-step remembered-browser cookie follows the same rule instead of the base URL.
+
 ## 1.9.0 (minor) - 2026-12-23 (CloudPOS hosted register, branch saas/plans)
 
 Base 910cfbfdd (custom build 1.8.1). Migration `20261223000000_CreateManagerApprovals` (new table `approval_log`, permissions `sales_approve` and `reports_approvals` granted to administrators, six settings all off).
