@@ -2,6 +2,7 @@
 
 namespace Tests\Controllers;
 
+use App\Libraries\CloudposPlan;
 use App\Libraries\TwoFactor;
 use App\Models\Employee;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -9,6 +10,7 @@ use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use Config\Encryption;
 use Config\OSPOS;
+use Config\Services;
 use OTPHP\TOTP;
 
 /**
@@ -168,6 +170,61 @@ final class AccountSecurityTest extends CIUnitTestCase
             ->assertRedirectTo('home');
         $this->withSession(['twoFactor' => $this->login()])->post('security', ['action' => 'verify', 'code' => $codes[0]])
             ->assertSee(lang('Security2fa.invalid'));
+    }
+
+    public function testIndex_VerifiedLoginRemembersBrowserForTheDay(): void
+    {
+        $state = $this->service->state(1);
+        $this->service->update($state, ['email' => 'user@example.com'], 'enabled');
+        $state        = $this->service->state(1);
+        $flow         = $this->login();
+        $flow['mail'] = [
+            'digest' => hash_hmac('sha256', '012345', config(Encryption::class)->key),
+            'email'  => $state->email, 'sent' => (int) $state->sent_at, 'expires' => time() + 300,
+        ];
+        $response = $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'verify', 'code' => '012345']);
+        $response->assertRedirectTo('home');
+        $response->assertCookie(TwoFactor::TRUST_COOKIE . '1');
+        $cookie = $response->response()->getCookie(TwoFactor::TRUST_COOKIE . '1');
+        $this->assertTrue($cookie->isHTTPOnly());
+        $this->assertLessThanOrEqual(strtotime('tomorrow'), $cookie->getExpiresTimestamp());
+
+        $this->assertTrue($this->loginWithCookie($cookie->getValue()), 'A remembered browser signs in without a code.');
+        $this->assertFalse($this->loginWithCookie(null), 'A new browser must be asked.');
+        $this->assertFalse($this->loginWithCookie(substr($cookie->getValue(), 0, -1) . '0'), 'A forged cookie must be asked.');
+        $yesterday = date('Y-m-d', strtotime('-1 day'));
+        $this->assertFalse($this->loginWithCookie($yesterday . substr($cookie->getValue(), 10)), 'Yesterday\'s browser must be asked.');
+        $this->service->update($this->service->state(1), ['email' => 'other@example.com'], 'enabled');
+        $this->assertFalse($this->loginWithCookie($cookie->getValue()), 'A changed method ends remembered browsers.');
+    }
+
+    public function testIndex_ShopSwitchedOffNeverAsksForTwoStep(): void
+    {
+        $this->db->table('app_config')->insert(['key' => 'two_factor_policy', 'value' => 'everyone']);
+        $this->service->update($this->service->state(1), ['email' => 'user@example.com'], 'enabled');
+        CloudposPlan::useForTesting(CloudposPlan::fromArray([
+            'kind' => 'comp', 'seat_limit' => 5, 'access_ends_at' => null, 'grace_ends_at' => null, 'two_step' => false,
+        ]));
+
+        try {
+            $this->assertTrue(TwoFactor::switchedOff());
+            $this->assertTrue(model(Employee::class)->login('admin', 'pointofsale'));
+            $this->assertSame(1, session('person_id'));
+            $this->assertNull(session('twoFactor'));
+            $this->withSession(['person_id' => 1])->get('security')->assertRedirectTo('home');
+        } finally {
+            CloudposPlan::useForTesting(null);
+        }
+    }
+
+    private function loginWithCookie(?string $value): bool
+    {
+        Services::request()->setGlobal('cookie', $value === null ? [] : [TwoFactor::TRUST_COOKIE . '1' => $value]);
+        session()->destroy();
+        $this->assertTrue(model(Employee::class)->login('admin', 'pointofsale'));
+        Services::request()->setGlobal('cookie', []);
+
+        return session('person_id') === 1 && session('twoFactor') === null;
     }
 
     public function testIndex_ExpiredOrExhaustedChallengeCannotSignIn(): void

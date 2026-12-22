@@ -2,6 +2,13 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.7.0 (minor) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
+
+Base 222426cf5 (custom build 1.6.0). No migrations.
+
+- 2-step verification is asked once a day per browser: a verified browser gets an HttpOnly cookie, signed with the shop's encryption key and bound to the employee, the store's date, the password and the 2-step methods, that skips the check until midnight in the store's timezone. A new browser, another employee, the next day or a changed password or method is always asked. Each skipped check is logged as `trusted_browser`.
+- CloudPOS can switch 2-step off for a shop (plan file `two_step: false`, admin console). Then sign-in never asks for it, whatever the store policy says, and the Security page, store Security tab and their endpoints are unavailable. Methods are kept.
+
 ## 1.6.0 (minor) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
 
 Base e2959bdef (custom build 1.5.3). No migrations.

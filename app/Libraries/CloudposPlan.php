@@ -15,6 +15,7 @@ namespace App\Libraries;
  * Plan file version 2 (CloudPOS admin console) adds: kind "comp" (free forever: no dates),
  * locked + lock_reason ("admin" or "suspended") + lock_message, unlock_until (an admin let a
  * locked shop work until then), and a null delete_at while no deletion is scheduled.
+ * two_step false (admin console switch) turns employee 2-step verification off for the shop.
  */
 final class CloudposPlan
 {
@@ -39,6 +40,7 @@ final class CloudposPlan
         private readonly string $supportEmail,
         private readonly string $accountUrl,
         private readonly int $now,
+        private readonly bool $twoStep = true,
     ) {
     }
 
@@ -117,7 +119,16 @@ final class CloudposPlan
             (string) ($data['support_email'] ?? 'support@cloudpos.web.lk'),
             (string) ($data['account_url'] ?? 'https://cloudpos.web.lk/signin'),
             $now ?? time(),
+            ($data['two_step'] ?? true) !== false,
         );
+    }
+
+    /**
+     * False when CloudPOS has switched 2-step verification off for this shop in the admin console.
+     */
+    public function twoStepAllowed(): bool
+    {
+        return $this->twoStep;
     }
 
     public function stage(): string

@@ -9,6 +9,8 @@ use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\HTTP\IncomingRequest;
+use Config\App;
 use Config\Encryption;
 use Config\OSPOS;
 use Config\Services;
@@ -19,6 +21,7 @@ use Throwable;
 class TwoFactor
 {
     public const POLICIES = ['optional', 'admins', 'everyone', 'disabled'];
+    public const TRUST_COOKIE = 'cloudpos_2step_';
 
     private BaseConnection $db;
 
@@ -77,6 +80,57 @@ class TwoFactor
         return $state->secret !== null || $state->email !== null;
     }
 
+    /** CloudPOS can switch 2-step off for a whole shop; then nothing here may ask for it. */
+    public static function switchedOff(): bool
+    {
+        return CloudposPlan::current()?->twoStepAllowed() === false;
+    }
+
+    private function trustSignature(object $state, object $employee, string $day, string $nonce): string
+    {
+        $key = hash_hmac('sha256', 'employee-2step-browser', config(Encryption::class)->key);
+
+        // A new password or any change to the employee's methods ends every remembered browser.
+        return hash_hmac('sha256', implode('|', [
+            (int) $state->person_id, $day, $nonce, $employee->password, $state->secret ?? '', $state->email ?? '',
+        ]), $key);
+    }
+
+    /**
+     * Cookie that spares this browser further 2-step checks for this employee until the end of
+     * the store's day. Any other browser has no such cookie and is always asked.
+     */
+    public function trustCookie(object $state, object $employee): array
+    {
+        $day   = date('Y-m-d');
+        $nonce = bin2hex(random_bytes(16));
+
+        return [
+            'name'     => self::TRUST_COOKIE . (int) $state->person_id,
+            'value'    => $day . '.' . $nonce . '.' . $this->trustSignature($state, $employee, $day, $nonce),
+            'expire'   => max(60, strtotime('tomorrow') - time()),
+            'path'     => '/',
+            'secure'   => str_starts_with(config(App::class)->baseURL, 'https'),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ];
+    }
+
+    private function trustedBrowser(object $state, object $employee): bool
+    {
+        $request = Services::request();
+        if (! $request instanceof IncomingRequest || ! $this->available()) {
+            return false;
+        }
+        $value = $request->getCookie(self::TRUST_COOKIE . (int) $state->person_id);
+        if (! is_string($value) || ! preg_match('/^(\d{4}-\d{2}-\d{2})\.([0-9a-f]{32})\.([0-9a-f]{64})$/D', $value, $parts)) {
+            return false;
+        }
+
+        return $parts[1] === date('Y-m-d')
+            && hash_equals($this->trustSignature($state, $employee, $parts[1], $parts[2]), $parts[3]);
+    }
+
     public function begin(object $employee, bool $upgrade): void
     {
         $session = session();
@@ -85,7 +139,11 @@ class TwoFactor
             $session->regenerate(true);
         }
         $id = (int) $employee->person_id;
-        if ($upgrade && ! $this->db->tableExists('employee_security')) {
+        if (self::switchedOff() || ($upgrade && ! $this->db->tableExists('employee_security'))) {
+            if (! $upgrade) {
+                $session->set('person_id', $id);
+            }
+
             return;
         }
         $state   = $this->state($id);
@@ -95,6 +153,12 @@ class TwoFactor
             if (! $upgrade) {
                 $session->set('person_id', $id);
             }
+
+            return;
+        }
+        if ($enabled && ! $upgrade && $this->trustedBrowser($state, $employee)) {
+            $this->audit($state, 'trusted_browser');
+            $session->set('person_id', $id);
 
             return;
         }

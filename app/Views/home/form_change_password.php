@@ -1,4 +1,7 @@
 <?php
+
+use App\Libraries\TwoFactor;
+
 /**
  * @var object $person_info
  * @var bool $standalone
@@ -12,7 +15,9 @@ $formId = $standalone ? 'account_password_form' : 'employee_form';
         <header class="security-heading"><h1 class="pl-title"><?= lang('Employees.change_password') ?></h1></header>
         <section class="pl-card security-panel pl-dialog">
 <?php endif; ?>
+<?php if (!TwoFactor::switchedOff()) : ?>
 <p><?= anchor('security', lang('Security2fa.security'), ['class' => 'btn btn-default pl-btn']) ?></p>
+<?php endif; ?>
 <div id="required_fields_message"><?= lang('Common.fields_required_message') ?></div>
 <ul id="error_message_box" class="error_message_box"></ul>
 

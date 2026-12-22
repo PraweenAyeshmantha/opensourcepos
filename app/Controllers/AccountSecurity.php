@@ -30,6 +30,9 @@ class AccountSecurity extends BaseController
         if (! $id) {
             return redirect()->to('login');
         }
+        if (TwoFactor::switchedOff()) {
+            return $this->cancel();
+        }
         $employee = db_connect()->table('employees')->where(['person_id' => $id, 'deleted' => 0])->get()->getRow();
         if (! $employee) {
             return $this->cancel();
@@ -126,8 +129,12 @@ class AccountSecurity extends BaseController
         }
         session()->regenerate(true);
         session()->set('person_id', $this->flow['id']);
+        $redirect = redirect()->to('home');
+        if (! empty($this->flow['verified'])) {
+            $redirect->setCookie($this->security->trustCookie($this->security->state($this->flow['id']), $this->employee));
+        }
 
-        return redirect()->to('home');
+        return $redirect;
     }
 
     private function handle(string $action): ?ResponseInterface
@@ -150,6 +157,8 @@ class AccountSecurity extends BaseController
         }
         if ($mode === 'login' || $mode === 'upgrade') {
             if ($action === 'verify' && $service->verify($state, $this->flow, $code)) {
+                $this->flow['verified'] = true;
+
                 return $this->finish();
             }
 
@@ -240,6 +249,7 @@ class AccountSecurity extends BaseController
             }
             $service->update($state, $changes + ['prompt' => 0], 'enabled');
             unset($this->flow['secret'], $this->flow['mail']);
+            $this->flow['verified'] = true;
             if (! $enabled) {
                 $this->codes = $service->recovery($state);
             }

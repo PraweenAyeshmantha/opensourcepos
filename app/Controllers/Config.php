@@ -300,7 +300,7 @@ class Config extends Secure_Controller
 
         $data['aiChat']            = $this->aiChatData();
         $adminId = (int) session('person_id');
-        if ($this->employee->isAdmin($adminId)) {
+        if ($this->employee->isAdmin($adminId) && !TwoFactor::switchedOff()) {
             $security = new TwoFactor();
             $state = $security->state($adminId);
             $data['storeSecurity'] = [
@@ -1680,7 +1680,7 @@ class Config extends Secure_Controller
     public function postSendSecurityCode(): ResponseInterface
     {
         $id = (int) session('person_id');
-        if (!$this->employee->isAdmin($id)) {
+        if (!$this->employee->isAdmin($id) || TwoFactor::switchedOff()) {
             return $this->response->setStatusCode(403);
         }
         $security = new TwoFactor();
@@ -1707,7 +1707,7 @@ class Config extends Secure_Controller
     private function changeSecurity(bool $reset): ResponseInterface
     {
         $id = (int) session('person_id');
-        if (!$this->employee->isAdmin($id)) {
+        if (!$this->employee->isAdmin($id) || TwoFactor::switchedOff()) {
             return $this->response->setStatusCode(403);
         }
         $security = new TwoFactor();
