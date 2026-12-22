@@ -2,6 +2,13 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.9.0 (minor) - 2026-12-23 (CloudPOS hosted register, branch saas/plans)
+
+Base 910cfbfdd (custom build 1.8.1). Migration `20261223000000_CreateManagerApprovals` (new table `approval_log`, permissions `sales_approve` and `reports_approvals` granted to administrators, six settings all off).
+
+- Optional manager approvals (Settings > Selling > Manager approvals, off by default): the register asks for a manager's username and password before completing a sale with a cashier-added discount over the shop's limits, or a return the shop's rule covers (without a receipt or every return, optionally above an amount). Quotes and work orders are not checked. Employees with Sales > Approve are not asked for their own sales; those are logged as self-approved.
+- Every approval, self-approval and failed manager login goes into the append-only `approval_log`, shown in the new detailed report Manager approvals. See docs/manager-approvals.md.
+
 ## 1.8.1 (patch) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
 
 Base f04418ee0 (custom build 1.8.0). No migrations.
