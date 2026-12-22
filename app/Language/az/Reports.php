@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'hamısı',
+    'approvals'                               => '',
     'authority'                               => 'Səlahiyyət',
     'canceled'                                => 'Ləğv Edilmiş',
     'categories'                              => 'Kateqoriyalar',

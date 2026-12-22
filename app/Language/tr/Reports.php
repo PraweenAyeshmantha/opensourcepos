@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'Tümü',
+    'approvals'                               => '',
     'authority'                               => 'Yetki',
     'canceled'                                => 'İptal edildi',
     'categories'                              => 'Kategoriler',

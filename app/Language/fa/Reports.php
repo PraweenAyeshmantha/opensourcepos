@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'همه',
+    'approvals'                               => '',
     'authority'                               => 'قدرت',
     'canceled'                                => 'لغو شد',
     'categories'                              => 'دسته بندی ها',

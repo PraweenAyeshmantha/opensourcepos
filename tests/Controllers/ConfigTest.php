@@ -34,6 +34,82 @@ class ConfigTest extends CIUnitTestCase
         $this->withSession(['person_id' => 1, 'menu_group' => 'office']);
     }
 
+    public function testSaveApprovals_AcceptsValidRules(): void
+    {
+        $this->resetSession();
+
+        try {
+            $response = $this->post('/config/saveApprovals', $this->approvalPayload());
+
+            $this->assertTrue(json_decode($response->getJSON(), true)['success']);
+            $settings = config(OSPOS::class)->settings;
+            $this->assertSame('1', (string) $settings['approvals_enabled']);
+            $this->assertSame('12.5', (string) $settings['approval_discount_percent']);
+            $this->assertSame('no_receipt', (string) $settings['approval_returns']);
+        } finally {
+            $this->post('/config/saveApprovals', []);
+        }
+    }
+
+    public function testSaveApprovals_KeepsRulesWhenSwitchedOff(): void
+    {
+        $this->resetSession();
+        $this->post('/config/saveApprovals', $this->approvalPayload());
+        $this->resetSession();
+
+        $response = $this->post('/config/saveApprovals', []);
+
+        $this->assertTrue(json_decode($response->getJSON(), true)['success']);
+        $settings = config(OSPOS::class)->settings;
+        $this->assertSame('0', (string) $settings['approvals_enabled']);
+        $this->assertSame('12.5', (string) $settings['approval_discount_percent']);
+    }
+
+    public function testSaveApprovals_AcceptsRulesWhileSwitchedOff(): void
+    {
+        $this->resetSession();
+        $payload = $this->approvalPayload(['approval_discount_percent' => '20']);
+        unset($payload['approvals_enabled']);
+
+        $response = $this->post('/config/saveApprovals', $payload);
+
+        $this->assertTrue(json_decode($response->getJSON(), true)['success']);
+        $settings = config(OSPOS::class)->settings;
+        $this->assertSame('0', (string) $settings['approvals_enabled']);
+        $this->assertSame('20', (string) $settings['approval_discount_percent']);
+    }
+
+    public function testSaveApprovals_RejectsPercentOverHundred(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveApprovals', $this->approvalPayload(['approval_discount_percent' => '101']));
+
+        $this->assertFalse(json_decode($response->getJSON(), true)['success']);
+        $this->assertNotSame('1', (string) (config(OSPOS::class)->settings['approvals_enabled'] ?? '0'));
+    }
+
+    public function testSaveApprovals_RejectsUnknownReturnRule(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveApprovals', $this->approvalPayload(['approval_returns' => 'sometimes']));
+
+        $this->assertFalse(json_decode($response->getJSON(), true)['success']);
+    }
+
+    private function approvalPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'approvals_enabled'         => '1',
+            'approval_discount'         => '1',
+            'approval_discount_percent' => '12.5',
+            'approval_discount_amount'  => '0',
+            'approval_returns'          => 'no_receipt',
+            'approval_return_amount'    => '0',
+        ], $overrides);
+    }
+
     // ========== Valid Mailpath Tests ==========
 
     public function testValidMailpath_AcceptsStandardPath(): void
@@ -831,7 +907,7 @@ class ConfigTest extends CIUnitTestCase
 
         $sections = [
             'store_profile' => 'info_tab', 'stock_locations' => 'stock_tab', 'tables' => 'table_tab',
-            'register'      => 'general_tab', 'tax' => 'tax_tab', 'payments' => 'locale_tab', 'rewards' => 'reward_tab',
+            'register'      => 'general_tab', 'tax' => 'tax_tab', 'payments' => 'locale_tab', 'rewards' => 'reward_tab', 'approvals' => 'approval_tab',
             'receipt'       => 'receipt_tab', 'invoices' => 'invoice_tab', 'barcodes' => 'barcode_tab',
             'appearance'    => 'general_tab', 'regional' => 'locale_tab', 'shortcuts' => 'shortcuts_tab',
             'email'         => 'email_tabs message_tabs', 'integrations' => 'integrations_tabs', 'ai_assistant' => 'ai_tabs',
@@ -901,11 +977,11 @@ class ConfigTest extends CIUnitTestCase
         preg_match_all('/data-cfg-tile="([a-z_]+)">\s*<span class="cfg-tile-art"[^>]*>([^<]+)<\/span>/', $body, $matches);
         $initials = array_combine($matches[1], $matches[2]);
 
-        $this->assertCount(18, $initials);
+        $this->assertCount(19, $initials);
         $this->assertSame(array_values(array_unique($initials)), array_values($initials));
         $this->assertSame([
             'store_profile' => 'SP', 'stock_locations' => 'SL', 'tables' => 'TB',
-            'register'      => 'RG', 'tax' => 'TX', 'payments' => 'PC', 'rewards' => 'RW',
+            'register'      => 'RG', 'tax' => 'TX', 'payments' => 'PC', 'rewards' => 'RW', 'approvals' => 'MA',
             'receipt'       => 'RC', 'invoices' => 'IQ', 'barcodes' => 'BL',
             'appearance'    => 'AP', 'regional' => 'RE', 'shortcuts' => 'KS', 'email' => 'ES', 'integrations' => 'IN', 'ai_assistant' => 'AI',
             'security' => 'SC', 'system_info'   => 'SI',

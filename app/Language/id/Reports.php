@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'Semua',
+    'approvals'                               => '',
     'authority'                               => 'Otoritas',
     'canceled'                                => 'Dibatalkan',
     'categories'                              => 'Kategori',

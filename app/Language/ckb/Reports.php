@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'هەموو',
+    'approvals'                               => '',
     'authority'                               => 'دەسەڵات',
     'canceled'                                => 'هەڵوەشایەوە',
     'categories'                              => 'پۆلێنەکان',

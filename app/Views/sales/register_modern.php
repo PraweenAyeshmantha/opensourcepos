@@ -238,6 +238,9 @@ $posConfig = [
     </div>
 
     <?php include __DIR__ . '/modern/dialogs.php'; ?>
+    <?php if (isset($approval)): ?>
+        <?= view('sales/approval_dialog', ['approval' => $approval, 'dialogClass' => 'pm-modal']) ?>
+    <?php endif; ?>
 </div>
 
 <?php if (empty($registerFragment)): ?>

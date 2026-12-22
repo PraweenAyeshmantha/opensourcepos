@@ -427,6 +427,7 @@ return [
     'settings_seasonal_state'                   => '',
     'settings_section_ai_assistant'             => '',
     'settings_section_appearance'               => '',
+    'settings_section_approvals'                => '',
     'settings_section_barcodes'                 => '',
     'settings_section_count'                    => '',
     'settings_section_email'                    => '',

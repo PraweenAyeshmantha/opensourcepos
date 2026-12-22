@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'Wszystko',
+    'approvals'                               => '',
     'authority'                               => '',
     'canceled'                                => '',
     'categories'                              => '',

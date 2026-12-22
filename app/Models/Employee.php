@@ -517,6 +517,16 @@ class Employee extends Person
     /**
      * Attempts to log in employee and set session. Returns boolean based on outcome.
      */
+    /**
+     * The active employee with this username and password, or null.
+     */
+    public function verifyCredentials(string $username, string $password): ?int
+    {
+        $row = $this->db->table('employees')->getWhere(['username' => $username, 'deleted' => 0], 1)->getRow();
+
+        return $row !== null && password_verify($password, $row->password) ? (int) $row->person_id : null;
+    }
+
     public function check_password(string $username, string $password): bool
     {
         $builder = $this->db->table('employees');

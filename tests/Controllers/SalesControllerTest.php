@@ -2834,6 +2834,243 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertEmpty(Services::session()->get('sales_payments'));
     }
 
+    private const APPROVALS_ON = [
+        'approvals_enabled'         => '1',
+        'approval_discount'         => '1',
+        'approval_discount_percent' => '10',
+        'approval_discount_amount'  => '0',
+        'approval_returns'          => 'no_receipt',
+        'approval_return_amount'    => '0',
+    ];
+
+    public function testPostComplete_AcceptsDiscountWhenApprovalsOff(): void
+    {
+        $this->withSettings(['approvals_enabled' => '0'] + self::APPROVALS_ON, function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $this->buildDiscountedCart($cashierId, '50');
+
+            $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-03-01');
+
+            $this->assertSame(0, Database::connect()->table('approval_log')->where('requested_by', $cashierId)->countAllResults());
+        });
+    }
+
+    public function testPostComplete_RequiresApprovalAboveDiscountLimit(): void
+    {
+        $this->withSettings(self::APPROVALS_ON, function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $this->buildDiscountedCart($cashierId, '20');
+
+            [$response, $saleId] = $this->postApprovalComplete([]);
+
+            $this->assertNull($saleId);
+            $response->assertSee(lang('Approvals.title'));
+            $response->assertSee('approval_username');
+            $this->assertCount(1, Services::session()->get('sales_cart'));
+        });
+    }
+
+    public function testPostComplete_AcceptsDiscountWithinLimit(): void
+    {
+        $this->withSettings(self::APPROVALS_ON, function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $this->buildDiscountedCart($cashierId, '10');
+
+            $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-03-02');
+
+            $this->assertSame(0, Database::connect()->table('approval_log')->where('requested_by', $cashierId)->countAllResults());
+        });
+    }
+
+    public function testPostComplete_AcceptsManagerApproval(): void
+    {
+        $this->withSettings(self::APPROVALS_ON, function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            [$managerId, $managerName] = $this->createApprover();
+            $this->buildDiscountedCart($cashierId, '20');
+
+            [, $saleId] = $this->postApprovalComplete(['approval_username' => $managerName, 'approval_password' => 'password123', 'approval_reason' => 'Damaged box']);
+
+            $this->assertNotNull($saleId);
+            $row = Database::connect()->table('approval_log')->where('sale_id', $saleId)->get()->getRowArray();
+            $this->assertSame('discount', $row['action']);
+            $this->assertSame('approved', $row['outcome']);
+            $this->assertSame($cashierId, (int) $row['requested_by']);
+            $this->assertSame($managerId, (int) $row['approved_by']);
+            $this->assertSame('Damaged box', $row['reason']);
+            $this->assertSame(0, bccomp((string) $row['amount'], '20', 2));
+        });
+    }
+
+    public function testPostComplete_RejectsWrongManagerPassword(): void
+    {
+        $this->withSettings(self::APPROVALS_ON, function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            [, $managerName] = $this->createApprover();
+            $this->buildDiscountedCart($cashierId, '20');
+
+            [$response, $saleId] = $this->postApprovalComplete(['approval_username' => $managerName, 'approval_password' => 'wrong']);
+
+            $this->assertNull($saleId);
+            $response->assertSee(lang('Approvals.invalid'));
+            $row = Database::connect()->table('approval_log')->where('requested_by', $cashierId)->get()->getRowArray();
+            $this->assertSame('failed_auth', $row['outcome']);
+            $this->assertNull($row['sale_id']);
+        });
+    }
+
+    public function testPostComplete_RejectsApproverWithoutGrant(): void
+    {
+        $this->withSettings(self::APPROVALS_ON, function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $otherId = $this->createBillDiscountEmployee();
+            $otherName = Database::connect()->table('employees')->where('person_id', $otherId)->get()->getRow()->username;
+            $this->buildDiscountedCart($cashierId, '20');
+
+            [$response, $saleId] = $this->postApprovalComplete(['approval_username' => $otherName, 'approval_password' => 'password123']);
+
+            $this->assertNull($saleId);
+            $response->assertSee(lang('Approvals.not_allowed'));
+        });
+    }
+
+    public function testPostComplete_RejectsCashierApprovingOwnSale(): void
+    {
+        $this->withSettings(self::APPROVALS_ON, function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $cashierName = Database::connect()->table('employees')->where('person_id', $cashierId)->get()->getRow()->username;
+            $this->buildDiscountedCart($cashierId, '20');
+
+            [$response, $saleId] = $this->postApprovalComplete(['approval_username' => $cashierName, 'approval_password' => 'password123']);
+
+            $this->assertNull($saleId);
+            $response->assertSee(lang('Approvals.own_sale'));
+        });
+    }
+
+    public function testPostComplete_LogsApproverOwnSale(): void
+    {
+        $this->withSettings(self::APPROVALS_ON, function (): void {
+            [$managerId] = $this->createApprover();
+            $this->buildDiscountedCart($managerId, '20');
+
+            [, $saleId] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-03-03');
+
+            $row = Database::connect()->table('approval_log')->where('sale_id', $saleId)->get()->getRowArray();
+            $this->assertSame('self', $row['outcome']);
+            $this->assertSame($managerId, (int) $row['approved_by']);
+        });
+    }
+
+    public function testPostComplete_RequiresApprovalForBillDiscount(): void
+    {
+        $this->withSettings(self::APPROVALS_ON, function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $this->buildBillCart($cashierId, 'sale', [[$this->createPricedItem(), '100.00', '1']]);
+            $this->postBillDiscount('15', 'percent');
+
+            [$response, $saleId] = $this->postApprovalComplete([]);
+
+            $this->assertNull($saleId);
+            $response->assertSee(lang('Approvals.title'));
+        });
+    }
+
+    public function testPostComplete_RequiresApprovalForReturnWithoutReceipt(): void
+    {
+        $this->withSettings(self::APPROVALS_ON, function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $this->buildBillCart($cashierId, 'return', [[$this->createPricedItem(), '40.00', '-1']]);
+
+            [$response, $saleId] = $this->postApprovalComplete([]);
+
+            $this->assertNull($saleId);
+            $response->assertSee(lang('Approvals.title'));
+        });
+    }
+
+    public function testPostComplete_AcceptsReturnWithReceipt(): void
+    {
+        $cashierId = $this->createBillDiscountEmployee();
+        $this->buildBillCart($cashierId, 'sale', [[$this->createPricedItem(), '40.00', '1']]);
+        [, $saleId] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-03-04');
+
+        $this->withSettings(self::APPROVALS_ON, function () use ($cashierId, $saleId): void {
+            $this->startReceiptReturn($cashierId, $saleId);
+            $this->assertSame($saleId, Services::session()->get('sales_cart')[1]['return_receipt']['sale_id']);
+
+            [, $returnId] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-03-05');
+
+            $this->assertSame(0, Database::connect()->table('approval_log')->where('sale_id', $returnId)->countAllResults());
+        });
+    }
+
+    public function testPostComplete_IgnoresApprovalsForQuotes(): void
+    {
+        $this->withSettings(self::APPROVALS_ON, function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $this->buildBillCart($cashierId, 'sale_quote', [[$this->createPricedItem(), '100.00', '1']]);
+            $this->editBillLine(1, ['discount' => '50']);
+
+            [$response, $saleId] = $this->postApprovalComplete([]);
+
+            $this->assertNotNull($saleId);
+            $response->assertDontSee(lang('Approvals.title'));
+        });
+    }
+
+    private function buildDiscountedCart(int $employeeId, string $discountPercent): void
+    {
+        $this->buildBillCart($employeeId, 'sale', [[$this->createPricedItem(), '100.00', '1']]);
+        $this->editBillLine(1, ['discount' => $discountPercent, 'discount_type' => (string) PERCENT]);
+    }
+
+    /**
+     * @return array{0: int, 1: string} The approver's person id and username.
+     */
+    private function createApprover(): array
+    {
+        $username = 'approver_' . uniqid();
+        $personId = $this->createEmployee(
+            first_name: 'Shift',
+            last_name:  'Manager',
+            email:      'approver.' . uniqid() . '@test.com',
+            username:   $username,
+            grants: [
+                ['permission_id' => 'sales', 'menu_group' => 'home'],
+                ['permission_id' => 'sales_stock', 'menu_group' => 'home'],
+                ['permission_id' => 'sales_change_price', 'menu_group' => 'home'],
+                ['permission_id' => 'sales_approve', 'menu_group' => '--'],
+            ],
+        );
+
+        return [$personId, $username];
+    }
+
+    /**
+     * Pays the amount due and posts the completion, with approval fields when given.
+     *
+     * @return array{0: TestResponse, 1: ?int} The response and the new sale id, or null when nothing was saved.
+     */
+    private function postApprovalComplete(array $approval): array
+    {
+        $due = $this->billAmountDue();
+        $this->withSession(array_merge($this->session, ['sales_payments' => [
+            lang('Sales.cash') => ['payment_type' => lang('Sales.cash'), 'payment_amount' => $due, 'cash_refund' => 0, 'cash_adjustment' => 0, 'reference_code' => null],
+        ]]));
+        $db = Database::connect();
+        $before = (int) $db->table('sales')->selectMax('sale_id')->get()->getRow()->sale_id;
+        $this->dropSaleTempTables();
+
+        $response = $this->post('/sales/complete', $approval);
+
+        $response->assertStatus(200);
+        $this->withSession();
+        $after = (int) $db->table('sales')->selectMax('sale_id')->get()->getRow()->sale_id;
+
+        return [$response, $after > $before ? $after : null];
+    }
+
     private const SALE_TEMP_TABLES = ['sales_items_taxes_temp', 'sales_payments_temp', 'sales_items_temp', 'sales_report_payments_temp', 'sumpay_taxes_temp', 'sumpay_items_temp', 'sumpay_payments_temp'];
 
     private function dropSaleTempTables(): void

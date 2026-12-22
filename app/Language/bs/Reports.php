@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'Svi',
+    'approvals'                               => '',
     'authority'                               => 'Ovlašćenja',
     'canceled'                                => 'Otkazano',
     'categories'                              => 'Kategorije',

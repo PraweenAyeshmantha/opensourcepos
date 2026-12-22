@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'Tất cả',
+    'approvals'                               => '',
     'authority'                               => 'Thẩm quyền',
     'canceled'                                => 'Đã hủy',
     'categories'                              => 'Thể loại',

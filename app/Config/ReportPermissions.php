@@ -18,6 +18,7 @@ class ReportPermissions extends BaseConfig
         'summary_employees' => 'reports_employees',
         'summary_taxes' => 'reports_taxes',
         'summary_sales_taxes' => 'reports_sales_taxes',
+        'detailed_approvals' => 'reports_approvals',
         'detailed_item_sales' => 'reports_sales',
         'detaileditemsales' => 'reports_sales',
         'detailed_sales' => 'reports_sales',

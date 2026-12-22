@@ -6,6 +6,7 @@ use App\Libraries\AiChatClient;
 use App\Libraries\AiChatSettings;
 use App\Libraries\Barcode_lib;
 use App\Libraries\Mailchimp_lib;
+use App\Libraries\ManagerApproval;
 use App\Libraries\Receiving_lib;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
@@ -375,6 +376,13 @@ class Config extends Secure_Controller
                 'rewards' => [['reward_tab'], empty($config['customer_reward_enable'])
                     ? [$off]
                     : [$on, lang('Config.settings_package_count', [count($data['customer_rewards'])])]],
+                'approvals' => [['approval_tab'], empty($config['approvals_enabled'])
+                    ? [$off]
+                    : [
+                        $on,
+                        empty($config['approval_discount']) ? '' : lang('Approvals.discounts'),
+                        ($config['approval_returns'] ?? ManagerApproval::RETURNS_OFF) === ManagerApproval::RETURNS_OFF ? '' : lang('Approvals.returns'),
+                    ]],
             ],
             'documents' => [
                 'receipt' => [['receipt_tab'], [
@@ -1693,6 +1701,47 @@ class Config extends Secure_Controller
         }
 
         return $this->securityResult($sent, $sent ? 'sent' : ($state->email ? $security->sendFailure : 'sendError'));
+    }
+
+    public function postSaveApprovals(): ResponseInterface
+    {
+        $enabled = $this->request->getPost('approvals_enabled') === null ? '0' : '1';
+        // The settings form always posts the return rule; without it only the switch is saved and the rules are kept.
+        if ($this->request->getPost('approval_returns') === null) {
+            $success = $this->appconfig->batch_save(['approvals_enabled' => $enabled]);
+
+            return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
+        }
+
+        $rules = [
+            'approval_discount_percent' => 'permit_empty|decimal_locale|nonNegativeDecimal',
+            'approval_discount_amount'  => 'permit_empty|decimal_locale|nonNegativeDecimal',
+            'approval_return_amount'    => 'permit_empty|decimal_locale|nonNegativeDecimal',
+            'approval_returns'          => 'required|in_list[' . implode(',', ManagerApproval::RETURN_OPTIONS) . ']',
+        ];
+        if (!$this->validate($rules)) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Approvals.limit_invalid')]);
+        }
+
+        $amount = static function (?string $value): string {
+            $parsed = parse_decimals(trim((string) $value) === '' ? '0' : (string) $value);
+
+            return $parsed === false ? '0' : (string) $parsed;
+        };
+        $percent = $amount($this->request->getPost('approval_discount_percent'));
+        if ((float) $percent > 100) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Approvals.limit_invalid')]);
+        }
+        $success = $this->appconfig->batch_save([
+            'approvals_enabled'         => $enabled,
+            'approval_discount'         => $this->request->getPost('approval_discount') === null ? '0' : '1',
+            'approval_discount_percent' => $percent,
+            'approval_discount_amount'  => $amount($this->request->getPost('approval_discount_amount')),
+            'approval_returns'          => (string) $this->request->getPost('approval_returns'),
+            'approval_return_amount'    => $amount($this->request->getPost('approval_return_amount')),
+        ]);
+
+        return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
     }
 
     public function postSaveSecurity(): ResponseInterface

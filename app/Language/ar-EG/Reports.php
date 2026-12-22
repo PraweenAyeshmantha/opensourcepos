@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'الكل',
+    'approvals'                               => '',
     'authority'                               => 'السلطة',
     'canceled'                                => 'ملغى',
     'categories'                              => 'التصنيفات',

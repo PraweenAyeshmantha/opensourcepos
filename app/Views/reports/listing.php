@@ -6,6 +6,7 @@
  */
 
 $detailed_reports = [
+    'reports_approvals'  => 'detailed',
     'reports_sales'      => 'detailed',
     'reports_receivings' => 'detailed',
     'reports_customers'  => 'specific',
@@ -35,7 +36,7 @@ if (isset($error)) {
             </div>
             <div class="list-group">
                 <?php foreach ($permission_ids as $permission_id) {
-                    if (can_show_report($permission_id, ['inventory', 'receiving'])) {
+                    if (can_show_report($permission_id, ['inventory', 'receiving', 'approvals'])) {
                         $link = get_report_link($permission_id, 'graphical_summary');
                 ?>
                         <a class="list-group-item" href="<?= $link['path'] ?>"><?= esc($link['label']) ?></a>
@@ -54,7 +55,7 @@ if (isset($error)) {
             </div>
             <div class="list-group">
                 <?php foreach ($permission_ids as $permission_id) {
-                    if (can_show_report($permission_id, ['inventory', 'receiving'])) {
+                    if (can_show_report($permission_id, ['inventory', 'receiving', 'approvals'])) {
                         $link = get_report_link($permission_id, 'summary');
                 ?>
                         <a class="list-group-item" href="<?= $link['path'] ?>"><?= esc($link['label']) ?></a>

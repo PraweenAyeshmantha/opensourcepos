@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'அனைத்தும்',
+    'approvals'                               => '',
     'authority'                               => 'அதிகாரம்',
     'canceled'                                => 'ரத்து செய்யப்பட்டது',
     'categories'                              => 'வகைகள்',

@@ -178,6 +178,14 @@ Entering what the customer hands over: the amount field, quick amounts, change, 
 
 Gift cards and reference codes swap the field's behaviour as described under PaymentMethods.
 
+### ApprovalDialog
+
+Shown instead of the receipt when **Complete** needs a manager's approval (`app/Views/sales/approval_dialog.php`, shared by both registers; on the modern register it carries `pm-modal`).
+
+- A Bootstrap modal with a static backdrop: the title, one sentence, a list of the reasons with their amounts, then manager username, password and an optional reason. An error from the last attempt sits above the fields as `alert-danger`.
+- Footer: **Back to sale** (white, closes it and keeps the cart) and **Approve and complete** (primary), which posts the form to `sales/complete` and disables itself.
+- It opens after the register has mounted, so the modern register's dialog handling and focus rules apply; the username field gets focus.
+
 ## Lists and dialogs
 
 The back-office list pages and their edit dialogs, in the register's tokens. Used on Employees, Attributes and Expense categories (`app/Views/employees/manage.php`, `attributes/manage.php`, `expenses_categories/manage.php` and their `form.php`), and on Customers and Suppliers (the shared `people/manage.php`, `customers/form.php`, `suppliers/form.php`), Items and Item kits (`items/manage.php`, `item_kits/manage.php` and their `form.php`), and Purchase orders (`purchase_orders/manage.php`, `low_stock.php`, `view.php`). Styles are in `public/css/people_lists.css`, which `partial/app_shell.php` loads on those modules only; every class starts with `pl-`, under a `.pl-page` or `.pl-dialog` root that defines the `--pl-*` variables (the same values as `--pm-*`). These screens move no money, so they carry no `pm-accent`: the primary action is navy.

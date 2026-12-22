@@ -7,6 +7,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use App\Database\Seeds\TestDatabaseBootstrapSeeder;
+use App\Models\ApprovalLog;
 use App\Models\Employee;
 use Config\OSPOS;
 
@@ -303,5 +304,48 @@ class ReportsControllerTest extends CIUnitTestCase
 
         $this->assertStringContainsString('Mallory', $body, 'Seeded customer missing from the Specific Customer report dropdown.');
         $this->assertStringNotContainsString($payload, $body, 'Raw XSS payload leaked into the Specific Customer report dropdown.');
+    }
+
+    public function testDetailedApprovals_RejectsEmployeeWithoutGrant(): void
+    {
+        $this->loginAs($this->createNonAdminEmployee(['grants' => [
+            ['permission_id' => 'reports', 'menu_group' => 'home'],
+            ['permission_id' => 'reports_sales', 'menu_group' => 'home'],
+        ]]));
+
+        $response = $this->get('/reports/detailed_approvals/2041-01-01/2041-12-31');
+
+        $response->assertRedirect();
+        $this->assertStringContainsString('no_access', $response->getRedirectUrl());
+    }
+
+    public function testDetailedApprovals_AcceptsEmployeeWithGrant(): void
+    {
+        $viewerId = $this->createNonAdminEmployee(['first_name' => 'Owner', 'grants' => [
+            ['permission_id' => 'reports', 'menu_group' => 'home'],
+            ['permission_id' => 'reports_approvals', 'menu_group' => 'home'],
+        ]]);
+        model(ApprovalLog::class)->record('discount', 'approved', $viewerId, $viewerId, '25.00', ['percent' => '25.00', 'gross' => '100.00'], 'Loyal customer', '127.0.0.1', 41);
+        $this->db->table('approval_log')->where('sale_id', 41)->update(['created_at' => '2041-06-01 10:00:00']);
+        $this->loginAs($viewerId);
+
+        $response = $this->get('/reports/detailed_approvals/2041-06-01/2041-06-01/0/all/0');
+
+        $response->assertStatus(200);
+        $response->assertSee('Loyal customer');
+        $response->assertSee('POS 41');
+        $response->assertSee(lang('Approvals.outcome_approved'));
+    }
+
+    public function testDetailedApprovals_RejectsMalformedDate(): void
+    {
+        $this->loginAs($this->createNonAdminEmployee(['grants' => [
+            ['permission_id' => 'reports', 'menu_group' => 'home'],
+            ['permission_id' => 'reports_approvals', 'menu_group' => 'home'],
+        ]]));
+
+        $response = $this->get('/reports/detailed_approvals/2041-06-01/not-a-date');
+
+        $response->assertRedirect();
     }
 }

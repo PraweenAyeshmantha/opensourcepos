@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'ทั้งหมด',
+    'approvals'                               => '',
     'authority'                               => 'ผู้ได้รับอนุญาติ',
     'canceled'                                => 'ถูกยกเลิก',
     'categories'                              => 'หมวดหมู่',

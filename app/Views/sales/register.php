@@ -546,6 +546,10 @@ if (isset($success)) {
     echo '<div class="alert alert-dismissible alert-success">' . esc($success) . '</div>';
 }
 
+if (isset($approval)) {
+    echo view('sales/approval_dialog', ['approval' => $approval]);
+}
+
 helper('url');
 ?>
 

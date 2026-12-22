@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => '全部',
+    'approvals'                               => '',
     'authority'                               => '',
     'canceled'                                => '',
     'categories'                              => '類別',

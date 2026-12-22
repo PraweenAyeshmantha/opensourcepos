@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'Zote',
+    'approvals'                               => '',
     'authority'                               => 'Mamlaka',
     'canceled'                                => 'Imeghairiwa',
     'categories'                              => 'Karegoria',

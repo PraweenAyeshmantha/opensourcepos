@@ -427,6 +427,7 @@ return [
     'settings_seasonal_state'                   => 'seasonal decorations {0}',
     'settings_section_ai_assistant'             => 'AI assistant',
     'settings_section_appearance'               => 'Appearance & login',
+    'settings_section_approvals'                => 'Manager approvals',
     'settings_section_barcodes'                 => 'Barcode labels',
     'settings_section_count'                    => '{0, plural, one {# section} other {# sections}}',
     'settings_section_email'                    => 'Email & SMS',

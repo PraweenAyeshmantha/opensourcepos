@@ -48,6 +48,7 @@ foreach ($settingsGroups as $group) {
     <?php if (isset($storeSecurity)) : ?>
         <div class="tab-pane" id="security_tabs"><?= view('configs/security_config') ?></div>
     <?php endif; ?>
+    <div class="tab-pane" id="approval_tab"><?= view('configs/approval_config') ?></div>
     <div class="tab-pane" id="system_tabs"><?= view('configs/system_info') ?></div>
     <div class="tab-pane" id="email_tabs"><?= view('configs/email_config') ?></div>
     <div class="tab-pane" id="message_tabs"><?= view('configs/message_config') ?></div>

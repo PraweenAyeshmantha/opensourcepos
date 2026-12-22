@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'Összes',
+    'approvals'                               => '',
     'authority'                               => '',
     'canceled'                                => '',
     'categories'                              => 'Kategóriák',

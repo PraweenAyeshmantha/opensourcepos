@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Libraries\ManagerApproval;
+use App\Models\ApprovalLog;
 use App\Models\Attribute;
 use App\Models\Customer;
 use App\Models\Stock_location;
@@ -1790,6 +1792,56 @@ class Reports extends Secure_Controller
         $sale_type_options['canceled'] = lang('Reports.canceled');
         $sale_type_options['returns'] = lang('Reports.returns');
         return $sale_type_options;
+    }
+
+    public function detailedApprovals(string $startDate, string $endDate): string
+    {
+        $this->clearCache();
+
+        $date = '/^\d{4}-\d{2}-\d{2}$/D';
+        if (preg_match($date, $startDate) !== 1 || preg_match($date, $endDate) !== 1) {
+            throw new RedirectException('reports/detailed_approvals');
+        }
+
+        $approvalLog = model(ApprovalLog::class);
+        $name = static fn (?string $first, ?string $last): string => trim(($first ?? '') . ' ' . ($last ?? ''));
+        $rows = [];
+        foreach ($approvalLog->getReport($startDate, $endDate) as $row) {
+            $detail = json_decode((string) $row['detail'], true) ?: [];
+            $notes = [];
+            if ($row['action'] === ManagerApproval::ACTION_DISCOUNT && isset($detail['percent'])) {
+                $notes[] = lang('Approvals.detail_percent', [$detail['percent'], to_currency((string) ($detail['gross'] ?? '0'))]);
+            }
+            if (!empty($detail['without_receipt'])) {
+                $notes[] = lang('Approvals.detail_no_receipt');
+            }
+            if (!empty($detail['receipts'])) {
+                $notes[] = lang('Approvals.detail_receipts', [implode(', ', array_map(static fn ($id): string => 'POS ' . (int) $id, $detail['receipts']))]);
+            }
+            if (isset($detail['username'])) {
+                $notes[] = lang('Approvals.detail_username', [$detail['username']]);
+            }
+
+            $rows[] = [
+                'created_at'   => to_datetime(strtotime($row['created_at'])),
+                'sale_id'      => $row['sale_id'] === null ? '' : 'POS ' . $row['sale_id'],
+                'action'       => lang('Approvals.action_' . $row['action']),
+                'outcome'      => lang('Approvals.outcome_' . $row['outcome']),
+                'requested_by' => $name($row['requester_first'], $row['requester_last']),
+                'approved_by'  => $row['outcome'] === ManagerApproval::OUTCOME_FAILED_AUTH ? '' : $name($row['approver_first'], $row['approver_last']),
+                'amount'       => to_currency((string) $row['amount']),
+                'detail'       => implode(' · ', $notes),
+                'reason'       => (string) ($row['reason'] ?? ''),
+            ];
+        }
+
+        return view('reports/tabular', [
+            'title'        => lang('Reports.approvals'),
+            'subtitle'     => date($this->config['dateformat'], strtotime($startDate)) . ' - ' . date($this->config['dateformat'], strtotime($endDate)),
+            'headers'      => $approvalLog->getColumns(),
+            'data'         => $rows,
+            'summary_data' => [],
+        ]);
     }
 
     /**

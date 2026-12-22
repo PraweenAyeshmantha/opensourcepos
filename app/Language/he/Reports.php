@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'הכול',
+    'approvals'                               => '',
     'authority'                               => 'הרשאות',
     'canceled'                                => 'מבוטל',
     'categories'                              => 'קטגוריות',

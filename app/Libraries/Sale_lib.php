@@ -320,6 +320,19 @@ class Sale_lib
     }
 
     /**
+     * Records which receipt each returned line came from, and how much of it, for manager approvals.
+     */
+    private function markReturnReceipt(int $saleId): void
+    {
+        $cart = $this->get_cart();
+        foreach ($cart as &$line) {
+            $line['return_receipt'] = ['sale_id' => $saleId, 'quantity' => ltrim((string) $line['quantity'], '-')];
+        }
+        unset($line);
+        $this->session->set('sales_cart', $cart);
+    }
+
+    /**
      * Marks lines restored from a saved sale so their allocations survive later cart edits.
      */
     private function markRestoredBillDiscounts(): void
@@ -1413,6 +1426,7 @@ class Sale_lib
             $this->add_item($row->item_id, $row->item_location, -$row->quantity_purchased, $row->discount, $row->discount_type, PRICE_MODE_STANDARD, null, null, $row->item_unit_price, $row->description, $row->serialnumber, null, true, null, null, $row->name, bcsub('0', $row->bill_discount));
         }
         $this->markRestoredBillDiscounts();
+        $this->markReturnReceipt((int) $sale_id);
         $this->session->set('sales_return_receipt', (int) $sale_id);
 
         $this->set_customer($this->sale->get_customer($sale_id)->person_id);

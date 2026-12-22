@@ -5,11 +5,13 @@ namespace App\Controllers;
 use App\Libraries\Barcode_lib;
 use InvalidArgumentException;
 use App\Libraries\Email_lib;
+use App\Libraries\ManagerApproval;
 use App\Libraries\PromotionDiscount;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
 use App\Libraries\Token_lib;
 use App\Models\Appconfig;
+use App\Models\ApprovalLog;
 use App\Models\Customer;
 use App\Models\Customer_rewards;
 use App\Models\Dinner_table;
@@ -53,6 +55,7 @@ class Sales extends Secure_Controller
     private Sale $sale;
     private Stock_location $stock_location;
     private array $config;
+    private ?array $pendingApproval = null;
 
     public function __construct()
     {
@@ -1257,6 +1260,13 @@ class Sales extends Secure_Controller
             return $this->reload($data);
         }
 
+        if (!$this->sale_lib->is_quote_mode() && !$this->sale_lib->is_work_order_mode()) {
+            $approvalBlock = $this->requireApproval($employeeId, (int) $customerId, $data['cart']);
+            if ($approvalBlock !== null) {
+                return $approvalBlock;
+            }
+        }
+
         if ($data['cash_mode']) {    // TODO: Convert this to ternary notation
             $data['amount_due'] = $totals['cash_amount_due'];
         } else {
@@ -1326,6 +1336,7 @@ class Sales extends Secure_Controller
                     $data['error_message'] = lang('Sales.transaction_failed');
                     return $this->reload($data);
                 } else {
+                    $this->recordApprovals((int) $data['sale_id_num']);
                     $data['barcode'] = $this->barcode_lib->generate_receipt_barcode($data['sale_id']);
                     $this->sale_lib->clear_all();
                     return view('sales/' . $invoiceView, $data);
@@ -1440,6 +1451,7 @@ class Sales extends Secure_Controller
                 $data['error_message'] = lang('Sales.transaction_failed');
                 return $this->reload($data);
             } else {
+                $this->recordApprovals((int) $data['sale_id_num']);
                 $data['barcode'] = $this->barcode_lib->generate_receipt_barcode($data['sale_id']);
 
                 // Validate receipt template to prevent path traversal
@@ -1725,6 +1737,125 @@ class Sales extends Secure_Controller
         $data['receipt_template_view'] = $receipt_template;
 
         return $data;
+    }
+
+    /**
+     * Stops the sale with the manager approval dialog when the cart needs approval and none was given.
+     * On success the approvals are kept until recordApprovals() links them to the saved sale.
+     */
+    private function requireApproval(int $employeeId, int $customerId, array $cart): ResponseInterface|string|null
+    {
+        $this->pendingApproval = null;
+        $approval = new ManagerApproval($this->config);
+        if (!$approval->enabled()) {
+            return null;
+        }
+
+        [$baseDiscount, $baseDiscountType] = $this->automaticDiscount($customerId);
+        $requests = $approval->requests($cart, $baseDiscount, $baseDiscountType, fn (array $line): ?string => $this->promotionPercent($line));
+        if ($requests === []) {
+            return null;
+        }
+
+        if ($this->employee->has_grant('sales_approve', $employeeId)) {
+            $this->pendingApproval = ['requests' => $requests, 'outcome' => ManagerApproval::OUTCOME_SELF, 'approver' => $employeeId, 'reason' => null];
+            return null;
+        }
+
+        $username = trim((string) $this->request->getPost('approval_username'));
+        $password = (string) $this->request->getPost('approval_password');
+        $reason   = trim((string) $this->request->getPost('approval_reason'));
+        if ($username === '' && $password === '') {
+            return $this->reload(['approval' => $this->approvalDialog($requests, $reason)]);
+        }
+
+        if (!Services::throttler()->check('manager-approval-' . $employeeId, 5, 300)) {
+            return $this->reload(['approval' => $this->approvalDialog($requests, $reason, lang('Approvals.too_many'))]);
+        }
+
+        $approverId = $this->employee->verifyCredentials($username, $password);
+        $error = null;
+        if ($approverId === null) {
+            $error = lang('Approvals.invalid');
+        } elseif ($approverId === $employeeId) {
+            $error = lang('Approvals.own_sale');
+        } elseif (!$this->employee->has_grant('sales_approve', $approverId)) {
+            $error = lang('Approvals.not_allowed');
+        }
+
+        if ($error !== null) {
+            $log = model(ApprovalLog::class);
+            foreach ($requests as $request) {
+                $log->record($request['action'], ManagerApproval::OUTCOME_FAILED_AUTH, $employeeId, $approverId, $request['amount'], $request['detail'] + ['username' => mb_substr($username, 0, 64)], $reason, $this->request->getIPAddress());
+            }
+            return $this->reload(['approval' => $this->approvalDialog($requests, $reason, $error)]);
+        }
+
+        $this->pendingApproval = ['requests' => $requests, 'outcome' => ManagerApproval::OUTCOME_APPROVED, 'approver' => $approverId, 'reason' => $reason];
+        return null;
+    }
+
+    private function recordApprovals(int $saleId): void
+    {
+        if ($this->pendingApproval === null) {
+            return;
+        }
+        $log = model(ApprovalLog::class);
+        $employeeId = $this->employee->get_logged_in_employee_info()->person_id;
+        foreach ($this->pendingApproval['requests'] as $request) {
+            $log->record($request['action'], $this->pendingApproval['outcome'], $employeeId, $this->pendingApproval['approver'], $request['amount'], $request['detail'], $this->pendingApproval['reason'], $this->request->getIPAddress(), $saleId);
+        }
+        $this->pendingApproval = null;
+    }
+
+    /**
+     * The discount the register gives a line by itself: the customer's discount, or the store default.
+     *
+     * @return array{string, int}
+     */
+    private function automaticDiscount(int $customerId): array
+    {
+        $discount = (string) ($this->config['default_sales_discount'] ?? '0');
+        $discountType = (int) ($this->config['default_sales_discount_type'] ?? PERCENT);
+        if ($customerId !== NEW_ENTRY) {
+            $customer = $this->customer->get_info($customerId);
+            if (($customer->discount ?? '') !== '' && $customer->discount !== null) {
+                $discount = (string) $customer->discount;
+                $discountType = (int) $customer->discount_type;
+            }
+        }
+
+        return [is_numeric($discount) ? $discount : '0', $discountType];
+    }
+
+    private function promotionPercent(array $line): ?string
+    {
+        if (isset($line['promotion_percent'])) {
+            return (string) $line['promotion_percent'];
+        }
+        $itemInfo = $this->item->get_info((int) $line['item_id']);
+
+        return model(Promotion::class)->findPercent((int) $line['item_id'], (string) ($itemInfo->category ?? ''), date('Y-m-d'));
+    }
+
+    private function approvalDialog(array $requests, string $reason, ?string $error = null): array
+    {
+        $lines = [];
+        foreach ($requests as $request) {
+            $amount = to_currency($request['amount']);
+            $detail = $request['detail'];
+            if ($request['action'] === ManagerApproval::ACTION_RETURN) {
+                $lines[] = lang($detail['without_receipt'] ? 'Approvals.request_return_no_receipt' : 'Approvals.request_return', [$amount]);
+            } elseif (bccomp($detail['percent_limit'], '0', 4) > 0 && bccomp($detail['percent'], $detail['percent_limit'], 4) > 0) {
+                $lines[] = lang('Approvals.request_discount_percent', [$amount, $detail['percent'], $detail['percent_limit']]);
+            } elseif (bccomp($detail['amount_limit'], '0', 4) > 0) {
+                $lines[] = lang('Approvals.request_discount_amount', [$amount, to_currency($detail['amount_limit'])]);
+            } else {
+                $lines[] = lang('Approvals.request_discount', [$amount, $detail['percent']]);
+            }
+        }
+
+        return ['lines' => $lines, 'reason' => $reason, 'error' => $error];
     }
 
     /**
