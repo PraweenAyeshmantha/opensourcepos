@@ -91,7 +91,7 @@ return [
     'view_recent_sales'              => 'Zobrazit nedávné prodeje',
     'website'                        => 'www-stránky',
     'welcome'                        => 'Vítejte',
-    'welcome_message'                => 'Vítejte v OSPOS, vyberte si z modulů dole pro pokračování.',
+    'welcome_message'                => 'Vítejte v CloudPOS, vyberte si z modulů dole pro pokračování.',
     'yes'                            => '',
     'you_are_using_ospos'            => 'Používáte Open Source Point Of Sale verze',
     'zip'                            => 'PSČ',

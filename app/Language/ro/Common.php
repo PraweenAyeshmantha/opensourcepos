@@ -91,7 +91,7 @@ return [
     'view_recent_sales'              => 'Vedeți vânzările recente',
     'website'                        => 'website',
     'welcome'                        => 'Bine ați venit',
-    'welcome_message'                => 'Bine ați venit la OSPOS, faceți clic pe un modul de mai jos pentru a începe.',
+    'welcome_message'                => 'Bine ați venit la CloudPOS, faceți clic pe un modul de mai jos pentru a începe.',
     'yes'                            => '',
     'you_are_using_ospos'            => 'Folosiți Open Source Point Of Sale versiunea',
     'zip'                            => 'Cod poștal',

@@ -143,7 +143,7 @@ class TwoFactor
     {
         $otp = TOTP::createFromSecret($secret);
         $otp->setLabel(str_replace(':', '-', $label));
-        $otp->setIssuer(str_replace(':', '-', $issuer ?: 'OSPOS'));
+        $otp->setIssuer(str_replace(':', '-', $issuer ?: 'CloudPOS'));
         $writer = new Writer(new ImageRenderer(new RendererStyle(240), new SvgImageBackEnd()));
 
         return 'data:image/svg+xml;base64,' . base64_encode($writer->writeString($otp->getProvisioningUri()));

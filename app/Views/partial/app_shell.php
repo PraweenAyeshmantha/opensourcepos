@@ -18,7 +18,7 @@ $activeModule = (string) Services::request()->getUri()->getSegment(1);
 // The register needs every pixel, so it always opens with the rail collapsed and leaves the saved choice alone.
 $autoCollapse = $activeModule === 'sales';
 ?>
-<link rel="stylesheet" href="<?= base_url('css/app_rail.css?v=2') ?>">
+<link rel="stylesheet" href="<?= base_url('css/app_rail.css?v=3') ?>">
 <link rel="stylesheet" href="<?= base_url('css/app_shell.css?v=4') ?>">
 <?php if (in_array($activeModule, ['home', 'employees', 'attributes', 'expenses_categories', 'customers', 'suppliers', 'items', 'item_kits', 'purchase_orders', 'security'], true)) : ?>
     <link rel="stylesheet" href="<?= base_url('css/people_lists.css?v=4') ?>">

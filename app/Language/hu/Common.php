@@ -91,7 +91,7 @@ return [
     'view_recent_sales'              => 'Eladások megtekintése',
     'website'                        => 'weboldalt',
     'welcome'                        => 'Üdvözlet',
-    'welcome_message'                => 'Üdvözli az OSPOS, kattintson a modulokra a kezdéshez!',
+    'welcome_message'                => 'Üdvözli az CloudPOS, kattintson a modulokra a kezdéshez!',
     'yes'                            => '',
     'you_are_using_ospos'            => 'Ön az Open Source Point Of Sale alábbi verzióját használja',
     'zip'                            => 'Ir.Szám',

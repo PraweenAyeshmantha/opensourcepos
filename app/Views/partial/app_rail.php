@@ -16,7 +16,7 @@ $collapseLabel = lang('Common.rail_collapse');
 ?>
 <nav class="app-rail" id="app-rail" aria-label="<?= esc(lang('Common.rail_label'), 'attr') ?>">
     <div class="app-rail-head">
-        <a class="app-rail-logo" href="<?= site_url() ?>" title="OSPOS">OS</a>
+        <a class="app-rail-logo" href="<?= site_url() ?>" title="CloudPOS" aria-label="CloudPOS"><svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><rect width="32" height="32" rx="7.5" fill="#2443a6"></rect><path d="M9 11.5h14M9 16h9M9 20.5h14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path><circle cx="22.5" cy="16" r="2" fill="#fcd34d"></circle></svg></a>
         <button type="button" class="app-rail-toggle" data-rail-toggle aria-controls="app-rail" aria-expanded="false"
             data-label-expand="<?= esc($expandLabel, 'attr') ?>" data-label-collapse="<?= esc($collapseLabel, 'attr') ?>"
             title="<?= esc($expandLabel, 'attr') ?>" aria-label="<?= esc($expandLabel, 'attr') ?>">

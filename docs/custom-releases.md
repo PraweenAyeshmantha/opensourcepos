@@ -7,6 +7,7 @@ Each test release gets the next number (patch: fixes, minor: features or new mig
 Base eda9bedb7 (custom build 1.5.1). No migrations.
 
 - New CloudPOS logo: browser tab icon (favicon.ico), home-screen icon for tablets and phones (apple-touch-icon.png), and the sign-in page logo for shops that have not uploaded their own. The "Open Source Point of Sale" footer is unchanged.
+- The product is called CloudPOS instead of OSPOS in every language: page titles, the navbar and menu-rail brand (now the logo), the welcome message, settings and module descriptions, 2-step verification emails and the authenticator label, and the AI assistant. Footers (and the Open Source Point of Sale credit) are unchanged.
 
 ## 1.5.1 (patch) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
 
