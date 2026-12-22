@@ -69,6 +69,9 @@ class TwoFactor
 
     public function required(object $state): bool
     {
+        if (! $this->active()) {
+            return false;
+        }
         $policy = $this->policy();
 
         return (int) $state->prompt === 2 || $policy === 'everyone'
@@ -84,6 +87,16 @@ class TwoFactor
     public static function switchedOff(): bool
     {
         return CloudposPlan::current()?->twoStepAllowed() === false;
+    }
+
+    /**
+     * False while CloudPOS has switched 2-step off for the shop or the store policy is Off. Then
+     * nobody is asked for a code and nobody can set up a method, but saved methods are kept and
+     * can still be removed with the password alone (for example after a lost phone).
+     */
+    public function active(): bool
+    {
+        return ! self::switchedOff() && $this->policy() !== 'disabled';
     }
 
     private function trustSignature(object $state, object $employee, string $day, string $nonce): string
@@ -139,7 +152,7 @@ class TwoFactor
             $session->regenerate(true);
         }
         $id = (int) $employee->person_id;
-        if (self::switchedOff() || ($upgrade && ! $this->db->tableExists('employee_security'))) {
+        if (($upgrade && ! $this->db->tableExists('employee_security')) || ! $this->active()) {
             if (! $upgrade) {
                 $session->set('person_id', $id);
             }
@@ -149,7 +162,7 @@ class TwoFactor
         $state   = $this->state($id);
         $enabled = $this->enabled($state);
         if (! $enabled && ($upgrade || (! $this->required($state)
-            && (! $state->prompt || ! $this->options()['prompt'] || $this->policy() === 'disabled')))) {
+            && (! $state->prompt || ! $this->options()['prompt'])))) {
             if (! $upgrade) {
                 $session->set('person_id', $id);
             }

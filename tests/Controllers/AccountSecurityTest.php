@@ -211,10 +211,37 @@ final class AccountSecurityTest extends CIUnitTestCase
             $this->assertTrue(model(Employee::class)->login('admin', 'pointofsale'));
             $this->assertSame(1, session('person_id'));
             $this->assertNull(session('twoFactor'));
-            $this->withSession(['person_id' => 1])->get('security')->assertRedirectTo('home');
+            // A lost phone can still be removed with the password alone.
+            $page = $this->withSession(['person_id' => 1])->get('security');
+            $page->assertSee(lang('Security2fa.cloudposOff'));
+            $page->assertDontSee(lang('Security2fa.instructions'));
+            $this->withSession(['person_id' => 1, 'twoFactor' => session('twoFactor')])
+                ->post('security', ['action' => 'unlock', 'password' => 'pointofsale'])->assertStatus(200);
+            $this->assertTrue(session('twoFactor')['unlocked'] ?? false);
+            $this->withSession(['person_id' => 1, 'twoFactor' => session('twoFactor')])->post('security', ['action' => 'removeEmail']);
+            $this->assertNull($this->service->state(1)->email);
+            $this->withSession(['person_id' => 1, 'twoFactor' => session('twoFactor')])->post('security', ['action' => 'app'])
+                ->assertSee(lang('Security2fa.unavailable'));
         } finally {
             CloudposPlan::useForTesting(null);
         }
+    }
+
+    public function testIndex_OffPolicySignsInWithoutCodeAndKeepsMethods(): void
+    {
+        $this->service->update($this->service->state(1), ['email' => 'user@example.com'], 'enabled');
+        $pending = $this->login();
+        $this->assertSame('login', $pending['mode']);
+        $this->db->table('app_config')->insert(['key' => 'two_factor_policy', 'value' => 'disabled']);
+        $this->assertFalse($this->service->active());
+        $this->withSession(['twoFactor' => $pending])->get('security')->assertRedirectTo('home');
+        $this->assertSame(1, session('person_id'));
+        $this->assertTrue(model(Employee::class)->login('admin', 'pointofsale'));
+        $this->assertSame(1, session('person_id'));
+        $this->assertNull(session('twoFactor'));
+        $this->assertSame('user@example.com', $this->service->state(1)->email);
+        $this->db->table('app_config')->where('key', 'two_factor_policy')->update(['value' => 'optional']);
+        $this->assertSame('login', $this->login()['mode'], 'Turning the policy back on asks enrolled employees again.');
     }
 
     private function loginWithCookie(?string $value): bool

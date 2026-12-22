@@ -26,7 +26,9 @@ $enabled = $security->enabled($state);
 $required = $security->required($state);
 $policy = $security->policy();
 $options = $security->options();
-$allow = $security->available() && ($policy !== 'disabled' || $required);
+$on = $security->active();
+$allow = $security->available() && $on;
+$askCode = $enabled && ($challenge || $on);
 $settingUp = !$challenge && !$locked && ($qr || isset($flow['mail']));
 $error = in_array($message, ['invalid', 'unavailable', 'sendError', 'sendFailed', 'sendWait', 'policyError'], true);
 ?>
@@ -61,19 +63,22 @@ $error = in_array($message, ['invalid', 'unavailable', 'sendError', 'sendFailed'
     <?php if ($message) : ?>
         <div class="security-notice <?= $error ? 'security-error' : '' ?>" role="<?= $error ? 'alert' : 'status' ?>"><?= $label($message) ?></div>
     <?php endif; ?>
+    <?php if (!$on && $account) : ?>
+        <div class="security-notice" role="status"><?= $label(TwoFactor::switchedOff() ? 'cloudposOff' : 'off') ?></div>
+    <?php endif; ?>
     <?php if ($challenge || $locked) : ?>
         <section class="pl-card security-panel">
             <?= form_open('security') ?>
             <?php if ($locked) : ?>
                 <label><?= $label('password') ?><input name="password" type="password" autocomplete="current-password" required></label>
             <?php endif; ?>
-            <?php if ($enabled) : ?>
+            <?php if ($askCode) : ?>
                 <p class="pl-sub"><?= $label('instructions') ?></p>
                 <label><?= $label('code') ?><input name="code" autocomplete="one-time-code" maxlength="32" required></label>
             <?php endif; ?>
             <?= $locked ? $button('unlock', 'manage') : $button('verify', 'verify') ?>
             <?= form_close() ?>
-            <?php if ($state->email) : ?>
+            <?php if ($state->email && $askCode) : ?>
                 <?= form_open('security', ['class' => 'security-row security-reset']) ?>
                 <span><?= esc(substr($state->email, 0, 1) . '***@' . explode('@', $state->email)[1]) ?></span>
                 <?= $button('send', 'send') . form_close() ?>
@@ -116,8 +121,8 @@ $error = in_array($message, ['invalid', 'unavailable', 'sendError', 'sendFailed'
             </section>
         <?php endif; ?>
         <section class="pl-card security-methods">
-            <p class="security-intro"><?= $label($required ? 'required' : 'intro') ?></p>
-            <?php if (!$allow) : ?><p class="security-intro"><?= $label('unavailable') ?></p><?php endif; ?>
+            <?php if ($on) : ?><p class="security-intro"><?= $label($required ? 'required' : 'intro') ?></p><?php endif; ?>
+            <?php if (!$allow && $on) : ?><p class="security-intro"><?= $label('unavailable') ?></p><?php endif; ?>
             <?php foreach (['app' => $state->secret, 'email' => $state->email] as $method => $active) : ?>
                 <?php if (!$active && (!$allow || !$options[$method])) { continue; } ?>
                 <div class="security-method">

@@ -6,6 +6,9 @@ $securityText = static fn (string $key): string => esc(lang('Security2fa.' . $ke
 <?= form_open('config/saveSecurity', ['id' => 'security_config_form', 'class' => 'cfg-cards']) ?>
     <fieldset class="cfg-card cfg-card-wide">
         <legend><?= $securityText('title') ?> (2FA)</legend>
+        <?php if ($storeSecurity['cloudposOff']) : ?>
+            <p class="alert alert-info" role="status"><?= $securityText('cloudposOff') ?></p>
+        <?php endif; ?>
         <div class="cfg-ai-choices">
             <?php foreach (TwoFactor::POLICIES as $policy) : ?>
                 <label class="cfg-ai-choice" for="security_<?= $policy ?>">
@@ -72,6 +75,9 @@ $securityText = static fn (string $key): string => esc(lang('Security2fa.' . $ke
             <label hidden id="security_identity">
                 <input type="checkbox" name="confirmed"> <?= $securityText('identity') ?>
             </label>
+            <label hidden id="security_require">
+                <input type="checkbox" name="require" value="1"> <?= $securityText('requireSetup') ?>
+            </label>
             <label><?= $securityText('password') ?>
                 <input name="password" type="password" autocomplete="current-password" required autofocus>
             </label>
@@ -113,6 +119,7 @@ $(function () {
         target = id;
         status.textContent = '';
         identity.hidden = !id;
+        document.getElementById('security_require').hidden = !id;
         proof.elements.confirmed.required = !!id;
         title.textContent = id ? <?= json_encode(lang('Security2fa.reset')) ?> : <?= json_encode(lang('Security2fa.policy')) ?>;
         submit.textContent = id ? <?= json_encode(lang('Security2fa.reset')) ?> : <?= json_encode(lang('Security2fa.save')) ?>;

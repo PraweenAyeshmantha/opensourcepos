@@ -30,9 +30,6 @@ class AccountSecurity extends BaseController
         if (! $id) {
             return redirect()->to('login');
         }
-        if (TwoFactor::switchedOff()) {
-            return $this->cancel();
-        }
         $employee = db_connect()->table('employees')->where(['person_id' => $id, 'deleted' => 0])->get()->getRow();
         if (! $employee) {
             return $this->cancel();
@@ -60,6 +57,10 @@ class AccountSecurity extends BaseController
         $action = $this->request->getMethod() === 'POST' ? (string) $this->request->getPost('action') : '';
         if ($action === 'cancel') {
             return $this->cancel();
+        }
+        // 2-step was turned off after the password was checked: nothing more to ask.
+        if ($this->flow['mode'] === 'login' && ! $this->security->active()) {
+            return $this->finish();
         }
 
         try {
@@ -166,7 +167,7 @@ class AccountSecurity extends BaseController
         }
         if ($mode === 'account' && empty($this->flow['unlocked'])) {
             if ($action !== 'unlock' || ! password_verify((string) $this->request->getPost('password'), $this->employee->password)
-                                     || ($enabled && ! $service->verify($state, $this->flow, $code))) {
+                                     || ($enabled && $service->active() && ! $service->verify($state, $this->flow, $code))) {
                 return $this->failed();
             }
             $this->flow['unlocked'] = true;
@@ -212,7 +213,7 @@ class AccountSecurity extends BaseController
 
             return null;
         }
-        if (! $service->available() || ($service->policy() === 'disabled' && ! $service->required($state))) {
+        if (! $service->available() || ! $service->active()) {
             $this->message = 'unavailable';
 
             return null;

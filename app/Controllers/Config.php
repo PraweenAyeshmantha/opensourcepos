@@ -300,13 +300,14 @@ class Config extends Secure_Controller
 
         $data['aiChat']            = $this->aiChatData();
         $adminId = (int) session('person_id');
-        if ($this->employee->isAdmin($adminId) && !TwoFactor::switchedOff()) {
+        if ($this->employee->isAdmin($adminId)) {
             $security = new TwoFactor();
             $state = $security->state($adminId);
             $data['storeSecurity'] = [
                 'policy' => $security->policy(),
                 'options' => $security->options(),
-                'requiresCode' => $security->enabled($state),
+                'requiresCode' => $security->enabled($state) && $security->active(),
+                'cloudposOff' => TwoFactor::switchedOff(),
                 'canEmail' => $state->email !== null,
                 'employees' => $this->db->table('employees')->select('employees.person_id, username')
                     ->select('f.email IS NOT NULL AS has_email, f.secret IS NOT NULL AS has_app', false)
@@ -1680,7 +1681,7 @@ class Config extends Secure_Controller
     public function postSendSecurityCode(): ResponseInterface
     {
         $id = (int) session('person_id');
-        if (!$this->employee->isAdmin($id) || TwoFactor::switchedOff()) {
+        if (!$this->employee->isAdmin($id)) {
             return $this->response->setStatusCode(403);
         }
         $security = new TwoFactor();
@@ -1707,7 +1708,7 @@ class Config extends Secure_Controller
     private function changeSecurity(bool $reset): ResponseInterface
     {
         $id = (int) session('person_id');
-        if (!$this->employee->isAdmin($id) || TwoFactor::switchedOff()) {
+        if (!$this->employee->isAdmin($id)) {
             return $this->response->setStatusCode(403);
         }
         $security = new TwoFactor();
@@ -1721,7 +1722,7 @@ class Config extends Secure_Controller
         $code = $this->request->getPost('code');
         if (!$employee || !Services::throttler()->check('employee-security-' . $id, 10, 300)
             || !is_string($password) || !password_verify($password, $employee->password)
-            || ($security->enabled($state) && (!is_string($code) || !$security->verify($state, $flow, trim($code))))) {
+            || ($security->enabled($state) && $security->active() && (!is_string($code) || !$security->verify($state, $flow, trim($code))))) {
             $security->audit($state, 'verification_failed');
             return $this->securityResult(false, 'invalid');
         }
@@ -1735,7 +1736,7 @@ class Config extends Secure_Controller
                 return $this->securityResult(false, 'invalid');
             }
             $security->update($security->state($target), [
-                'prompt' => 2, 'secret' => null, 'email' => null, 'recovery' => null, 'last_step' => 0,
+                'prompt' => $this->request->getPost('require') ? 2 : 0, 'secret' => null, 'email' => null, 'recovery' => null, 'last_step' => 0,
             ], 'admin_reset');
             return $this->securityResult(true, 'saved');
         }

@@ -919,7 +919,7 @@ class ConfigTest extends CIUnitTestCase
         $template = substr($template, 0, strpos($template, '</template>'));
 
         $this->assertStringContainsString('<nav class="app-rail" id="app-rail"', $template);
-        $this->assertStringContainsString('href="' . base_url('css/app_rail.css?v=2') . '"', $body);
+        $this->assertStringContainsString('href="' . base_url('css/app_rail.css?v=3') . '"', $body);
         $this->assertStringContainsString('href="' . base_url('css/app_shell.css?v=4') . '"', $body);
         $this->assertMatchesRegularExpression('/<a href="' . preg_quote(base_url('config'), '/') . '" class="app-rail-link is-active"[^>]*aria-current="page">/', $template);
         $this->assertStringContainsString('class="app-rail-text">' . lang('Module.config') . '</span>', $template);
@@ -1243,6 +1243,41 @@ class ConfigTest extends CIUnitTestCase
             }
         } finally {
             $this->db->transRollback();
+        }
+    }
+
+    public function testPostResetSecurity_RemovesMethodsAndAsksSetupOnlyWhenChosen(): void
+    {
+        $person = ['first_name' => 'Reset', 'last_name' => 'Tester'];
+        $employee = [
+            'username' => uniqid('reset'), 'hash_version' => 2,
+            'password' => password_hash('password123', PASSWORD_DEFAULT),
+            'language_code' => 'en', 'language' => 'english',
+        ];
+        $this->db->table('employee_security')->replace(['person_id' => 1, 'prompt' => 0]);
+        $this->db->transBegin();
+        try {
+            $grants = [];
+            $this->assertTrue(model(Employee::class)->save_employee($person, $employee, $grants, NEW_ENTRY));
+            $target = (int) $person['person_id'];
+            foreach ([['', 0], ['1', 2]] as [$require, $prompt]) {
+                service('throttler')->remove('employee-security-1');
+                $this->db->table('employee_security')->replace([
+                    'person_id' => $target, 'prompt' => 0, 'email' => 'staff@example.test', 'recovery' => '[]',
+                ]);
+                $this->resetSession();
+                $result = json_decode((string) $this->post('/config/resetSecurity', [
+                    'target' => $target, 'confirmed' => '1', 'password' => 'pointofsale', 'require' => $require,
+                ])->getJSON());
+                $this->assertTrue($result->success);
+                $row = $this->db->table('employee_security')->where('person_id', $target)->get()->getRow();
+                $this->assertNull($row->email);
+                $this->assertNull($row->recovery);
+                $this->assertSame($prompt, (int) $row->prompt);
+            }
+        } finally {
+            $this->db->transRollback();
+            service('throttler')->remove('employee-security-1');
         }
     }
 

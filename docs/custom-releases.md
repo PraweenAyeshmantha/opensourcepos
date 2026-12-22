@@ -2,6 +2,15 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.8.0 (minor) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
+
+Base 4496a13d3 (custom build 1.7.0). No migrations.
+
+- The store policy "Disable new enrollment" is now **Off**: nobody is asked for a code, including employees who set up a method; methods are kept and work again when the policy is turned back on.
+- One rule for "off" (store policy Off or the CloudPOS switch): no codes anywhere, no new setup, and Account security plus the store Security tab work with the password alone, so a lost method can be removed. The CloudPOS switch no longer hides these pages; the store tab and Account security say why 2-step is off. A sign-in that was waiting for a code when 2-step was turned off goes straight in.
+- Reset employee verification asks whether to require setup at the next sign-in (unticked: 2-step is simply off for that employee).
+- Test fix: `ConfigTest` expected `app_rail.css?v=2` after the stylesheet moved to `?v=3`.
+
 ## 1.7.0 (minor) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
 
 Base 222426cf5 (custom build 1.6.0). No migrations.
