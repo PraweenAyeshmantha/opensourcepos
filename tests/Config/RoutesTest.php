@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Config;
 
+use App\Controllers\No_access;
+use App\Controllers\Reports;
 use CodeIgniter\Router\Router;
 use CodeIgniter\Test\CIUnitTestCase;
 use Config\Services;
@@ -29,24 +31,22 @@ final class RoutesTest extends CIUnitTestCase
 
         $router->handle($uri);
 
-        $this->assertSame($controller, $router->controllerName());
+        $this->assertSame($controller, ltrim($router->controllerName(), '\\'));
         $this->assertSame($method, $router->methodName());
     }
 
     /**
-     * @return array<string, array{0: string, 1: string, 2: string}>
+     * @return iterable<string, array{0: string, 1: class-string, 2: string}>
      */
     public static function provideHandle_ResolvesApplicationUrlToDefinedRoute(): iterable
     {
-        return [
-            'reports listing'         => ['reports', '\App\Controllers\Reports', 'getIndex'],
-            'reports listing index'   => ['reports/index', '\App\Controllers\Reports', 'getIndex'],
-            'sales row refresh'       => ['reports/get_detailed_sales_row/12', '\App\Controllers\Reports', 'getGet_detailed_sales_row'],
-            'receivings row refresh'  => ['reports/get_detailed_receivings_row/7', '\App\Controllers\Reports', 'getGet_detailed_receivings_row'],
-            'grant redirect target'   => ['no_access/sales/reports_sales', '\App\Controllers\No_access', 'getIndex'],
-            'module redirect target'  => ['no_access/employees', '\App\Controllers\No_access', 'getIndex'],
-            'legacy no_access target' => ['no_access/index/reports/reports_sales', '\App\Controllers\No_access', 'getIndex'],
-        ];
+        yield 'reports listing' => ['reports', Reports::class, 'getIndex'];
+        yield 'reports listing index' => ['reports/index', Reports::class, 'getIndex'];
+        yield 'sales row refresh' => ['reports/get_detailed_sales_row/12', Reports::class, 'getGet_detailed_sales_row'];
+        yield 'receivings row refresh' => ['reports/get_detailed_receivings_row/7', Reports::class, 'getGet_detailed_receivings_row'];
+        yield 'grant redirect target' => ['no_access/sales/reports_sales', No_access::class, 'getIndex'];
+        yield 'module redirect target' => ['no_access/employees', No_access::class, 'getIndex'];
+        yield 'legacy no_access target' => ['no_access/index/reports/reports_sales', No_access::class, 'getIndex'];
     }
 
     public function testHandle_KeepsNoAccessModuleAndPermissionArguments(): void
