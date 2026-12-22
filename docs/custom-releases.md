@@ -2,6 +2,12 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.5.2 (patch) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
+
+Base eda9bedb7 (custom build 1.5.1). No migrations.
+
+- New CloudPOS logo: browser tab icon (favicon.ico), home-screen icon for tablets and phones (apple-touch-icon.png), and the sign-in page logo for shops that have not uploaded their own. The "Open Source Point of Sale" footer is unchanged.
+
 ## 1.5.1 (patch) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
 
 Base 30622c250 (custom build 1.5.0). No migrations.
