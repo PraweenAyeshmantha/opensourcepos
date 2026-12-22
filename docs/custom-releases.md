@@ -2,6 +2,12 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.5.1 (patch) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
+
+Base 30622c250 (custom build 1.5.0). No migrations.
+
+- Empty purchase order and low-stock tables show a message instead of the raw language key (57edb0cb8).
+
 ## 1.5.0 (minor) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
 
 Base b14caced7 (custom build 1.4.2). Two new migrations: CreatePurchaseOrders, CreateEmployeeSecurity.
