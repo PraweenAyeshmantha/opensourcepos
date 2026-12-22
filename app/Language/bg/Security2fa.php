@@ -58,6 +58,7 @@ return [
     'send'           => '',
     'sendError'      => '',
     'sendFailed'     => '',
+    'sendRetry'      => '',
     'sendWait'       => '',
     'sent'           => '',
     'skip'           => '',

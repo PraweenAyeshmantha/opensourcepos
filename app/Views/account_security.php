@@ -30,7 +30,7 @@ $on = $security->active();
 $allow = $security->available() && $on;
 $askCode = $enabled && ($challenge || $on);
 $settingUp = !$challenge && !$locked && ($qr || isset($flow['mail']));
-$error = in_array($message, ['invalid', 'unavailable', 'sendError', 'sendFailed', 'sendWait', 'policyError'], true);
+$error = in_array($message, ['invalid', 'unavailable', 'sendError', 'sendFailed', 'sendRetry', 'sendWait', 'policyError'], true);
 ?>
 <?php if ($account) : ?>
     <?= view('partial/header') ?>

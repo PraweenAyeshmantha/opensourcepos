@@ -92,12 +92,49 @@ final class AccountSecurityTest extends CIUnitTestCase
         }
     }
 
-    public function testIndex_RejectsResendWithinCooldownAndSaysWhy(): void
+    public function testIndex_RejectsResendWithinCooldownAndSaysWhichCodeWorks(): void
     {
-        $this->service->update($this->service->state(1), ['email' => 'user@example.com', 'sent_at' => time()], 'enabled');
-        $response = $this->withSession(['twoFactor' => $this->login()])->post('security', ['action' => 'send']);
+        $this->service->update($this->service->state(1), ['email' => 'user@example.com'], 'enabled');
+        $response = $this->withSession(['twoFactor' => $this->pendingCode($this->login())])->post('security', ['action' => 'send']);
         $response->assertSee(lang('Security2fa.sendWait'));
         $response->assertDontSee(lang('Security2fa.sendError'));
+
+        // A code sent for an earlier sign-in can't be used, so don't send the employee to their inbox.
+        $response = $this->withSession(['twoFactor' => $this->login()])->post('security', ['action' => 'send']);
+        $response->assertSee(lang('Security2fa.sendRetry'));
+        $response->assertDontSee(lang('Security2fa.sendWait'));
+    }
+
+    public function testIndex_UsedEmailCodeIsNeverAcceptedAgainAndFreesResend(): void
+    {
+        $this->service->update($this->service->state(1), ['email' => 'user@example.com'], 'enabled');
+        $used = $this->pendingCode($this->login());
+        $this->withSession(['twoFactor' => $used])->post('security', ['action' => 'verify', 'code' => '012345'])
+            ->assertRedirectTo('home');
+        $this->assertSame(0, (int) $this->service->state(1)->sent_at);
+
+        $reuse = ['mail' => $used['mail']] + $this->login();
+        $this->withSession(['twoFactor' => $reuse])->post('security', ['action' => 'verify', 'code' => '012345'])
+            ->assertSee(lang('Security2fa.invalid'));
+        $this->assertNull(session('person_id'));
+
+        $response = $this->withSession(['twoFactor' => $this->login()])->post('security', ['action' => 'send']);
+        $response->assertDontSee(lang('Security2fa.sendWait'));
+        $response->assertDontSee(lang('Security2fa.sendRetry'));
+        $this->assertGreaterThan(0, (int) $this->service->state(1)->sent_at, 'A new code may be sent right after the last one was used.');
+    }
+
+    /** A code "012345" sent just now for this sign-in, as send() records it. */
+    private function pendingCode(array $flow): array
+    {
+        $sent = time();
+        $this->db->table('employee_security')->where('person_id', 1)->update(['sent_at' => $sent]);
+        $flow['mail'] = [
+            'digest' => hash_hmac('sha256', '012345', config(Encryption::class)->key),
+            'email'  => $this->service->state(1)->email, 'sent' => $sent, 'expires' => time() + 300,
+        ];
+
+        return $flow;
     }
 
     private function login(): array
@@ -156,12 +193,8 @@ final class AccountSecurityTest extends CIUnitTestCase
     {
         $state = $this->service->state(1);
         $this->service->update($state, ['email' => 'user@example.com'], 'enabled');
-        $codes        = $this->service->recovery($state);
-        $flow         = $this->login();
-        $flow['mail'] = [
-            'digest' => hash_hmac('sha256', '012345', config(Encryption::class)->key),
-            'email'  => $state->email, 'sent' => (int) $state->sent_at, 'expires' => time() + 300,
-        ];
+        $codes = $this->service->recovery($state);
+        $flow  = $this->pendingCode($this->login());
         $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'verify', 'code' => '012345'])
             ->assertRedirectTo('home');
         $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'verify', 'code' => '012345'])
@@ -176,12 +209,7 @@ final class AccountSecurityTest extends CIUnitTestCase
     {
         $state = $this->service->state(1);
         $this->service->update($state, ['email' => 'user@example.com'], 'enabled');
-        $state        = $this->service->state(1);
-        $flow         = $this->login();
-        $flow['mail'] = [
-            'digest' => hash_hmac('sha256', '012345', config(Encryption::class)->key),
-            'email'  => $state->email, 'sent' => (int) $state->sent_at, 'expires' => time() + 300,
-        ];
+        $flow     = $this->pendingCode($this->login());
         $response = $this->withSession(['twoFactor' => $flow])->post('security', ['action' => 'verify', 'code' => '012345']);
         $response->assertRedirectTo('home');
         $response->assertCookie(TwoFactor::TRUST_COOKIE . '1');

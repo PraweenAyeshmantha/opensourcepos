@@ -58,6 +58,7 @@ return [
     'send'           => 'Send email code',
     'sendError'      => 'Unable to send. Check the address and store email settings, then wait 60 seconds before retrying.',
     'sendFailed'     => 'CloudPOS could not send the code right now. Wait a minute, then try again. If it keeps failing, contact CloudPOS support.',
+    'sendRetry'      => 'Wait a minute, then send a new code. A code from an earlier sign-in can’t be used here.',
     'sendWait'       => 'A code was sent less than a minute ago. Check your inbox, or wait a minute before sending a new one.',
     'sent'           => 'Check your email. This code expires in five minutes. Wait 60 seconds before resending.',
     'skip'           => 'Skip for now',

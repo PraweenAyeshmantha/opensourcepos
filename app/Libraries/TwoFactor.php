@@ -325,7 +325,10 @@ class TwoFactor
         $this->db->table('employee_security')->where('person_id', $state->person_id)
             ->where('sent_at <=', time() - 60)->update(['sent_at' => $sent]);
         if ($this->db->affectedRows() !== 1) {
-            $this->sendFailure = 'sendWait';
+            // Only a code sent for this sign-in can still be used; one from another sign-in never can.
+            $pending           = $flow['mail'] ?? null;
+            $this->sendFailure = $pending && $pending['sent'] === (int) $state->sent_at && $pending['expires'] > time()
+                ? 'sendWait' : 'sendRetry';
 
             return false;
         }
@@ -354,6 +357,14 @@ class TwoFactor
                     || ! hash_equals($mail['digest'], hash_hmac('sha256', $code, config(Encryption::class)->key))) {
             return false;
         }
+        // Use the code up in the database: no other tab or sign-in can use it again, and a new
+        // code can be requested straight away instead of after the resend wait.
+        $this->db->table('employee_security')->where(['person_id' => $state->person_id, 'sent_at' => $mail['sent']])
+            ->update(['sent_at' => 0]);
+        if ($this->db->affectedRows() !== 1) {
+            return false;
+        }
+        $state->sent_at = 0;
         unset($flow['mail']);
 
         return true;

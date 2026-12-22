@@ -2,6 +2,14 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.8.1 (patch) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
+
+Base f04418ee0 (custom build 1.8.0). No migrations.
+
+- An email code is used up in the database when it signs someone in (sent_at must still match, then it is reset), so it never works twice, in any tab or sign-in, and a new code can be requested straight away instead of after the 60-second wait.
+- The resend wait says "check your inbox" only when the code sent for this sign-in still works; otherwise it says to wait and send a new code (`sendRetry`), because a code from an earlier sign-in can't be used.
+- The CloudPOS mail service's gap per address drops from 30 to 10 seconds (portal 1.1.10).
+
 ## 1.8.0 (minor) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
 
 Base 4496a13d3 (custom build 1.7.0). No migrations.
