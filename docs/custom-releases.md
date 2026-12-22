@@ -2,6 +2,16 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.5.0 (minor) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
+
+Base b14caced7 (custom build 1.4.2). Two new migrations: CreatePurchaseOrders, CreateEmployeeSecurity.
+
+- Low-stock alerts and purchase orders (0f3c371f9); administrators get the module, others by grant.
+- Employee 2-step verification: authenticator app, emailed codes (sent through the CloudPOS portal) and recovery codes, with optional first-login setup (76054cf3f, 66b8d111d, 0771aca25, 23c9a2d46).
+- Store 2-step policies in a dedicated admin Security settings page (99a55f347, 291c719a5).
+- A policy can no longer lock out the administrator changing it, and Account security stays reachable (54c66578f).
+- Menu icon for purchase orders.
+
 ## 1.4.2 (patch) - 2026-12-21 (CloudPOS hosted register, branch saas/plans)
 
 Base 8b0f4675f (custom build 1.4.1).
