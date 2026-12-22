@@ -19,8 +19,9 @@ $request = Services::request();
     <base href="<?= base_url() ?>">
     <title><?= esc($config['company']) . ' | ' . lang('Common.powered_by') . ' ' . esc(lang('Common.software_short')) ?></title>
     <meta name="robots" content="noindex, nofollow">
-    <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
-    <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg?v=2">
+    <link rel="icon" href="images/favicon.ico?v=2" sizes="48x48">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2">
     <?php $theme = (empty($config['theme']) ? 'flatly' : esc($config['theme'])); ?>
     <link rel="stylesheet" href="resources/bootswatch/<?= "$theme" ?>/bootstrap.min.css">
 

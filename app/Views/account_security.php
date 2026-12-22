@@ -43,6 +43,8 @@ $error = in_array($message, ['invalid', 'unavailable', 'sendError', 'policyError
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <title><?= $label('security') ?> | <?= esc($config['company']) ?></title>
+    <link rel="icon" type="image/svg+xml" href="<?= base_url('images/favicon.svg?v=2') ?>">
+    <link rel="icon" href="<?= base_url('images/favicon.ico?v=2') ?>" sizes="48x48">
     <link rel="stylesheet" href="<?= base_url('css/people_lists.css?v=4') ?>">
     <link rel="stylesheet" href="<?= base_url('css/account_security.css?v=2') ?>">
 </head>

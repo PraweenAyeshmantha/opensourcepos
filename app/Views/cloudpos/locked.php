@@ -12,6 +12,8 @@ $deleteOn = $plan->deleteAt() === null ? null : gmdate('j F Y', $plan->deleteAt(
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>Shop locked · CloudPOS</title>
+    <link rel="icon" type="image/svg+xml" href="<?= base_url('images/favicon.svg?v=2') ?>">
+    <link rel="icon" href="<?= base_url('images/favicon.ico?v=2') ?>" sizes="48x48">
     <style>
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f6f8; color: #1d2733; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
         main { max-width: 520px; margin: 24px; padding: 32px; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, .08); }

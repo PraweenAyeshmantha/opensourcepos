@@ -24,8 +24,9 @@ $request = Services::request();
     <title><?= esc($config['company']) . '&nbsp;|&nbsp;' . esc(lang('Common.software_short')) . '&nbsp;|&nbsp;' . esc(lang('Login.login')) ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
-    <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg?v=2">
+    <link rel="icon" href="images/favicon.ico?v=2" sizes="48x48">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png?v=2">
     <?php
     $theme = (empty($config['theme'])
         || 'paper' == $config['theme']

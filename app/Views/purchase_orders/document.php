@@ -18,6 +18,8 @@ $columns = $show_locations ? 6 : 5;
     <head>
         <meta charset="utf-8">
         <title><?= esc(lang('Purchase_orders.document_title') . ' ' . $order['purchase_order_id']) ?></title>
+        <link rel="icon" type="image/svg+xml" href="<?= base_url('images/favicon.svg?v=2') ?>">
+        <link rel="icon" href="<?= base_url('images/favicon.ico?v=2') ?>" sizes="48x48">
         <style><?= file_get_contents(ROOTPATH . 'public/css/invoice_email.css') ?></style>
         <style>
             #items th { text-align: left; }

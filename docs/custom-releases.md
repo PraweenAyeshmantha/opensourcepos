@@ -2,6 +2,12 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.5.3 (patch) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
+
+Base 26d32a195 (custom build 1.5.2). No migrations.
+
+- Browsers kept showing the old favicon: favicon links now carry ?v=2, an SVG favicon is added, /favicon.ico exists at the site root (was 404), and the 2-step setup, locked-shop, barcode sheet and purchase order pages link the favicon too.
+
 ## 1.5.2 (patch) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
 
 Base eda9bedb7 (custom build 1.5.1). No migrations.

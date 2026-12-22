@@ -15,6 +15,8 @@ $barcode_lib = new Barcode_lib();
 <head>
     <meta charset="utf-8">
     <title><?= esc(lang('Items.generate_barcodes')) ?></title>
+    <link rel="icon" type="image/svg+xml" href="<?= base_url('images/favicon.svg?v=2') ?>">
+    <link rel="icon" href="<?= base_url('images/favicon.ico?v=2') ?>" sizes="48x48">
     <link rel="stylesheet" href="<?= esc(base_url('css/barcode_font.css'), 'url') ?>">
     <style>
         .barcode svg {
