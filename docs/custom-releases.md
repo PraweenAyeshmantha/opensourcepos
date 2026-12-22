@@ -2,6 +2,13 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.6.0 (minor) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
+
+Base e2959bdef (custom build 1.5.3). No migrations.
+
+- 2-step email codes on hosted shops go through the store's own SMTP when it is set up (protocol SMTP, a server and a valid store email); otherwise, or when that send fails, they come from CloudPOS (no-reply@cloudpos.web.lk).
+- Clearer send errors: a resend within one minute says so, and hosted shops no longer point employees at store email settings when CloudPOS mail fails (new keys `sendFailed` and `sendWait`).
+
 ## 1.5.3 (patch) - 2026-12-22 (CloudPOS hosted register, branch saas/plans)
 
 Base 26d32a195 (custom build 1.5.2). No migrations.

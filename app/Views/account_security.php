@@ -28,7 +28,7 @@ $policy = $security->policy();
 $options = $security->options();
 $allow = $security->available() && ($policy !== 'disabled' || $required);
 $settingUp = !$challenge && !$locked && ($qr || isset($flow['mail']));
-$error = in_array($message, ['invalid', 'unavailable', 'sendError', 'policyError'], true);
+$error = in_array($message, ['invalid', 'unavailable', 'sendError', 'sendFailed', 'sendWait', 'policyError'], true);
 ?>
 <?php if ($account) : ?>
     <?= view('partial/header') ?>

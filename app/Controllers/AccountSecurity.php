@@ -144,7 +144,7 @@ class AccountSecurity extends BaseController
             return $this->failed();
         }
         if ($action === 'send' && $state->email && empty($this->flow['unlocked'])) {
-            $this->message = $service->send($state, $state->email, $this->flow) ? 'sent' : 'sendError';
+            $this->message = $service->send($state, $state->email, $this->flow) ? 'sent' : $service->sendFailure;
 
             return null;
         }
@@ -221,7 +221,7 @@ class AccountSecurity extends BaseController
         } elseif ($action === 'email' && ! $state->email) {
             unset($this->flow['secret']);
             $email         = trim((string) $this->request->getPost('email'));
-            $this->message = $service->send($state, $email, $this->flow) ? 'sent' : 'sendError';
+            $this->message = $service->send($state, $email, $this->flow) ? 'sent' : $service->sendFailure;
         } elseif ($action === 'confirm') {
             if (isset($this->flow['secret']) && ! $state->secret) {
                 $step = $service->step($this->flow['secret'], $code);

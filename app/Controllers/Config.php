@@ -1691,7 +1691,7 @@ class Config extends Secure_Controller
             session()->set('storeSecurityProof', $flow);
         }
 
-        return $this->securityResult($sent, $sent ? 'sent' : 'sendError');
+        return $this->securityResult($sent, $sent ? 'sent' : ($state->email ? $security->sendFailure : 'sendError'));
     }
 
     public function postSaveSecurity(): ResponseInterface

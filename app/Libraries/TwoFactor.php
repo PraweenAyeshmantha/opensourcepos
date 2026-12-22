@@ -163,13 +163,39 @@ class TwoFactor
         return null;
     }
 
+    public string $sendFailure = 'sendError';
+
+    private function hostedMail(): bool
+    {
+        return defined('CLOUDPOS_TENANT_DIR') || env('CLOUDPOS_VERIFICATION_MAIL', false);
+    }
+
+    private function storeSmtpConfigured(): bool
+    {
+        $settings = config(OSPOS::class)->settings;
+
+        return ($settings['protocol'] ?? '') === 'smtp'
+            && trim((string) ($settings['smtp_host'] ?? '')) !== ''
+            && filter_var($settings['email'] ?? '', FILTER_VALIDATE_EMAIL) !== false;
+    }
+
     private function deliverCode(string $email, string $code): bool
     {
-        if (! defined('CLOUDPOS_TENANT_DIR') && ! env('CLOUDPOS_VERIFICATION_MAIL', false)) {
+        if (! $this->hostedMail()) {
             return (new Email_lib())->sendEmail($email, lang('Security2fa.subject'), lang('Security2fa.body', [$code]));
         }
 
-        // Never route hosted codes through editable store SMTP settings.
+        // A store's own SMTP goes first; CloudPOS no-reply covers unconfigured or failing store mail.
+        if ($this->storeSmtpConfigured()) {
+            try {
+                if ((new Email_lib())->sendEmail($email, lang('Security2fa.subject'), lang('Security2fa.body', [$code]))) {
+                    return true;
+                }
+            } catch (Throwable) {
+            }
+            log_message('warning', 'Store SMTP could not send a verification code; using CloudPOS mail.');
+        }
+
         $company = config(OSPOS::class)->settings['company'] ?? '';
         $store   = preg_replace('/[^\p{L}\p{M}\p{N} &()_-]+/u', ' ', $company);
         $payload = json_encode([
@@ -194,6 +220,8 @@ class TwoFactor
 
     public function send(object $state, string $email, array &$flow): bool
     {
+        // Hosted codes are sent by CloudPOS, so never point employees at store email settings.
+        $this->sendFailure = $this->hostedMail() ? 'sendFailed' : 'sendError';
         if (! $this->available() || ! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
             return false;
         }
@@ -201,6 +229,8 @@ class TwoFactor
         $this->db->table('employee_security')->where('person_id', $state->person_id)
             ->where('sent_at <=', time() - 60)->update(['sent_at' => $sent]);
         if ($this->db->affectedRows() !== 1) {
+            $this->sendFailure = 'sendWait';
+
             return false;
         }
         unset($flow['mail']);

@@ -8,6 +8,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use Config\Encryption;
+use Config\OSPOS;
 use OTPHP\TOTP;
 
 /**
@@ -54,6 +55,7 @@ final class AccountSecurityTest extends CIUnitTestCase
             $flow = ['mail' => ['digest' => 'obsolete']];
             $this->assertFalse($this->service->send($this->service->state(1), 'user@example.test', $flow));
             $this->assertArrayNotHasKey('mail', $flow);
+            $this->assertSame('sendFailed', $this->service->sendFailure);
         } finally {
             if ($previous === null) {
                 unset($_ENV['CLOUDPOS_VERIFICATION_MAIL']);
@@ -61,6 +63,39 @@ final class AccountSecurityTest extends CIUnitTestCase
                 $_ENV['CLOUDPOS_VERIFICATION_MAIL'] = $previous;
             }
         }
+    }
+
+    public function testIndex_FailingStoreSmtpFallsBackToCloudposMail(): void
+    {
+        $previous = $_ENV['CLOUDPOS_VERIFICATION_MAIL'] ?? null;
+        $_ENV['CLOUDPOS_VERIFICATION_MAIL'] = 'true';
+        $settings = &config(OSPOS::class)->settings;
+        $saved    = $settings;
+        $settings = array_merge($settings, [
+            'protocol' => 'smtp', 'smtp_host' => '127.0.0.1', 'smtp_port' => '1',
+            'smtp_crypto' => '', 'smtp_timeout' => '1', 'email' => 'store@example.test',
+        ]);
+
+        try {
+            $flow = [];
+            $this->assertFalse($this->service->send($this->service->state(1), 'user@example.test', $flow));
+            $this->assertSame('sendFailed', $this->service->sendFailure);
+        } finally {
+            $settings = $saved;
+            if ($previous === null) {
+                unset($_ENV['CLOUDPOS_VERIFICATION_MAIL']);
+            } else {
+                $_ENV['CLOUDPOS_VERIFICATION_MAIL'] = $previous;
+            }
+        }
+    }
+
+    public function testIndex_RejectsResendWithinCooldownAndSaysWhy(): void
+    {
+        $this->service->update($this->service->state(1), ['email' => 'user@example.com', 'sent_at' => time()], 'enabled');
+        $response = $this->withSession(['twoFactor' => $this->login()])->post('security', ['action' => 'send']);
+        $response->assertSee(lang('Security2fa.sendWait'));
+        $response->assertDontSee(lang('Security2fa.sendError'));
     }
 
     private function login(): array

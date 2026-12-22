@@ -50,6 +50,8 @@ return [
     'security'       => '',
     'send'           => '',
     'sendError'      => '',
+    'sendFailed'     => '',
+    'sendWait'       => '',
     'sent'           => '',
     'skip'           => '',
     'subject'        => '',
