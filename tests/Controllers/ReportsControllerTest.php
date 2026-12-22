@@ -2,6 +2,7 @@
 
 namespace Tests\Controllers;
 
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
@@ -102,6 +103,26 @@ class ReportsControllerTest extends CIUnitTestCase
     }
 
     /**
+     * The encoded name matches no defined report route. CodeIgniter 4.7.5+
+     * refuses auto-routing to a controller with defined routes (404); older
+     * versions reached the controller's grant check (redirect to no_access).
+     * Either is a denial; the report must never be served.
+     */
+    private function assertRequestDenied(string $uri): void
+    {
+        try {
+            $response = $this->get($uri);
+        } catch (PageNotFoundException) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+
+        $response->assertRedirect();
+        $this->assertStringContainsString('no_access', $response->getRedirectUrl());
+    }
+
+    /**
      * A non-admin employee with no reports_customers grant must be denied
      * access to the summary_customers report.
      *
@@ -138,10 +159,7 @@ class ReportsControllerTest extends CIUnitTestCase
         ]);
         $this->loginAs($nonAdminId);
 
-        $response = $this->get('/reports/summary%255Fcustomers');
-
-        $response->assertRedirect();
-        $this->assertStringContainsString('no_access', $response->getRedirectUrl());
+        $this->assertRequestDenied('/reports/summary%255Fcustomers');
     }
 
     /**
@@ -159,10 +177,7 @@ class ReportsControllerTest extends CIUnitTestCase
         ]);
         $this->loginAs($nonAdminId);
 
-        $response = $this->get('/reports/detailed%255Fsales');
-
-        $response->assertRedirect();
-        $this->assertStringContainsString('no_access', $response->getRedirectUrl());
+        $this->assertRequestDenied('/reports/detailed%255Fsales');
     }
 
     /**
