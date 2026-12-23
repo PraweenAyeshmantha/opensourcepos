@@ -49,6 +49,7 @@ foreach ($settingsGroups as $group) {
         <div class="tab-pane" id="security_tabs"><?= view('configs/security_config') ?></div>
     <?php endif; ?>
     <div class="tab-pane" id="approval_tab"><?= view('configs/approval_config') ?></div>
+    <div class="tab-pane" id="customer_display_tab"><?= view('configs/customer_display_config') ?></div>
     <div class="tab-pane" id="system_tabs"><?= view('configs/system_info') ?></div>
     <div class="tab-pane" id="email_tabs"><?= view('configs/email_config') ?></div>
     <div class="tab-pane" id="message_tabs"><?= view('configs/message_config') ?></div>
@@ -147,6 +148,9 @@ foreach ($settingsGroups as $group) {
     .cfg .cfg-logo-frame { width: 136px; height: 80px; margin: 0; padding: 4px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--sunken); color: var(--muted); font-size: 12px; line-height: 70px; text-align: center; }
     .cfg .cfg-logo-frame img { max-width: 100%; max-height: 100%; vertical-align: middle; }
     .cfg .cfg-logo-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .cfg .cfg-display-images { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .cfg .cfg-display-images:empty { display: none; }
+    .cfg .cfg-display-image { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 13px; font-weight: 400; cursor: pointer; }
     .cfg .cfg-logo-actions .btn { height: 36px; padding: 0 14px; font-size: 13px; font-weight: 600; line-height: 34px; }
     .cfg .tab-pane .cfg-btn-danger { border-color: #F1C2C2; color: var(--danger); }
     .cfg .tab-pane legend { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line-faint); padding-bottom: 8px; margin: 8px 0 16px; }

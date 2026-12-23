@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\AiChatClient;
 use App\Libraries\AiChatSettings;
 use App\Libraries\Barcode_lib;
+use App\Libraries\CustomerDisplay;
 use App\Libraries\Mailchimp_lib;
 use App\Libraries\ManagerApproval;
 use App\Libraries\Receiving_lib;
@@ -383,6 +384,9 @@ class Config extends Secure_Controller
                         empty($config['approval_discount']) ? '' : lang('Approvals.discounts'),
                         ($config['approval_returns'] ?? ManagerApproval::RETURNS_OFF) === ManagerApproval::RETURNS_OFF ? '' : lang('Approvals.returns'),
                     ]],
+                'customer_display' => [['customer_display_tab'], CustomerDisplay::enabled($config)
+                    ? [$on, lang('Config.customer_display_images_count', [count(CustomerDisplay::images($config)), CustomerDisplay::MAX_IMAGES])]
+                    : [$off]],
             ],
             'documents' => [
                 'receipt' => [['receipt_tab'], [
@@ -1742,6 +1746,74 @@ class Config extends Secure_Controller
         ]);
 
         return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
+    }
+
+    /**
+     * Saves the customer display switch, its welcome line and its pictures. Pictures are checked by content,
+     * stored under random names in uploads/customer_display and removed from disk when taken off the list.
+     *
+     * @noinspection PhpUnused
+     */
+    public function postSaveCustomerDisplay(): ResponseInterface
+    {
+        $message = trim((string) $this->request->getPost('customer_display_message'));
+        if (mb_strlen($message) > CustomerDisplay::MESSAGE_LENGTH) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Config.customer_display_message_too_long', [CustomerDisplay::MESSAGE_LENGTH])]);
+        }
+
+        $current = CustomerDisplay::images($this->config);
+        $remove  = array_intersect($current, (array) ($this->request->getPost('customer_display_remove') ?? []));
+        $kept    = array_values(array_diff($current, $remove));
+        $files   = array_values(array_filter(
+            $this->request->getFileMultiple('customer_display_images') ?? [],
+            static fn ($file): bool => $file->getError() !== UPLOAD_ERR_NO_FILE,
+        ));
+        if (count($kept) + count($files) > CustomerDisplay::MAX_IMAGES) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Config.customer_display_too_many', [CustomerDisplay::MAX_IMAGES])]);
+        }
+
+        $types = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/gif' => 'gif', 'image/webp' => 'webp'];
+        foreach ($files as $file) {
+            $type = $file->isValid() ? $file->getMimeType() : '';
+            if (!isset($types[$type]) || $file->getSize() > 2 * 1024 * 1024 || @getimagesize($file->getTempName()) === false) {
+                return $this->response->setJSON(['success' => false, 'message' => lang('Config.customer_display_image_invalid', [$file->getClientName()])]);
+            }
+        }
+
+        $directory = dirname(CustomerDisplay::imagePath('x'));
+        if ($files !== [] && !is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Config.saved_unsuccessfully')]);
+        }
+
+        $added = [];
+        foreach ($files as $file) {
+            $name = bin2hex(random_bytes(8)) . '.' . $types[$file->getMimeType()];
+            $file->move($directory, $name);
+            $added[] = $name;
+        }
+
+        $images  = array_merge($kept, $added);
+        $success = $this->appconfig->batch_save([
+            'customer_display_enabled' => $this->request->getPost('customer_display_enabled') === null ? '0' : '1',
+            'customer_display_message' => $message,
+            'customer_display_images'  => implode(',', $images),
+        ]);
+        foreach ($success ? $remove : $added as $name) {
+            if (CustomerDisplay::isImageName($name) && is_file(CustomerDisplay::imagePath($name))) {
+                unlink(CustomerDisplay::imagePath($name));
+            }
+        }
+        if (!$success) {
+            $images = $current;
+        }
+
+        return $this->response->setJSON([
+            'success'     => $success,
+            'message'     => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully'),
+            'images'      => array_map(static fn (string $name): array => ['name' => $name, 'url' => base_url('uploads/' . CustomerDisplay::IMAGE_DIR . '/' . $name)], $images),
+            'removeLabel' => lang('Config.customer_display_remove'),
+            'countLabel'  => lang('Config.customer_display_images_count', [count($images), CustomerDisplay::MAX_IMAGES]),
+        ]);
     }
 
     public function postSaveSecurity(): ResponseInterface

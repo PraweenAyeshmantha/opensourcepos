@@ -13,6 +13,7 @@ use App\Models\Reports\Summary_payments;
 use App\Models\Reports\Summary_sales;
 use App\Models\Reports\Summary_taxes;
 use CodeIgniter\Database\Config;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\TestResponse;
 use ReflectionMethod;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -3016,6 +3017,118 @@ class SalesControllerTest extends CIUnitTestCase
 
             $this->assertNotNull($saleId);
             $response->assertDontSee(lang('Approvals.title'));
+        });
+    }
+
+    public function testGetCustomerDisplay_RejectsWhenTurnedOff(): void
+    {
+        $this->withSettings(['customer_display_enabled' => '0'], function (): void {
+            $this->loginAs($this->createCashierEmployee());
+
+            $this->expectException(PageNotFoundException::class);
+            $this->get('/sales/customerDisplay');
+        });
+    }
+
+    public function testGetCustomerDisplay_AcceptsWelcomeScreenWithoutAppShell(): void
+    {
+        $this->withSettings(['customer_display_enabled' => '1', 'customer_display_message' => 'Hello <b>friends</b>'], function (): void {
+            $this->loginAs($this->createCashierEmployee());
+
+            $response = $this->get('/sales/customerDisplay');
+
+            $response->assertStatus(200);
+            $body = $response->getBody();
+            $this->assertStringContainsString('id="customer-display" data-phase="idle"', $body);
+            $this->assertStringContainsString('Hello &lt;b&gt;friends&lt;/b&gt;', $body);
+            $this->assertStringContainsString(base_url('css/customer_display.css?v=1'), $body);
+            $this->assertStringContainsString(base_url('js/customer_display.js?v=1'), $body);
+            $this->assertStringContainsString(site_url('sales/customerDisplayState'), $body);
+            $this->assertStringNotContainsString('app-shell-rail', $body);
+            $this->assertStringNotContainsString('customer_display_link.js', $body);
+        });
+    }
+
+    public function testGetCustomerDisplayState_RejectsWhenTurnedOff(): void
+    {
+        $this->withSettings(['customer_display_enabled' => '0'], function (): void {
+            $this->loginAs($this->createCashierEmployee());
+
+            $response = $this->get('/sales/customerDisplayState');
+
+            $response->assertStatus(404);
+            $this->assertSame('off', json_decode($response->getJSON(), true)['phase']);
+        });
+    }
+
+    public function testGetCustomerDisplayState_AcceptsCartLinesAndTotals(): void
+    {
+        $this->withSettings(['customer_display_enabled' => '1'], function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $this->buildBillCart($cashierId, 'sale', [[$this->createPricedItem(), '100.00', '2'], [$this->createPricedItem(), '25.00', '1']]);
+            $this->editBillLine(1, ['discount' => '10', 'discount_type' => (string) PERCENT]);
+            $due = $this->billAmountDue();
+
+            $state = json_decode($this->get('/sales/customerDisplayState')->getJSON(), true);
+
+            $this->assertSame('sale', $state['phase']);
+            $this->assertFalse($state['is_return']);
+            $this->assertSame([1, 2], array_column($state['items'], 'line'));
+            $this->assertSame(2, $state['latest']);
+            $this->assertSame('10%', $state['items'][0]['discount']);
+            $this->assertSame(to_currency('180'), $state['items'][0]['total']);
+            $this->assertNull($state['items'][1]['discount']);
+            $this->assertSame(to_currency('225'), $state['subtotal']);
+            $this->assertSame(to_currency('20'), $state['discount']);
+            $this->assertSame(to_currency($due), $state['total']);
+            $this->assertNull($state['paid']);
+            $this->assertNull($state['customer']);
+            $this->assertSame(['line', 'name', 'quantity', 'price', 'discount', 'total'], array_keys($state['items'][0]));
+        });
+    }
+
+    public function testGetCustomerDisplayState_AcceptsCompletedSaleForThanks(): void
+    {
+        $this->withSettings(['customer_display_enabled' => '1'], function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $this->buildBillCart($cashierId, 'sale', [[$this->createPricedItem(), '40.00', '1']]);
+            $due = $this->billAmountDue();
+            $paid = bcadd($due, '10', 2);
+            [, $saleId] = $this->completeBillSale([lang('Sales.cash') => $paid], '2041-05-01');
+
+            $state = json_decode($this->get('/sales/customerDisplayState')->getJSON(), true);
+
+            $this->assertSame('done', $state['phase']);
+            $this->assertSame($saleId, $state['done']['sale']);
+            $this->assertSame(to_currency($due), $state['done']['total']);
+            $this->assertSame(to_currency($paid), $state['done']['paid']);
+            $this->assertSame(to_currency('10'), $state['done']['change']);
+        });
+    }
+
+    public function testPostComplete_RejectsDisplayTotalsWhenTurnedOff(): void
+    {
+        $this->withSettings(['customer_display_enabled' => '0'], function (): void {
+            $cashierId = $this->createBillDiscountEmployee();
+            $this->buildBillCart($cashierId, 'sale', [[$this->createPricedItem(), '40.00', '1']]);
+            $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-05-02');
+
+            $this->assertNull(Services::session()->get('customer_display_done'));
+        });
+    }
+
+    public function testGetIndex_AcceptsCustomerDisplayLinkOnlyWhenTurnedOn(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+
+        $this->withSettings(['customer_display_enabled' => '1'], function (): void {
+            $body = $this->get('/sales')->getBody();
+
+            $this->assertStringContainsString(base_url('js/customer_display_link.js?v=1'), $body);
+            $this->assertStringContainsString('data-url="' . site_url('sales/customerDisplay') . '"', $body);
+        });
+        $this->withSettings(['customer_display_enabled' => '0'], function (): void {
+            $this->assertStringNotContainsString('customer_display_link.js', $this->get('/sales')->getBody());
         });
     }
 

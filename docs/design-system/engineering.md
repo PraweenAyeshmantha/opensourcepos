@@ -15,6 +15,7 @@ How the modern register is put together, and the rules a change must follow so t
 | `app/Views/sales/modern/touch.php`, `scanner.php`, `checkout.php`, `dialogs.php`, `rail_icons.php` | The markup |
 | `public/css/pos_modern.css` | All styling, scoped to `.pm` and `html.pm-page` |
 | `public/js/pos_modern.js` | All behaviour |
+| `app/Libraries/CustomerDisplay.php`, `app/Views/sales/customer_display.php`, `public/css/customer_display.css`, `public/js/customer_display.js`, `public/js/customer_display_link.js` | The customer display: `Sales::getCustomerDisplay()` and `getCustomerDisplayState()`, settings in `configs/customer_display_config.php` (`Config::postSaveCustomerDisplay()`), pictures in `public/uploads/customer_display/` |
 
 ## Rules for a change
 

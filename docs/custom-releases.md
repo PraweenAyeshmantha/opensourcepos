@@ -2,6 +2,13 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.10.0 (minor) - 2026-12-23 (CloudPOS hosted register, branch feature/customer-display)
+
+Base d0ec019dc (custom build 1.9.1). No migrations; the three settings `customer_display_enabled`, `customer_display_message` and `customer_display_images` are written on the first save and read as off until then.
+
+- Optional customer display (Settings > Selling > Customer display, off by default): a **Customer display** link in the register top bar opens a window for a second screen facing the customer. It shows a welcome screen with the shop logo, a welcome line and up to 5 rotating pictures between sales; the items, discounts, total and amount due during the sale, with the customer name and points; and a 10-second thank-you screen with the total, paid amount and change. It never shows costs, approvals or account balances. Works on the traditional and modern registers without changing the traditional register view.
+- The register only signals that the sale changed (BroadcastChannel); the display reads `sales/customerDisplayState` in the same session. Pictures are stored in `public/uploads/customer_display/` under random names after a content check.
+
 ## 1.9.1 (patch) - 2026-12-23 (CloudPOS hosted register, branch saas/plans)
 
 Base 6b2b97df7 (custom build 1.9.0). No migrations.

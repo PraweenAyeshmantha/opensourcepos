@@ -98,6 +98,70 @@ class ConfigTest extends CIUnitTestCase
         $this->assertFalse(json_decode($response->getJSON(), true)['success']);
     }
 
+    public function testSaveCustomerDisplay_AcceptsSwitchAndWelcomeLine(): void
+    {
+        $this->resetSession();
+
+        try {
+            $response = $this->post('/config/saveCustomerDisplay', ['customer_display_enabled' => '1', 'customer_display_message' => '  Ayubowan!  ']);
+
+            $result = json_decode($response->getJSON(), true);
+            $this->assertTrue($result['success']);
+            $this->assertSame([], $result['images']);
+            $settings = config(OSPOS::class)->settings;
+            $this->assertSame('1', (string) $settings['customer_display_enabled']);
+            $this->assertSame('Ayubowan!', (string) $settings['customer_display_message']);
+        } finally {
+            $this->resetSession();
+            $this->post('/config/saveCustomerDisplay', []);
+        }
+
+        $this->assertSame('0', (string) config(OSPOS::class)->settings['customer_display_enabled']);
+    }
+
+    public function testSaveCustomerDisplay_RejectsLongWelcomeLine(): void
+    {
+        $this->resetSession();
+
+        $response = $this->post('/config/saveCustomerDisplay', ['customer_display_enabled' => '1', 'customer_display_message' => str_repeat('a', 121)]);
+
+        $this->assertFalse(json_decode($response->getJSON(), true)['success']);
+        $this->assertNotSame('1', (string) (config(OSPOS::class)->settings['customer_display_enabled'] ?? '0'));
+    }
+
+    public function testSaveCustomerDisplay_AcceptsRemovingPicture(): void
+    {
+        $directory = FCPATH . 'uploads/customer_display';
+        if (!is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+        $kept    = '0123456789abcdef.png';
+        $removed = 'fedcba9876543210.jpg';
+        file_put_contents("$directory/$kept", 'kept');
+        file_put_contents("$directory/$removed", 'removed');
+        model(Appconfig::class)->batch_save(['customer_display_images' => "$kept,$removed"]);
+        $this->resetSession();
+
+        try {
+            $response = $this->post('/config/saveCustomerDisplay', ['customer_display_remove' => [$removed, '../../index.php']]);
+
+            $result = json_decode($response->getJSON(), true);
+            $this->assertTrue($result['success']);
+            $this->assertSame([$kept], array_column($result['images'], 'name'));
+            $this->assertSame($kept, (string) config(OSPOS::class)->settings['customer_display_images']);
+            $this->assertFileDoesNotExist("$directory/$removed");
+            $this->assertFileExists("$directory/$kept");
+            $this->assertFileExists(FCPATH . 'index.php');
+        } finally {
+            foreach ([$kept, $removed] as $name) {
+                if (is_file("$directory/$name")) {
+                    unlink("$directory/$name");
+                }
+            }
+            model(Appconfig::class)->batch_save(['customer_display_images' => '']);
+        }
+    }
+
     private function approvalPayload(array $overrides = []): array
     {
         return array_merge([
@@ -907,7 +971,7 @@ class ConfigTest extends CIUnitTestCase
 
         $sections = [
             'store_profile' => 'info_tab', 'stock_locations' => 'stock_tab', 'tables' => 'table_tab',
-            'register'      => 'general_tab', 'tax' => 'tax_tab', 'payments' => 'locale_tab', 'rewards' => 'reward_tab', 'approvals' => 'approval_tab',
+            'register'      => 'general_tab', 'tax' => 'tax_tab', 'payments' => 'locale_tab', 'rewards' => 'reward_tab', 'approvals' => 'approval_tab', 'customer_display' => 'customer_display_tab',
             'receipt'       => 'receipt_tab', 'invoices' => 'invoice_tab', 'barcodes' => 'barcode_tab',
             'appearance'    => 'general_tab', 'regional' => 'locale_tab', 'shortcuts' => 'shortcuts_tab',
             'email'         => 'email_tabs message_tabs', 'integrations' => 'integrations_tabs', 'ai_assistant' => 'ai_tabs',
@@ -977,11 +1041,11 @@ class ConfigTest extends CIUnitTestCase
         preg_match_all('/data-cfg-tile="([a-z_]+)">\s*<span class="cfg-tile-art"[^>]*>([^<]+)<\/span>/', $body, $matches);
         $initials = array_combine($matches[1], $matches[2]);
 
-        $this->assertCount(19, $initials);
+        $this->assertCount(20, $initials);
         $this->assertSame(array_values(array_unique($initials)), array_values($initials));
         $this->assertSame([
             'store_profile' => 'SP', 'stock_locations' => 'SL', 'tables' => 'TB',
-            'register'      => 'RG', 'tax' => 'TX', 'payments' => 'PC', 'rewards' => 'RW', 'approvals' => 'MA',
+            'register'      => 'RG', 'tax' => 'TX', 'payments' => 'PC', 'rewards' => 'RW', 'approvals' => 'MA', 'customer_display' => 'CD',
             'receipt'       => 'RC', 'invoices' => 'IQ', 'barcodes' => 'BL',
             'appearance'    => 'AP', 'regional' => 'RE', 'shortcuts' => 'KS', 'email' => 'ES', 'integrations' => 'IN', 'ai_assistant' => 'AI',
             'security' => 'SC', 'system_info'   => 'SI',

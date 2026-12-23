@@ -119,6 +119,7 @@ The frame of every signed-in page, including both register layouts, checkout and
 - Ordinary pages scroll as before. The body is padded by the rail width (`--app-rail-w`, 72px or 216px), and the top bar is `position: sticky` at z-index 1020, under the rail (1021) and above page content. Page content starts `space-5` (20px) below the top bar, the gap the hidden navigation row used to leave, and `space-6` (24px) clear of the rail and the right edge. The Home and Office module icons keep a `space-6` gap between rows.
 - Full-screen work areas (the register and settings) add `html.app-fill`. They are `position: fixed` between `--app-top` (top bar height), `--app-rail-w` and `--app-bottom` (footer height); the shell measures these and updates them when the top bar or footer resizes. The footer becomes a 1px-bordered white strip at the bottom, so the page itself still never scrolls.
 - Print hides the rail and removes the padding.
+- On sales pages, while **Settings → Customer display** is on, the shell loads `public/js/customer_display_link.js`, which puts a **Customer display** link first in the top bar's right side (before the employee name, with the same ` | ` separator). It works the same on Traditional, Touch and Scanner, because it lives in the shell, not in the register views.
 
 ### ModuleBadge
 
@@ -177,6 +178,17 @@ Entering what the customer hands over: the amount field, quick amounts, change, 
 - Keypad `pm-keypad`: 3 columns, 22px/600 digits, 00 and ⌫, pressed state `pm-blue-tint`. Cents mode: 1 2 3 4 types 12.34.
 
 Gift cards and reference codes swap the field's behaviour as described under PaymentMethods.
+
+## Customer display
+
+A second screen facing the customer (`app/Views/sales/customer_display.php`, `public/css/customer_display.css`, `public/js/customer_display.js`). A page of its own without the app shell, opened by the top bar's **Customer display** link in a window named `cloudpos-customer-display`; in Chrome and Edge, once window management is allowed, it opens sized to the other monitor. Sizes follow the viewport (`--cd-unit`, `min(1vw, 1.6vh)`), so the same page fits a 7" counter screen and a 24" monitor; portrait screens stack the lines above the totals.
+
+- **Welcome** (`data-phase="idle"`): `pm-navy` ground, the shop logo on a white rounded tile (or the shop name at 700), and the welcome line in `pm-on-navy-muted`. With pictures, they fill the screen in turn (8 s, cross-fade) and the logo and line shrink to a strip below them.
+- **Sale** (`data-phase="sale"`): white lines column (name 600 and line total 700 on one row, `quantity × price` and the discount below in `pm-muted`; the newest line is `pm-blue-tint` with the 3px inset `pm-navy` marker and is scrolled into view), the customer's name and points as a `pm-accent-tint` pill in its head, and a `pm-navy` summary column: Subtotal, Discount, Tax and Paid rows only when they apply, the total at the largest size on screen, and the amount still due once something is paid. A return labels the total **Refund**.
+- **Thank you** (`data-phase="done"`): "Thank you!" in `pm-navy`, the total and paid amounts, and the change in a large `pm-accent-tint` box when there is any. After 10 s (`CustomerDisplay::THANKS_SECONDS`) it returns to the welcome screen.
+- **Full screen**: a white 44px card in the corner until the page is full screen (browsers need a click for that).
+
+It never shows cost prices, approvals, account balances or other sales. Only a "changed" message crosses between the windows (`BroadcastChannel` `cloudpos-customer-display`): the register sends one on every page load and after every posted `sales/*` request, and the display then reads `sales/customerDisplayState` in the same session. `CustomerDisplay::state()` builds that JSON from the cart, with every amount already formatted by `to_currency()`.
 
 ### ApprovalDialog
 

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\Barcode_lib;
+use App\Libraries\CustomerDisplay;
 use InvalidArgumentException;
 use App\Libraries\Email_lib;
 use App\Libraries\ManagerApproval;
@@ -28,6 +29,7 @@ use App\Models\Tokens\Token_customer;
 use App\Models\Tokens\Token_invoice_sequence;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Config\OSPOS;
@@ -83,6 +85,54 @@ class Sales extends Secure_Controller
     {
         $this->session->set('allow_temp_items', 1);
         return $this->reload();
+    }
+
+    /**
+     * The customer-facing screen, opened in its own window from the register's top bar.
+     *
+     * @noinspection PhpUnused
+     */
+    public function getCustomerDisplay(): string
+    {
+        if (!CustomerDisplay::enabled($this->config)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return view('sales/customer_display', [
+            'config'  => $this->config,
+            'images'  => CustomerDisplay::images($this->config),
+            'message' => CustomerDisplay::message($this->config),
+        ]);
+    }
+
+    /**
+     * What the customer display shows now. The display asks again whenever the register says the sale changed.
+     *
+     * @noinspection PhpUnused
+     */
+    public function getCustomerDisplayState(): ResponseInterface
+    {
+        if (!CustomerDisplay::enabled($this->config)) {
+            return $this->response->setStatusCode(404)->setJSON(['phase' => 'off']);
+        }
+
+        $state = $this->customerDisplay()->state();
+        // Only read here: let the register's next request have the session straight away.
+        $this->session->close();
+
+        return $this->response->setJSON($state);
+    }
+
+    private function customerDisplay(): CustomerDisplay
+    {
+        return new CustomerDisplay($this->config, $this->session, $this->sale_lib, $this->tax_lib);
+    }
+
+    private function rememberForCustomerDisplay(array $data): void
+    {
+        if (CustomerDisplay::enabled($this->config)) {
+            $this->customerDisplay()->rememberCompleted((int) $data['sale_id_num'], (string) $data['total'], (string) $data['payments_total'], (string) $data['amount_change']);
+        }
     }
 
     /**
@@ -1338,6 +1388,7 @@ class Sales extends Secure_Controller
                 } else {
                     $this->recordApprovals((int) $data['sale_id_num']);
                     $data['barcode'] = $this->barcode_lib->generate_receipt_barcode($data['sale_id']);
+                    $this->rememberForCustomerDisplay($data);
                     $this->sale_lib->clear_all();
                     return view('sales/' . $invoiceView, $data);
                 }
@@ -1461,6 +1512,7 @@ class Sales extends Secure_Controller
                 }
                 $data['receipt_template_view'] = $receiptTemplate;
 
+                $this->rememberForCustomerDisplay($data);
                 $this->sale_lib->clear_all();
                 return view('sales/receipt', $data);
             }

@@ -8,6 +8,8 @@
  * @var object $user_info
  */
 
+use App\Libraries\CustomerDisplay;
+use Config\OSPOS;
 use Config\Services;
 
 if (! isset($user_info, $allowed_modules)) {
@@ -22,6 +24,13 @@ $autoCollapse = $activeModule === 'sales';
 <link rel="stylesheet" href="<?= base_url('css/app_shell.css?v=4') ?>">
 <?php if (in_array($activeModule, ['home', 'employees', 'attributes', 'expenses_categories', 'customers', 'suppliers', 'items', 'item_kits', 'purchase_orders', 'security'], true)) : ?>
     <link rel="stylesheet" href="<?= base_url('css/people_lists.css?v=4') ?>">
+<?php endif; ?>
+<?php if ($activeModule === 'sales' && CustomerDisplay::enabled(config(OSPOS::class)->settings)) : ?>
+    <script src="<?= base_url('js/customer_display_link.js?v=1') ?>" defer
+        data-url="<?= esc(site_url('sales/customerDisplay'), 'attr') ?>"
+        data-label="<?= esc(lang('Sales.pos_display_title'), 'attr') ?>"
+        data-hint="<?= esc(lang('Sales.pos_display_open_hint'), 'attr') ?>"
+        data-blocked="<?= esc(lang('Sales.pos_display_blocked'), 'attr') ?>"></script>
 <?php endif; ?>
 <?php if ($activeModule === 'security' || ($activeModule === 'home' && strtolower(Services::request()->getUri()->getSegment(2)) === 'changepassword')) : ?>
     <link rel="stylesheet" href="<?= base_url('css/account_security.css?v=3') ?>">
