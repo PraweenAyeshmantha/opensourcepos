@@ -266,6 +266,8 @@ return [
     'rewards'                           => 'Бонусные баллы',
     'rewards_balance'                   => 'Баланс бонусных баллов',
     'rewards_customer_blocked'          => '',
+    'rewards_double'                    => '',
+    'rewards_double_earned'             => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_expire_on'                 => '',

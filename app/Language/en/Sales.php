@@ -266,6 +266,8 @@ return [
     'rewards'                           => 'Reward Points',
     'rewards_balance'                   => 'Reward Points Balance',
     'rewards_customer_blocked'          => 'Points were used in this sale, so its customer cannot be changed. Delete the sale and enter it again.',
+    'rewards_double'                    => 'Double Points',
+    'rewards_double_earned'             => 'Points Earned (Double)',
     'rewards_earned'                    => 'Points Earned',
     'rewards_edit_blocked'              => 'A payment with points cannot be changed here, because editing a sale does not take or return points. Delete the sale and enter it again.',
     'rewards_expire_on'                 => 'Points valid until {0}',

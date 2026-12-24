@@ -646,7 +646,8 @@ class Sale extends Model
         }
 
         if ($saleStatus == COMPLETED) {
-            $this->saveCustomerRewards($customerId, $saleId, $employeeId, $totalAmount, $totalAmountUsed, $loyaltyRules);
+            $multiplier = $this->rewardMultiplier($items, (float) $totalAmount, $salesData['sale_time'], $loyaltyRules);
+            $this->saveCustomerRewards($customerId, $saleId, $employeeId, $totalAmount, $totalAmountUsed, $loyaltyRules, $multiplier);
             model(LoyaltyTier::class)->review($customerId, $employeeId);
         }
 
@@ -1457,7 +1458,7 @@ class Sale extends Model
         return $builder->get();
     }
 
-    private function saveCustomerRewards(int $customerId, int $saleId, int $employeeId, float $totalAmount, float $paidWithPoints, LoyaltyRules $rules): void
+    private function saveCustomerRewards(int $customerId, int $saleId, int $employeeId, float $totalAmount, float $paidWithPoints, LoyaltyRules $rules, int $multiplier): void
     {
         $pointsPercent = $this->rewardPercent($customerId);
 
@@ -1469,12 +1470,28 @@ class Sale extends Model
         // paid out as points, or buying for cash and returning for points would leave the earned points behind.
         $earningAmount = $totalAmount > 0 ? max(0, $totalAmount - max(0, $paidWithPoints)) : $totalAmount;
         $pointsEarned  = model(LoyaltyTransaction::class)
-            ->record($customerId, LoyaltyTransaction::EARN, $rules->pointsEarned((float) $earningAmount, $pointsPercent), $saleId, $employeeId, true);
+            ->record($customerId, LoyaltyTransaction::EARN, $rules->pointsEarned((float) $earningAmount, $pointsPercent, $multiplier), $saleId, $employeeId, true);
 
-        $rewardsData = ['sale_id' => $saleId, 'earned' => $pointsEarned ?? 0, 'used' => $rules->pointsFor($paidWithPoints)];
+        $rewardsData = ['sale_id' => $saleId, 'earned' => $pointsEarned ?? 0, 'used' => $rules->pointsFor($paidWithPoints), 'multiplier' => $multiplier];
 
         $this->db->table('sales_reward_points')->delete(['sale_id' => $saleId]);
         model(Rewards::class)->save_value($rewardsData);
+    }
+
+    /**
+     * A refund by receipt takes points back at the rate that sale earned them, whatever the date is now.
+     */
+    private function rewardMultiplier(array $items, float $totalAmount, string $saleTime, LoyaltyRules $rules): int
+    {
+        $receipt = $totalAmount < 0 ? current(array_filter(array_column($items, 'return_receipt'))) : false;
+
+        if ($receipt !== false) {
+            $row = $this->db->table('sales_reward_points')->select('multiplier')->where('sale_id', $receipt['sale_id'])->get()->getRow();
+
+            return (int) ($row->multiplier ?? 1);
+        }
+
+        return $rules->multiplierOn($saleTime);
     }
 
     /**
@@ -1489,6 +1506,11 @@ class Sale extends Model
         $packageId = model(Customer::class)->get_info($customerId)->package_id;
 
         return empty($packageId) ? null : model(Customer_rewards::class)->get_points_percent($packageId);
+    }
+
+    private function saleTime(int $saleId): string
+    {
+        return (string) $this->db->table('sales')->select('sale_time')->where('sale_id', $saleId)->get()->getRow()?->sale_time;
     }
 
     private function saleCustomer(int $saleId): ?int
@@ -1528,12 +1550,14 @@ class Sale extends Model
         $percent = $this->rewardPercent($customerId);
         $row     = $this->db->table('sales_reward_points')->where('sale_id', $saleId)->get()->getRow();
         $earned  = (float) ($row->earned ?? 0);
+        // The day of the sale decides, not the day it is edited.
+        $multiplier = (int) ($row->multiplier ?? $rules->multiplierOn($this->saleTime($saleId)));
 
         if ($customerId === $oldCustomer) {
             if ($percent === null) {
                 return;
             }
-            $points = $rules->pointsEarned($added, $percent);
+            $points = $rules->pointsEarned($added, $percent, $multiplier);
         } else {
             if ($earned !== 0.0 && $loyalty->getSalePoints($saleId) === null) {
                 return; // Completed before there was a history, so the first customer's points cannot be taken back.
@@ -1542,8 +1566,8 @@ class Sale extends Model
 
             // The sale keeps the points it earned, whatever the rules are now.
             $points = $earned !== 0.0
-                ? $earned + $rules->pointsEarned($added, (float) $percent)
-                : $rules->pointsEarned($total, (float) $percent);
+                ? $earned + $rules->pointsEarned($added, (float) $percent, $multiplier)
+                : $rules->pointsEarned($total, (float) $percent, $multiplier);
             // Points the first customer has already spent are not given a second time.
             $points = $points > 0 ? max(0, $points - ($loyalty->getSalePoints($saleId) ?? 0)) : $points;
             $earned = 0.0;
@@ -1551,7 +1575,7 @@ class Sale extends Model
 
         $moved = $percent === null ? 0.0 : $loyalty->record($customerId, LoyaltyTransaction::EARN, $points, $saleId, $employeeId, true) ?? 0.0;
 
-        $rewards = ['sale_id' => $saleId, 'earned' => round($earned + $moved, 2), 'used' => $row->used ?? 0];
+        $rewards = ['sale_id' => $saleId, 'earned' => round($earned + $moved, 2), 'used' => $row->used ?? 0, 'multiplier' => $multiplier];
         $this->db->table('sales_reward_points')->delete(['sale_id' => $saleId]);
         model(Rewards::class)->save_value($rewards);
     }

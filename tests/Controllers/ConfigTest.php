@@ -1652,6 +1652,30 @@ class ConfigTest extends CIUnitTestCase
         }
     }
 
+    public function testPostSaveRewards_AcceptsOnlyValidDoublePointDates(): void
+    {
+        $this->resetSession();
+        $before = array_filter(config(OSPOS::class)->settings, static fn (string $key): bool => str_starts_with($key, 'loyalty_') || $key === 'customer_reward_enable', ARRAY_FILTER_USE_KEY);
+        $rules  = ['loyalty_earn_mode' => 'amount', 'loyalty_spend_per_point' => '100', 'loyalty_point_value' => '1', 'loyalty_redeem_min_points' => '0', 'loyalty_redeem_max_percent' => '50'];
+        $save   = function (string $from, string $to) use ($rules): array {
+            $success  = json_decode($this->post('/config/saveRewards', ['loyalty_double_from' => $from, 'loyalty_double_to' => $to] + $rules)->getJSON(), true)['success'];
+            $settings = config(OSPOS::class)->settings;
+
+            return [$success, $settings['loyalty_double_from'], $settings['loyalty_double_to']];
+        };
+
+        try {
+            $this->assertSame([true, '2026-12-30', '2027-01-02'], $save('2026-12-30', '2027-01-02'));
+            foreach ([['2026-12-30', ''], ['', '2027-01-02'], ['2027-01-03', '2027-01-02'], ['2027-02-30', '2027-03-01'], ['30/12/2026', '02/01/2027']] as [$from, $to]) {
+                $this->assertSame([false, '2026-12-30', '2027-01-02'], $save($from, $to), "{$from} {$to}");
+            }
+            $this->assertSame([true, '2027-01-02', '2027-01-02'], $save('2027-01-02', '2027-01-02'));
+            $this->assertSame([true, '', ''], $save('', ''));
+        } finally {
+            model(Appconfig::class)->batch_save($before);
+        }
+    }
+
     public function testPostSaveRewards_AcceptsOnlyUsableTiers(): void
     {
         $this->resetSession();

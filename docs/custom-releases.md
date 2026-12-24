@@ -2,9 +2,9 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
-## 1.18.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/supplier-payables)
+## 1.19.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/supplier-payables)
 
-Base c397e4a3c (custom build 1.17.0). Migration `20261225030000_CreateSupplierAccounts` (tables `supplier_cheques` and `supplier_account_entries`; settings `supplier_accounts_after_receiving`, `cheque_reminder_days` = 3 and `cheque_reminder_email` = 1; permission `supplier_payables`, given to administrators). See `docs/supplier-accounts.md`.
+Base 151bb85b9 (custom build 1.18.0). Migration `20261225040000_CreateSupplierAccounts` (tables `supplier_cheques` and `supplier_account_entries`; settings `supplier_accounts_after_receiving`, `cheque_reminder_days` = 3 and `cheque_reminder_email` = 1; permission `supplier_payables`, given to administrators). See `docs/supplier-accounts.md`.
 
 - Suppliers: supplier accounts show what the store owes each supplier, which receivings are unpaid, and the payments made. Other employees need the new payables permission under Suppliers. Receivings from before the update never count; enter an opening balance for those suppliers.
 - Suppliers: post-dated cheques. A cheque reduces the debt when it is recorded, and the debt returns if it bounces or is cancelled. The Suppliers tile counts cheques that are overdue or due within the reminder days.
@@ -14,18 +14,33 @@ Base c397e4a3c (custom build 1.17.0). Migration `20261225030000_CreateSupplierAc
 
 **Deploying:** migrate every shop straight after switching the image; in between, sign-in asks for a migration. Deploy the CloudPOS worker files after that.
 
-**Rolling back to 1.17.0:** with the older image running, do this in every shop's database, or nobody can sign in. The new tables stay, so no accounts or cheques are lost.
+**Rolling back to 1.18.0:** with the older image running, do this in every shop's database, or nobody can sign in. The new tables stay, so no accounts or cheques are lost.
+
+```sql
+CREATE TABLE ospos_migrations_1190 AS SELECT * FROM ospos_migrations WHERE version >= '20261225040000';
+DELETE FROM ospos_migrations WHERE version >= '20261225040000';
+```
+
+If the worker already sends cheque emails, put its previous files back too: owners would keep getting reminders for cheques they cannot mark as cleared in 1.18.0.
+
+Before upgrading again, put the rows back, or the migration fails on tables that exist: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1190; DROP TABLE ospos_migrations_1190;`. Receivings completed with **Due** in 1.18.0 in between are missing from the supplier accounts; open each one and save it again to record it.
+
+## 1.18.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base c397e4a3c (custom build 1.17.0). Migration `20261225030000_AddLoyaltyDoublePoints` (column `sales_reward_points.multiplier`, settings `loyalty_double_from`, `loyalty_double_to`, empty). See `docs/loyalty.md`.
+
+- Loyalty: a shop can give double points between two dates. The register and the receipt say so. A refund by receipt takes back what the sale earned, even after the last day.
+
+**Rolling back to 1.17.0:** with the older image running, do this in every shop's database, or nobody can sign in. Points already given stay; refunds then take back single points.
 
 ```sql
 CREATE TABLE ospos_migrations_1180 AS SELECT * FROM ospos_migrations WHERE version >= '20261225030000';
 DELETE FROM ospos_migrations WHERE version >= '20261225030000';
 ```
 
-If the worker already sends cheque emails, put its previous files back too: owners would keep getting reminders for cheques they cannot mark as cleared in 1.17.0.
+Before upgrading again: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1180; DROP TABLE ospos_migrations_1180;`
 
-Before upgrading again, put the rows back, or the migration fails on tables that exist: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1180; DROP TABLE ospos_migrations_1180;`. Receivings completed with **Due** in 1.17.0 in between are missing from the supplier accounts; open each one and save it again to record it.
-
-## 1.17.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+## 1.17.0 (minor) - live 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
 
 Base 0ec5972f9 (custom build 1.16.0). Migration `20261225020000_AddLoyaltyExpiry` (settings `loyalty_expiry_months`, `loyalty_expiry_from`, `loyalty_expiry_checked`). See `docs/loyalty.md`.
 

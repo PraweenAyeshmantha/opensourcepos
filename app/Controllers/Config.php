@@ -1550,6 +1550,19 @@ class Config extends Secure_Controller
             }
         }
 
+        $from = $this->request->getPost('loyalty_double_from');
+        $to = $this->request->getPost('loyalty_double_to');
+        if ($from !== null || $to !== null) {
+            $from = trim((string) $from);
+            $to = trim((string) $to);
+            $validation = service('validation');
+            if ($from . $to !== '' && (!$validation->check($from, 'required|valid_date[Y-m-d]') || !$validation->check($to, 'required|valid_date[Y-m-d]') || $from > $to)) {
+                return null;
+            }
+            $rules['loyalty_double_from'] = $from;
+            $rules['loyalty_double_to'] = $to;
+        }
+
         return $rules;
     }
 
