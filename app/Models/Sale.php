@@ -5,6 +5,7 @@ namespace App\Models;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
+use App\Libraries\LoyaltyRules;
 use App\Libraries\Sale_lib;
 use Config\OSPOS;
 use ReflectionException;
@@ -585,6 +586,7 @@ class Sale extends Model
             $builder->update($salesData);
         }
 
+        $loyaltyRules = new LoyaltyRules($config);
         $totalAmount = 0;
         $totalAmountUsed = 0;
 
@@ -601,7 +603,7 @@ class Sale extends Model
             } elseif ($paymentPrefix === lang('Sales.rewards')) {
                 // A suspended sale keeps the payment line only; the points move once, when the sale is completed.
                 if ($saleStatus == COMPLETED && model(LoyaltyTransaction::class)
-                    ->record($customerId, LoyaltyTransaction::REDEEM, -(float) $payment['payment_amount'], $saleId, $employeeId) === null) {
+                    ->record($customerId, LoyaltyTransaction::REDEEM, -$loyaltyRules->pointsFor((float) $payment['payment_amount']), $saleId, $employeeId) === null) {
                     $this->db->transRollback();
 
                     return INSUFFICIENT_REWARD_POINTS;
@@ -627,7 +629,7 @@ class Sale extends Model
         }
 
         if ($saleStatus == COMPLETED) {
-            $this->saveCustomerRewards($customerId, $saleId, $employeeId, $totalAmount, $totalAmountUsed);
+            $this->saveCustomerRewards($customerId, $saleId, $employeeId, $totalAmount, $totalAmountUsed, $loyaltyRules);
         }
 
         $customer = $customer->get_info($customerId);
@@ -1436,7 +1438,7 @@ class Sale extends Model
         return $builder->get();
     }
 
-    private function saveCustomerRewards(int $customerId, int $saleId, int $employeeId, float $totalAmount, float $pointsUsed): void
+    private function saveCustomerRewards(int $customerId, int $saleId, int $employeeId, float $totalAmount, float $paidWithPoints, LoyaltyRules $rules): void
     {
         if (empty($customerId) || ! config(OSPOS::class)->settings['customer_reward_enable']) {
             return;
@@ -1450,12 +1452,12 @@ class Sale extends Model
 
         // Points spent do not earn points. A refund takes back points on the whole amount, even when it is
         // paid out as points, or buying for cash and returning for points would leave the earned points behind.
-        $earningAmount = $totalAmount > 0 ? max(0, $totalAmount - max(0, $pointsUsed)) : $totalAmount;
+        $earningAmount = $totalAmount > 0 ? max(0, $totalAmount - max(0, $paidWithPoints)) : $totalAmount;
         $pointsPercent = model(Customer_rewards::class)->get_points_percent($packageId);
         $pointsEarned  = model(LoyaltyTransaction::class)
-            ->record($customerId, LoyaltyTransaction::EARN, $earningAmount * $pointsPercent / 100, $saleId, $employeeId, true);
+            ->record($customerId, LoyaltyTransaction::EARN, $rules->pointsEarned((float) $earningAmount, $pointsPercent), $saleId, $employeeId, true);
 
-        $rewardsData = ['sale_id' => $saleId, 'earned' => $pointsEarned ?? 0, 'used' => $pointsUsed];
+        $rewardsData = ['sale_id' => $saleId, 'earned' => $pointsEarned ?? 0, 'used' => $rules->pointsFor($paidWithPoints)];
 
         $this->db->table('sales_reward_points')->delete(['sale_id' => $saleId]);
         model(Rewards::class)->save_value($rewardsData);

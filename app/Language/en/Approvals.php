@@ -3,6 +3,7 @@
 return [
     'action'                    => 'Action',
     'action_discount'           => 'Discount',
+    'action_redeem'             => 'Points payment',
     'action_return'             => 'Return',
     'amount'                    => 'Amount',
     'approve'                   => 'Approve and complete',
@@ -11,6 +12,7 @@ return [
     'detail'                    => 'Details',
     'detail_no_receipt'         => 'Without a receipt',
     'detail_percent'            => '{0}% of {1}',
+    'detail_points'             => '{0} points',
     'detail_receipts'           => 'Receipt {0}',
     'detail_username'           => 'Username tried: {0}',
     'discount_amount'           => 'Ask above this amount',
@@ -37,6 +39,7 @@ return [
     'request_discount'          => 'Discount of {0} ({1}% of the sale).',
     'request_discount_amount'   => 'Discount of {0} is over the limit of {1}.',
     'request_discount_percent'  => 'Discount of {0} is {1}% of the sale; the limit is {2}%.',
+    'request_redeem'            => 'Payment of {0} with {1} points.',
     'request_return'            => 'Return of {0}.',
     'request_return_no_receipt' => 'Return of {0} without a receipt.',
     'requested_by'              => 'Cashier',

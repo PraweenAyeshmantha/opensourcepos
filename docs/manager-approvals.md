@@ -19,6 +19,10 @@ Give the **Approve** permission (under Sales) to employees who may approve, and 
 - A return line loaded from a receipt (`POS n`) is covered by that receipt up to its original quantity. More of the same item, a manually added return line, or a suspended return that is resumed counts as without a receipt.
 - The rules apply to sales, returns and invoices when they are completed. Quotes, work orders and suspending a sale are not checked.
 
+## Points payments
+
+Using loyalty points has its own switch, **Settings → Reward → Ask a Manager When Points Are Used**, and works even while **Use manager approvals** is off. It uses the same dialog, permission and log (action `redeem`). See `docs/loyalty.md`.
+
 ## At the register
 
 When a completed sale needs approval, nothing is saved and both registers show the **Manager approval needed** dialog listing the reasons. A manager enters their username and password, and optionally a reason; the sale then completes as usual. **Back to sale** keeps the cart.

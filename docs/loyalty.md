@@ -1,13 +1,33 @@
 # Customer loyalty points
 
 Loyalty builds on the OSPOS customer rewards feature (Settings > Reward). It is off until a shop turns it on.
-A customer needs a rewards package to earn points; 1 point pays for 1 unit of currency.
+A customer needs a rewards package to earn points.
+
+## Rules
+
+Each shop sets these in Settings > Reward. `App\Libraries\LoyaltyRules` does all the arithmetic.
+
+| Setting (`app_config` key) | New shops | Shops that already used rewards |
+| --- | --- | --- |
+| Earning Points (`loyalty_earn_mode`) | `amount`: by amount spent, the same for every package | `package`: the percentage of the customer's package |
+| Amount Spent for One Point (`loyalty_spend_per_point`) | 100 | 100, not used in `package` mode |
+| Value of a Point (`loyalty_point_value`) | 1 | 1 |
+| Fewest Points Used at a Time (`loyalty_redeem_min_points`) | 100 | 0 |
+| Most of a Bill Points Can Pay (`loyalty_redeem_max_percent`) | 50 | 100 |
+| Ask a Manager When Points Are Used (`loyalty_redeem_approval`) | on | off |
+
+- Points keep two decimals: a bill of 155 earns 1.55 points.
+- The register offers what the balance, the rules and the bill allow. The cashier can type a smaller amount. The rules
+  are checked again when the sale is completed, because the cart may have changed.
+- The manager approval uses the dialog and log in `docs/manager-approvals.md`, but not its Use manager approvals switch.
+- A refund can be given in points without these limits.
+- Changing the value of a point changes what existing balances are worth.
 
 ## How points move
 
 | Event | Effect |
 | --- | --- |
-| Sale completed | Earns the package percentage of the amount paid, not counting the part paid with points |
+| Sale completed | Earns points on the amount paid, not counting the part paid with points |
 | Paid with Reward Points | Takes the points; refused when the balance is too low |
 | Sale suspended, quote, work order | Nothing. Points move once, when the sale is completed |
 | Refund | Takes back points on the refunded amount, never below zero |
@@ -38,18 +58,19 @@ The customer form shows the latest 50 changes on the Points History tab.
 
 - Sales completed before the upgrade have no history, so deleting one does not change points.
 - A sale suspended with a payment before the upgrade already moved its points, and moves them again when completed.
-- Editing a completed sale (its customer or payments) does not move points.
+- Editing a completed sale does not move points. A points payment therefore cannot be added, changed or removed there;
+  changing the customer still leaves the points with the first one.
+- Points taken for a sale are returned as they were taken, even if the value of a point changed since.
 
 ## Plan
 
 **Phase 2, still to do**
 
-- Earning and redeeming rules: points per amount, value of a point, minimum to redeem, maximum share of a bill.
 - Points on the receipt.
 - Editing a completed sale moves its points.
 
 **Phase 3:** automatic tiers, expiry, promotions, manual adjustments and a report of outstanding points.
 
 **Later: one-time code when redeeming.** Needs an SMS gateway. Redeeming should go through one check that can
-later ask for the code. Until then a mobile number alone is enough to spend points, so a shop should be able to limit
-redeeming to a cashier or require a manager approval.
+later ask for the code. Until then a mobile number alone is enough to spend points, which is why using them needs a
+manager's approval unless the shop turns that off.

@@ -1812,6 +1812,9 @@ class Reports extends Secure_Controller
             if ($row['action'] === ManagerApproval::ACTION_DISCOUNT && isset($detail['percent'])) {
                 $notes[] = lang('Approvals.detail_percent', [$detail['percent'], to_currency((string) ($detail['gross'] ?? '0'))]);
             }
+            if (isset($detail['points'])) {
+                $notes[] = lang('Approvals.detail_points', [$detail['points']]);
+            }
             if (!empty($detail['without_receipt'])) {
                 $notes[] = lang('Approvals.detail_no_receipt');
             }

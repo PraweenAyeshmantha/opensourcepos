@@ -197,7 +197,7 @@ It never shows cost prices, approvals, account balances or other sales. Only "ch
 
 Shown instead of the receipt when **Complete** needs a manager's approval (`app/Views/sales/approval_dialog.php`, shared by both registers; on the modern register it carries `pm-modal`).
 
-- A Bootstrap modal with a static backdrop: the title, one sentence, a list of the reasons with their amounts, then manager username, password and an optional reason. An error from the last attempt sits above the fields as `alert-danger`.
+- A Bootstrap modal with a static backdrop: the title, one sentence, a list of the reasons with their amounts, then manager username, password and an optional reason. The password field is `new-password`, so the browser does not fill in a login saved on the till. An error from the last attempt sits above the fields as `alert-danger`.
 - Footer: **Back to sale** (white, closes it and keeps the cart) and **Approve and complete** (primary), which posts the form to `sales/complete` and disables itself.
 - It opens after the register has mounted, so the modern register's dialog handling and focus rules apply; the username field gets focus.
 

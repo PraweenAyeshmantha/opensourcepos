@@ -802,9 +802,10 @@ class SaleTest extends CIUnitTestCase
     /**
      * @param array<string, float> $payments amount by payment type
      */
-    private function saveRewardSale(int $customerId, int $status, array $payments, int $saleId = NEW_ENTRY): int
+    private function saveRewardSale(int $customerId, int $status, array $payments, int $saleId = NEW_ENTRY, array $rules = ['loyalty_earn_mode' => 'package']): int
     {
-        config(OSPOS::class)->settings['customer_reward_enable'] = 1;
+        $rules += ['loyalty_spend_per_point' => '100', 'loyalty_point_value' => '1', 'customer_reward_enable' => 1];
+        config(OSPOS::class)->settings = $rules + config(OSPOS::class)->settings;
 
         $saleStatus = (string) $status;
         $items      = $this->buildCartLine($this->createTestItem(HAS_NO_STOCK), array_sum($payments) < 0 ? -1 : 1, 100.00);
@@ -829,6 +830,31 @@ class SaleTest extends CIUnitTestCase
 
         $this->assertGreaterThan(0, $saleId);
         $this->assertSame(15.5, $this->rewardBalance($customerId));
+    }
+
+    public function testSaveValue_AddsPointsForAmountSpent(): void
+    {
+        $customerId = $this->createRewardCustomer(null, self::BRONZE_TEN_PERCENT);
+
+        $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => 155.00], rules: ['loyalty_earn_mode' => 'amount']);
+
+        $this->assertSame(1.55, $this->rewardBalance($customerId));
+    }
+
+    public function testSaveValue_TakesPointsByTheirValue(): void
+    {
+        $customerId = $this->createRewardCustomer(100, self::BRONZE_TEN_PERCENT);
+        $rules      = ['loyalty_earn_mode' => 'amount', 'loyalty_point_value' => '0.5'];
+
+        $saleId = $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.rewards') => 40.00, lang('Sales.cash') => 60.00], rules: $rules);
+
+        $this->assertSame(20.6, $this->rewardBalance($customerId));
+        $used = Database::connect()->table('sales_reward_points')->where('sale_id', $saleId)->get()->getRow()->used;
+        $this->assertSame(80.0, (float) $used);
+
+        $refused = $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.rewards') => 11.00, lang('Sales.cash') => 89.00], rules: $rules);
+        $this->assertSame(INSUFFICIENT_REWARD_POINTS, $refused);
+        $this->assertSame(20.6, $this->rewardBalance($customerId));
     }
 
     public function testSaveValue_EarnsNothingOnPointsSpent(): void

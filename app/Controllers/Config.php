@@ -7,6 +7,7 @@ use App\Libraries\AiChatSettings;
 use App\Libraries\Barcode_lib;
 use App\Libraries\CustomerDisplay;
 use App\Libraries\Mailchimp_lib;
+use App\Libraries\LoyaltyRules;
 use App\Libraries\ManagerApproval;
 use App\Libraries\Receiving_lib;
 use App\Libraries\Sale_lib;
@@ -1379,13 +1380,18 @@ class Config extends Secure_Controller
       */
     public function postSaveRewards(): ResponseInterface
     {
+        $defaultPackage = (int) $this->request->getPost('loyalty_default_package', FILTER_SANITIZE_NUMBER_INT);
+        $loyaltyRules = $this->postedLoyaltyRules();
+        if ($loyaltyRules === null) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Config.loyalty_rules_invalid')]);
+        }
+
         $this->db->transStart();
 
         $customer_reward_enable = $this->request->getPost('customer_reward_enable') != null;
 
-        $defaultPackage = (int) $this->request->getPost('loyalty_default_package', FILTER_SANITIZE_NUMBER_INT);
 
-        $this->appconfig->save(['customer_reward_enable' => $customer_reward_enable]);
+        $this->appconfig->batch_save(['customer_reward_enable' => $customer_reward_enable] + $loyaltyRules);
 
         if ($customer_reward_enable) {
             $not_to_delete = [];
@@ -1426,6 +1432,41 @@ class Config extends Secure_Controller
         $success = $this->db->transStatus();
 
         return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
+    }
+
+    /**
+     * @return array<string, string>|null the earning and redeeming rules, empty when the form did not send them,
+     *                                    or null when one is not allowed
+     */
+    private function postedLoyaltyRules(): ?array
+    {
+        $earnMode = $this->request->getPost('loyalty_earn_mode');
+        if ($earnMode === null) {
+            return [];
+        }
+        if (!in_array($earnMode, LoyaltyRules::EARN_MODES, true)) {
+            return null;
+        }
+
+        $rules = [
+            'loyalty_earn_mode'       => $earnMode,
+            'loyalty_redeem_approval' => $this->request->getPost('loyalty_redeem_approval') === null ? '0' : '1',
+        ];
+        $lowest = [
+            'loyalty_spend_per_point'    => 0.01,
+            'loyalty_point_value'        => 0.01,
+            'loyalty_redeem_min_points'  => 0,
+            'loyalty_redeem_max_percent' => 0.01,
+        ];
+        foreach ($lowest as $key => $least) {
+            $value = parse_decimals(trim((string) $this->request->getPost($key)));
+            if (!is_numeric($value) || round((float) $value, 2) < $least || ($key === 'loyalty_redeem_max_percent' && $value > 100)) {
+                return null;
+            }
+            $rules[$key] = (string) round((float) $value, 2);
+        }
+
+        return $rules;
     }
 
     /**

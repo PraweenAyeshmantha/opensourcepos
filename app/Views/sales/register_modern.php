@@ -136,7 +136,7 @@ $paymentHints = [];
 foreach ($payment_options as $paymentKey => $paymentLabel) {
     $paymentHints[$paymentKey] = match (true) {
         $paymentKey === lang('Sales.giftcard')                     => lang('Sales.giftcard_number'),
-        $paymentKey === lang('Sales.rewards')                      => lang('Customers.available_points') . ' ' . ($customer_rewards['points'] ?? 0),
+        $paymentKey === lang('Sales.rewards')                      => $rewards_redeemable == 0 ? lang('Customers.available_points') . ' ' . ($customer_rewards['points'] ?? 0) : to_currency((string) $rewards_redeemable),
         $paymentKey === lang('Sales.due')                          => lang('Sales.customer') . ' ' . lang('Sales.customer_required'),
         in_array($paymentKey, $reference_code_payment_types, true) => lang('Sales.reference_code'),
         $paymentKey === lang('Sales.cash')                         => to_currency((string) $cashDue),
@@ -172,6 +172,8 @@ $posConfig = [
     'paymentType'        => $selected_payment_type,
     'cashType'           => lang('Sales.cash'),
     'giftcardType'       => lang('Sales.giftcard'),
+    'rewardsType'        => lang('Sales.rewards'),
+    'rewardsAmount'      => to_currency_no_money((string) $rewards_redeemable),
     'referenceTypes'     => array_values($reference_code_payment_types),
     'stockLocation'      => $stock_location,
     'dinnerTable'        => $config['dinner_table_enable'] ? $selected_table : null,
@@ -244,6 +246,6 @@ $posConfig = [
 </div>
 
 <?php if (empty($registerFragment)): ?>
-<script src="<?= base_url('js/pos_modern.js?v=5') ?>"></script>
+<script src="<?= base_url('js/pos_modern.js?v=6') ?>"></script>
 <?= view('partial/footer') ?>
 <?php endif; ?>

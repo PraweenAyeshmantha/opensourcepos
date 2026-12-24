@@ -22,7 +22,7 @@
                     <div class="alert alert-danger" role="alert"><?= esc($approval['error']) ?></div>
                 <?php endif; ?>
                 <div class="form-group"><label for="approval-username"><?= lang('Approvals.manager_username') ?></label><input id="approval-username" name="approval_username" class="form-control" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
-                <div class="form-group"><label for="approval-password"><?= lang('Approvals.manager_password') ?></label><input id="approval-password" name="approval_password" type="password" class="form-control" autocomplete="off" required></div>
+                <div class="form-group"><label for="approval-password"><?= lang('Approvals.manager_password') ?></label><input id="approval-password" name="approval_password" type="password" class="form-control" autocomplete="new-password" required></div>
                 <div class="form-group"><label for="approval-reason"><?= lang('Approvals.reason_optional') ?></label><input id="approval-reason" name="approval_reason" class="form-control" maxlength="255" value="<?= esc($approval['reason'], 'attr') ?>"></div>
             </div>
             <div class="modal-footer">

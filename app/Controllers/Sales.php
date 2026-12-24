@@ -6,6 +6,7 @@ use App\Libraries\Barcode_lib;
 use App\Libraries\CustomerDisplay;
 use InvalidArgumentException;
 use App\Libraries\Email_lib;
+use App\Libraries\LoyaltyRules;
 use App\Libraries\ManagerApproval;
 use App\Libraries\PromotionDiscount;
 use App\Libraries\MobileNumber;
@@ -640,25 +641,8 @@ class Sales extends Secure_Controller
                 $customerId = $this->sale_lib->get_customer();
                 $packageId = $this->customer->get_info($customerId)->package_id;
                 if (!empty($packageId)) {
-                    $points = $this->customer->get_info($customerId)->points;
-                    $points = ($points == null ? 0 : $points);
-
-                    $payments = $this->sale_lib->getPayments();
-                    $currentPaymentsWithRewards = isset($payments[$paymentType]) ? $payments[$paymentType]['payment_amount'] : 0;
-                    $curRewardsValue = $points;
-
-                    if (($curRewardsValue - $currentPaymentsWithRewards) <= 0) {
-                        $data['error'] = lang('Sales.rewards_remaining_balance') . to_currency($curRewardsValue);
-                    } else {
-                        $newRewardValue = $points - $this->sale_lib->get_amount_due();
-                        $newRewardValue = max($newRewardValue, 0);
-                        $this->sale_lib->set_rewards_remainder($newRewardValue);
-                        $newRewardValue = str_replace('$', '\$', to_currency($newRewardValue));
-                        $data['warning'] = lang('Sales.rewards_remaining_balance') . $newRewardValue;
-                        $amountTendered = min($this->sale_lib->get_amount_due(), $points);
-
-                        $this->sale_lib->addPayment($paymentType, $amountTendered);
-                    }
+                    $points = (float) $this->customer->get_info($customerId)->points;
+                    $data = $this->addRewardsPayment($points, (float) parse_decimals($this->request->getPost('amount_tendered')));
                 }
             } elseif ($paymentType === lang('Sales.cash')) {
                 $amountDue = $this->sale_lib->get_total();
@@ -678,6 +662,78 @@ class Sales extends Secure_Controller
         }
 
         return $this->reload($data);
+    }
+
+    /**
+     * Pays with points: the amount typed, or as much as the shop's rules, the balance and the bill allow.
+     *
+     * @return array<string, string> the message for the register
+     */
+    private function addRewardsPayment(float $points, float $amount): array
+    {
+        $paymentType = lang('Sales.rewards');
+        $rules = new LoyaltyRules($this->config);
+        $due = $this->sale_lib->get_amount_due();
+        $paid = $this->rewardsPaid();
+        $available = $this->redeemableRewards($points);
+
+        if ((float) $due > 0) {
+            $total = (float) $this->sale_lib->get_total(false);
+            $allowed = $amount > 0 ? min($available, $amount) : $available;
+            if ($available <= 0 && $rules->valueOf($points) - $paid <= 0) {
+                return ['error' => lang('Sales.rewards_remaining_balance') . to_currency((string) $rules->valueOf($points))];
+            }
+            if ($available <= 0 && $paid > 0) {
+                return ['error' => lang('Sales.rewards_limit', [to_currency((string) $rules->redeemLimit($total))])];
+            }
+            if ($available <= 0 || !$rules->meetsMinimum($paid + $allowed)) {
+                $most = min($points, $rules->pointsFor($rules->redeemLimit($total)));
+
+                return ['error' => lang('Sales.rewards_minimum', [$rules->minPoints(), $most])];
+            }
+            $available = $allowed;
+        }
+
+        // The untouched amount due keeps the decimals that decide whether the sale is paid.
+        $this->sale_lib->addPayment($paymentType, $available === (float) $due ? $due : (string) $available);
+        $remaining = $rules->valueOf(max(0, $points - $rules->pointsFor($paid + $available)));
+        $this->sale_lib->set_rewards_remainder((string) $remaining);
+
+        return ['warning' => lang('Sales.rewards_remaining_balance') . to_currency((string) $remaining)];
+    }
+
+    private function rewardsPaid(): float
+    {
+        return (float) ($this->sale_lib->getPayments()[lang('Sales.rewards')]['payment_amount'] ?? 0);
+    }
+
+    /**
+     * What points can still pay on the current sale. A refund can be given in points in full.
+     */
+    private function redeemableRewards(float $points): float
+    {
+        $due = (float) $this->sale_lib->get_amount_due();
+
+        return $due <= 0 ? $due : (new LoyaltyRules($this->config))
+            ->redeemable($points, (float) $this->sale_lib->get_total(false), $due, $this->rewardsPaid());
+    }
+
+    /**
+     * The cart can change after points are added, so the rules are checked again when the sale is completed.
+     */
+    private function rewardsPaymentError(): ?string
+    {
+        $paid = $this->rewardsPaid();
+        if ($paid <= 0) {
+            return null;
+        }
+        $rules = new LoyaltyRules($this->config);
+        $limit = $rules->redeemLimit((float) $this->sale_lib->get_total(false));
+        if (round($paid - $limit, totals_decimals()) > 0) {
+            return lang('Sales.rewards_limit', [to_currency((string) $limit)]);
+        }
+
+        return $rules->meetsMinimum($paid) ? null : lang('Sales.rewards_minimum', [$rules->minPoints(), $rules->pointsFor($limit)]);
     }
 
     /**
@@ -1365,6 +1421,12 @@ class Sales extends Secure_Controller
         }
 
         if (!$this->sale_lib->is_quote_mode() && !$this->sale_lib->is_work_order_mode()) {
+            $rewardsError = $this->rewardsPaymentError();
+            if ($rewardsError !== null) {
+                $data['error'] = $rewardsError;
+                return $this->reload($data);
+            }
+
             $approvalBlock = $this->requireApproval($employeeId, (int) $customerId, $data['cart']);
             if ($approvalBlock !== null) {
                 return $approvalBlock;
@@ -1853,12 +1915,22 @@ class Sales extends Secure_Controller
     {
         $this->pendingApproval = null;
         $approval = new ManagerApproval($this->config);
-        if (!$approval->enabled()) {
-            return null;
+        $requests = [];
+        if ($approval->enabled()) {
+            [$baseDiscount, $baseDiscountType] = $this->automaticDiscount($customerId);
+            $requests = $approval->requests($cart, $baseDiscount, $baseDiscountType, fn (array $line): ?string => $this->promotionPercent($line));
         }
 
-        [$baseDiscount, $baseDiscountType] = $this->automaticDiscount($customerId);
-        $requests = $approval->requests($cart, $baseDiscount, $baseDiscountType, fn (array $line): ?string => $this->promotionPercent($line));
+        // Has its own switch in the reward settings, because a mobile number alone identifies the customer.
+        $rules = new LoyaltyRules($this->config);
+        $rewardsPaid = $this->rewardsPaid();
+        if ($rewardsPaid > 0 && $rules->approvalRequired()) {
+            $requests[] = [
+                'action' => ManagerApproval::ACTION_REDEEM,
+                'amount' => (string) $rewardsPaid,
+                'detail' => ['points' => $rules->pointsFor($rewardsPaid)],
+            ];
+        }
         if ($requests === []) {
             return null;
         }
@@ -1952,6 +2024,8 @@ class Sales extends Secure_Controller
             $detail = $request['detail'];
             if ($request['action'] === ManagerApproval::ACTION_RETURN) {
                 $lines[] = lang($detail['without_receipt'] ? 'Approvals.request_return_no_receipt' : 'Approvals.request_return', [$amount]);
+            } elseif ($request['action'] === ManagerApproval::ACTION_REDEEM) {
+                $lines[] = lang('Approvals.request_redeem', [$amount, $detail['points']]);
             } elseif (bccomp($detail['percent_limit'], '0', 4) > 0 && bccomp($detail['percent'], $detail['percent_limit'], 4) > 0) {
                 $lines[] = lang('Approvals.request_discount_percent', [$amount, $detail['percent'], $detail['percent_limit']]);
             } elseif (bccomp($detail['amount_limit'], '0', 4) > 0) {
@@ -2046,6 +2120,7 @@ class Sales extends Secure_Controller
         $data['comment'] = $this->sale_lib->get_comment();
         $data['email_receipt'] = $this->sale_lib->is_email_receipt();
 
+        $data['rewards_redeemable'] = isset($data['customer_rewards']) ? $this->redeemableRewards($data['customer_rewards']['points']) : 0;
         if ($customer_info && $this->config['customer_reward_enable']) {
             $data['payment_options'] = $this->sale->get_payment_options(true, true);
         } else {
@@ -2202,8 +2277,8 @@ class Sales extends Secure_Controller
 
         $data['balance_due'] = $balanceDue != 0;
 
-        // Don't allow gift card to be a payment option in a sale transaction edit because it's a complex change
-        $paymentOptions = $this->sale->get_payment_options(false);
+        // Gift cards and points can't be chosen in a sale transaction edit, which moves neither balance
+        $paymentOptions = $this->sale->get_payment_options(false, false);
 
         if ($this->sale_lib->reset_cash_rounding()) {
             $paymentOptions[lang('Sales.cash_adjustment')] = lang('Sales.cash_adjustment');
@@ -2272,6 +2347,19 @@ class Sales extends Secure_Controller
                 return $this->response->setJSON(['success' => false, 'message' => lang('Sales.unsuccessfully_restored')]);
             }
         }
+    }
+
+    /**
+     * Editing a sale does not move points, so what was paid with them has to stay as it was.
+     */
+    private function changesRewardsPayment(int $saleId, array $payments): bool
+    {
+        $paidWithPoints = static fn (array $rows): float => round(array_sum(array_map(
+            static fn (array $row): float => html_entity_decode((string) $row['payment_type'], ENT_QUOTES) === lang('Sales.rewards') ? (float) $row['payment_amount'] : 0.0,
+            $rows
+        )), totals_decimals());
+
+        return $paidWithPoints($payments) !== $paidWithPoints($this->sale->get_sale_payments($saleId)->getResultArray());
     }
 
     /**
@@ -2392,6 +2480,10 @@ class Sales extends Secure_Controller
                 'employee_id'     => $employeeId,
                 'reference_code'  => $referenceCodeNew,
             ];
+        }
+
+        if ($this->changesRewardsPayment($saleId, $saleData['payments'] ?? [])) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Sales.rewards_edit_blocked'), 'id' => $saleId]);
         }
 
         $inventory->update('POS ' . $saleId, ['trans_date' => $saleTime]);    // TODO: Reflection Exception

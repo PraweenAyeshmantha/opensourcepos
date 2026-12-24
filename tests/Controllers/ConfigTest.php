@@ -1495,4 +1495,39 @@ class ConfigTest extends CIUnitTestCase
             $this->post('/config/saveRewards', []);
         }
     }
+
+    public function testPostSaveRewards_AcceptsOnlyValidLoyaltyRules(): void
+    {
+        $this->resetSession();
+        $config = config(OSPOS::class);
+        $before = array_filter($config->settings, static fn (string $key): bool => str_starts_with($key, 'loyalty_'), ARRAY_FILTER_USE_KEY);
+        $rules  = [
+            'loyalty_earn_mode'          => 'package',
+            'loyalty_spend_per_point'    => '50',
+            'loyalty_point_value'        => '0.5',
+            'loyalty_redeem_min_points'  => '0',
+            'loyalty_redeem_max_percent' => '75',
+        ];
+        $save = fn (array $post): bool => json_decode($this->post('/config/saveRewards', $post)->getJSON(), true)['success'];
+
+        try {
+            $this->assertTrue($save($rules));
+            $saved = config(OSPOS::class)->settings;
+            $this->assertSame('package', $saved['loyalty_earn_mode']);
+            $this->assertSame('0.5', (string) $saved['loyalty_point_value']);
+            $this->assertSame('0', (string) $saved['loyalty_redeem_min_points']);
+            $this->assertSame('0', (string) $saved['loyalty_redeem_approval']);
+
+            $invalid = [
+                ['loyalty_earn_mode' => 'other'], ['loyalty_spend_per_point' => '0'], ['loyalty_point_value' => '0.001'], ['loyalty_point_value' => ''],
+                ['loyalty_redeem_min_points' => '-1'], ['loyalty_redeem_max_percent' => '101'], ['loyalty_redeem_max_percent' => 'half'],
+            ];
+            foreach ($invalid as $change) {
+                $this->assertFalse($save($change + $rules), json_encode($change));
+            }
+            $this->assertSame('75', (string) config(OSPOS::class)->settings['loyalty_redeem_max_percent']);
+        } finally {
+            model(Appconfig::class)->batch_save($before);
+        }
+    }
 }

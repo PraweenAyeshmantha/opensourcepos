@@ -3,6 +3,7 @@
 return [
     'action'                    => '',
     'action_discount'           => '',
+    'action_redeem'             => '',
     'action_return'             => '',
     'amount'                    => '',
     'approve'                   => '',
@@ -11,6 +12,7 @@ return [
     'detail'                    => '',
     'detail_no_receipt'         => '',
     'detail_percent'            => '',
+    'detail_points'             => '',
     'detail_receipts'           => '',
     'detail_username'           => '',
     'discount_amount'           => '',
@@ -37,6 +39,7 @@ return [
     'request_discount'          => '',
     'request_discount_amount'   => '',
     'request_discount_percent'  => '',
+    'request_redeem'            => '',
     'request_return'            => '',
     'request_return_no_receipt' => '',
     'requested_by'              => '',

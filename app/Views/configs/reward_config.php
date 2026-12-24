@@ -3,6 +3,8 @@
  * @var array $customer_rewards
  * @var array $config
  */
+
+use App\Libraries\LoyaltyRules;
 ?>
 
 <?= form_open('config/saveRewards/', ['id' => 'reward_config_form', 'class' => 'form-horizontal']) ?>
@@ -38,6 +40,64 @@
                 </div>
             </div>
 
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_earn_mode'), 'loyalty_earn_mode', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_dropdown(
+                        'loyalty_earn_mode',
+                        array_combine(LoyaltyRules::EARN_MODES, array_map(static fn (string $mode): string => lang('Config.loyalty_earn_' . $mode), LoyaltyRules::EARN_MODES)),
+                        $config['loyalty_earn_mode'],
+                        'id="loyalty_earn_mode" class="form-control input-sm"'
+                    ) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_earn_mode_help') ?></span>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm" id="loyalty_spend_per_point_group">
+                <?= form_label(lang('Config.loyalty_spend_per_point'), 'loyalty_spend_per_point', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_input(['name' => 'loyalty_spend_per_point', 'id' => 'loyalty_spend_per_point', 'value' => to_decimals((string) $config['loyalty_spend_per_point']), 'inputmode' => 'decimal', 'class' => 'form-control input-sm']) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_spend_per_point_help') ?></span>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_point_value'), 'loyalty_point_value', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_input(['name' => 'loyalty_point_value', 'id' => 'loyalty_point_value', 'value' => to_decimals((string) $config['loyalty_point_value']), 'inputmode' => 'decimal', 'class' => 'form-control input-sm']) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_point_value_help') ?></span>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_redeem_min_points'), 'loyalty_redeem_min_points', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_input(['name' => 'loyalty_redeem_min_points', 'id' => 'loyalty_redeem_min_points', 'value' => to_decimals((string) $config['loyalty_redeem_min_points']), 'inputmode' => 'decimal', 'class' => 'form-control input-sm']) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_redeem_min_points_help') ?></span>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_redeem_max_percent'), 'loyalty_redeem_max_percent', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_input(['name' => 'loyalty_redeem_max_percent', 'id' => 'loyalty_redeem_max_percent', 'value' => to_decimals((string) $config['loyalty_redeem_max_percent']), 'inputmode' => 'decimal', 'class' => 'form-control input-sm']) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_redeem_max_percent_help') ?></span>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_redeem_approval'), 'loyalty_redeem_approval', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_checkbox([
+                        'name'    => 'loyalty_redeem_approval',
+                        'value'   => '1',
+                        'id'      => 'loyalty_redeem_approval',
+                        'checked' => ! empty($config['loyalty_redeem_approval'])
+                    ]) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_redeem_approval_help') ?></span>
+                </div>
+            </div>
+
             <div id="customer_rewards">
                 <?= view('partial/customer_rewards', ['customer_rewards' => $customer_rewards]) ?>
             </div>
@@ -70,6 +130,10 @@
         })();
 
         $("#customer_reward_enable").change(enable_disable_customer_reward_enable);
+
+        const toggleSpendPerPoint = () => $('#loyalty_spend_per_point_group').toggle($('#loyalty_earn_mode').val() === '<?= LoyaltyRules::EARN_AMOUNT ?>');
+        $('#loyalty_earn_mode').on('change', toggleSpendPerPoint);
+        toggleSpendPerPoint();
 
         let table_count = <?= sizeof($customer_rewards) ?>;
 

@@ -13,6 +13,7 @@ class ManagerApproval
 {
     public const ACTION_DISCOUNT     = 'discount';
     public const ACTION_RETURN       = 'return';
+    public const ACTION_REDEEM       = 'redeem';
     public const RETURNS_OFF         = 'off';
     public const RETURNS_NO_RECEIPT  = 'no_receipt';
     public const RETURNS_ALL         = 'all';

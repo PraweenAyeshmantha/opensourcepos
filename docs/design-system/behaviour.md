@@ -67,6 +67,7 @@ The Alt shortcuts configured in OSPOS keep working on top of these. The scanner 
 - Typing a whole mobile number in the customer search and pressing Enter puts that member on the sale. Spaces and `+94` do not matter. A suggestion picked with ↑/↓ or the mouse still wins.
 - With rewards on, an unknown number opens the **Add member** dialog: the number is fixed, the name is optional, and Enter adds the member and puts them on the sale. With rewards off it shows a message.
 - Changing the customer removes a Reward Points payment, because the points belong to the previous customer.
+- The **Reward Points** tile shows, and fills in, the most that points can pay on this bill. When that is nothing it shows the customer's points, and adding the payment says why.
 
 ## Cart lines
 

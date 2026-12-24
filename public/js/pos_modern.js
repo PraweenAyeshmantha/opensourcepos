@@ -947,6 +947,9 @@
     }
 
     function dueFor(method) {
+        if (method === cfg.rewardsType) {
+            return parseNumber(cfg.rewardsAmount);
+        }
         return parseNumber(method === cfg.cashType && cfg.cashMode ? cfg.cashAmountDue : cfg.amountDue);
     }
 

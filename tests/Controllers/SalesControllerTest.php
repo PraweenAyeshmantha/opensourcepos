@@ -3622,4 +3622,219 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertSame($second, (int) session('sales_customer'));
         $this->assertArrayNotHasKey(lang('Sales.rewards'), session('sales_payments') ?? []);
     }
+
+    private const REWARD_RULES = [
+        'customer_reward_enable'     => '1',
+        'approvals_enabled'          => '0',
+        'loyalty_earn_mode'          => 'amount',
+        'loyalty_spend_per_point'    => '100',
+        'loyalty_point_value'        => '1',
+        'loyalty_redeem_min_points'  => '100',
+        'loyalty_redeem_max_percent' => '50',
+        'loyalty_redeem_approval'    => '0',
+    ];
+
+    /**
+     * @return array{0: int, 1: int} The cashier and the customer.
+     */
+    private function buildRewardCart(float $points, string $price = '1000.00'): array
+    {
+        $cashierId  = $this->createBillDiscountEmployee();
+        $customerId = $this->createRewardCustomer($points, 2);
+        $this->buildBillCart($cashierId, 'sale', [[$this->createPricedItem(), $price, '1']]);
+        $this->withSession(array_merge($this->session, ['sales_customer' => $customerId]));
+
+        return [$cashierId, $customerId];
+    }
+
+    private function payWithPoints(string $amount): TestResponse
+    {
+        $response = $this->post('/sales/addPayment', ['payment_type' => lang('Sales.rewards'), 'amount_tendered' => $amount]);
+        $response->assertStatus(200);
+        $this->withSession();
+
+        return $response;
+    }
+
+    private function pointsPayment(): ?float
+    {
+        $payment = session('sales_payments')[lang('Sales.rewards')] ?? null;
+
+        return $payment === null ? null : (float) $payment['payment_amount'];
+    }
+
+    /**
+     * @return array{0: TestResponse, 1: ?int} The response and the new sale id, or null when nothing was saved.
+     */
+    private function completeWithPoints(float $points, float $cash, array $post = []): array
+    {
+        $rows = [];
+        foreach ([lang('Sales.rewards') => $points, lang('Sales.cash') => $cash] as $type => $amount) {
+            $rows[$type] = ['payment_type' => $type, 'payment_amount' => (string) $amount, 'cash_refund' => 0, 'cash_adjustment' => 0, 'reference_code' => null];
+        }
+        $this->withSession(array_merge($this->session, ['sales_payments' => $rows]));
+        $db     = Database::connect();
+        $before = (int) $db->table('sales')->selectMax('sale_id')->get()->getRow()->sale_id;
+        $this->dropSaleTempTables();
+
+        $response = $this->post('/sales/complete', $post);
+
+        $response->assertStatus(200);
+        $this->withSession();
+        $after = (int) $db->table('sales')->selectMax('sale_id')->get()->getRow()->sale_id;
+
+        return [$response, $after > $before ? $after : null];
+    }
+
+    public function testPostAddPayment_LimitsPointsToShareOfBill(): void
+    {
+        $this->withSettings(self::REWARD_RULES, function (): void {
+            $this->buildRewardCart(800);
+
+            $this->payWithPoints('1000');
+            $this->assertSame(500.0, $this->pointsPayment());
+
+            $this->payWithPoints('500')->assertSee('at most');
+            $this->assertSame(500.0, $this->pointsPayment());
+        });
+    }
+
+    public function testPostAddPayment_AcceptsSmallerPointsAmount(): void
+    {
+        $this->withSettings(self::REWARD_RULES, function (): void {
+            $this->buildRewardCart(800);
+
+            $this->payWithPoints('150');
+
+            $this->assertSame(150.0, $this->pointsPayment());
+        });
+    }
+
+    public function testPostAddPayment_RejectsPointsBelowMinimum(): void
+    {
+        $this->withSettings(self::REWARD_RULES, function (): void {
+            $this->buildRewardCart(800);
+            $this->payWithPoints('99')->assertSee('At least 100 points');
+            $this->assertNull($this->pointsPayment());
+
+            $this->buildRewardCart(60);
+            $this->payWithPoints('1000')->assertSee('up to 60');
+            $this->assertNull($this->pointsPayment());
+        });
+    }
+
+    public function testPostAddPayment_UsesPointValue(): void
+    {
+        $this->withSettings(['loyalty_point_value' => '0.5'] + self::REWARD_RULES, function (): void {
+            $this->buildRewardCart(300);
+
+            $this->payWithPoints('1000');
+
+            $this->assertSame(150.0, $this->pointsPayment());
+        });
+    }
+
+    public function testPostAddPayment_AcceptsRefundInPointsWithoutLimits(): void
+    {
+        $this->withSettings(self::REWARD_RULES, function (): void {
+            $customerId = $this->createRewardCustomer(0, 2);
+            $this->buildBillCart($this->createBillDiscountEmployee(), 'return', [[$this->createPricedItem(), '40.00', '-1']]);
+            $this->withSession(array_merge($this->session, ['sales_customer' => $customerId]));
+
+            $this->payWithPoints('-40');
+
+            $this->assertSame(-40.0, $this->pointsPayment());
+        });
+    }
+
+    public function testPostComplete_AcceptsPointsWithinRules(): void
+    {
+        $this->withSettings(self::REWARD_RULES, function (): void {
+            [, $customerId] = $this->buildRewardCart(800);
+
+            [, $saleId] = $this->completeWithPoints(500, 500);
+
+            $this->assertNotNull($saleId);
+            $this->assertSame(305.0, $this->rewardBalance($customerId));
+        });
+    }
+
+    public function testPostComplete_RejectsPointsOutsideRules(): void
+    {
+        $this->withSettings(self::REWARD_RULES, function (): void {
+            [, $customerId] = $this->buildRewardCart(800);
+
+            [$response, $saleId] = $this->completeWithPoints(600, 400);
+            $this->assertNull($saleId);
+            $response->assertSee('at most');
+
+            [$response, $saleId] = $this->completeWithPoints(50, 950);
+            $this->assertNull($saleId);
+            $response->assertSee('At least 100 points');
+            $this->assertSame(800.0, $this->rewardBalance($customerId));
+        });
+    }
+
+    public function testPostComplete_RequiresApprovalForPoints(): void
+    {
+        $this->withSettings(['loyalty_redeem_approval' => '1'] + self::REWARD_RULES, function (): void {
+            [$cashierId, $customerId] = $this->buildRewardCart(800);
+            [$managerId, $managerName] = $this->createApprover();
+
+            [$response, $saleId] = $this->completeWithPoints(500, 500);
+            $this->assertNull($saleId);
+            $response->assertSee('approval_username');
+            $response->assertSee('with 500 points');
+            $this->assertSame(800.0, $this->rewardBalance($customerId));
+
+            [, $saleId] = $this->completeWithPoints(500, 500, ['approval_username' => $managerName, 'approval_password' => 'password123']);
+            $this->assertNotNull($saleId);
+            $this->assertSame(305.0, $this->rewardBalance($customerId));
+            $row = Database::connect()->table('approval_log')->where('sale_id', $saleId)->get()->getRowArray();
+            $this->assertSame('redeem', $row['action']);
+            $this->assertSame($cashierId, (int) $row['requested_by']);
+            $this->assertSame($managerId, (int) $row['approved_by']);
+            $this->assertSame(500.0, (float) $row['amount']);
+        });
+    }
+
+    public function testPostComplete_AcceptsCashWithoutPointsApproval(): void
+    {
+        $this->withSettings(['loyalty_redeem_approval' => '1'] + self::REWARD_RULES, function (): void {
+            [, $customerId] = $this->buildRewardCart(800);
+
+            $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-03-20');
+
+            $this->assertSame(810.0, $this->rewardBalance($customerId));
+        });
+    }
+
+    public function testPostSave_RejectsChangingPointsPayment(): void
+    {
+        $supervisorId = $this->createReportsSalesEmployee();
+        $saleId       = $this->createSale($supervisorId);
+        $this->loginAs($supervisorId);
+        $db = Database::connect();
+        $db->table('sales_payments')->where('sale_id', $saleId)->delete();
+        $payment = ['sale_id' => $saleId, 'cash_refund' => 0, 'cash_adjustment' => 0, 'employee_id' => $supervisorId, 'reference_code' => ''];
+        $db->table('sales_payments')->insert(['payment_type' => lang('Sales.rewards'), 'payment_amount' => 30] + $payment);
+        $pointsId = $db->insertID();
+        $db->table('sales_payments')->insert(['payment_type' => lang('Sales.cash'), 'payment_amount' => 70] + $payment);
+        $cashId = $db->insertID();
+
+        $save = function (string $first, string $second) use ($saleId, $supervisorId, $pointsId, $cashId): bool {
+            $response = $this->post('/sales/save/' . $saleId, [
+                'date' => date('m/d/Y H:i:s'), 'customer_id' => '', 'employee_id' => $supervisorId, 'comment' => '', 'invoice_number' => '',
+                'number_of_payments' => 2, 'payment_type_new' => PAYMENT_TYPE_UNASSIGNED, 'payment_amount_new' => '',
+                'payment_id_0' => $pointsId, 'payment_type_0' => $first, 'payment_amount_0' => '30.00', 'refund_type_0' => lang('Sales.cash'), 'refund_amount_0' => '0.00', 'reference_code_0' => '',
+                'payment_id_1' => $cashId, 'payment_type_1' => $second, 'payment_amount_1' => '70.00', 'refund_type_1' => lang('Sales.cash'), 'refund_amount_1' => '0.00', 'reference_code_1' => '',
+            ]);
+
+            return json_decode($response->getJSON(), true)['success'];
+        };
+
+        $this->assertFalse($save(lang('Sales.cash'), lang('Sales.cash')));
+        $this->assertFalse($save(lang('Sales.rewards'), lang('Sales.rewards')));
+        $this->assertTrue($save(lang('Sales.rewards'), lang('Sales.debit')));
+    }
 }
