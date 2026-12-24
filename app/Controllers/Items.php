@@ -1259,8 +1259,8 @@ class Items extends Secure_Controller
                             $itemData['allow_alt_description'] = $row['Allow Alt Description'] === '' ? null : $row['Allow Alt Description'];
                             $itemData['is_serialized'] = $row['Item has Serial Number'] === '' ? null : $row['Item has Serial Number'];
                         } else {
-                            $itemData['allow_alt_description'] = $row['Allow Alt Description'] === '' ? '0' : '1';
-                            $itemData['is_serialized'] = $row['Item has Serial Number'] === '' ? '0' : '1';
+                            $itemData['allow_alt_description'] = empty(trim($row['Allow Alt Description'])) ? '0' : '1';
+                            $itemData['is_serialized'] = empty(trim($row['Item has Serial Number'])) ? '0' : '1';
                         }
 
                         if (!empty($row['Barcode'])) {

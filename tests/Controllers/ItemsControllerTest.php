@@ -1471,6 +1471,70 @@ class ItemsControllerTest extends CIUnitTestCase
         $this->assertTrue($isValid, 'Valid location name should pass validation');
     }
 
+    public function testPostImportCsvFile_TreatsZeroAndBlankFlagsAsOff(): void
+    {
+        $names = $this->importItemsWithFlags(['0', '', ' 0 ']);
+
+        foreach ($names as $name) {
+            $this->seeInDatabase('items', ['name' => $name, 'is_serialized' => 0, 'allow_alt_description' => 0]);
+        }
+    }
+
+    public function testPostImportCsvFile_AcceptsOneAsFlagOn(): void
+    {
+        [$name] = $this->importItemsWithFlags(['1']);
+
+        $this->seeInDatabase('items', ['name' => $name, 'is_serialized' => 1, 'allow_alt_description' => 1]);
+    }
+
+    private function importItemsWithFlags(array $flags): array
+    {
+        $this->loginAsItemsEmployee($this->createItemsEmployee());
+
+        $location = $this->stock_location->get_location_name(1);
+        $headerLine = substr(generate_import_items_csv([1 => $location], $this->attribute->getDefinitionNames()), 3);
+        $headers = array_unique(str_getcsv($headerLine, ',', '"', '\\'));
+        $names = [];
+        $tempFile = tempnam(sys_get_temp_dir(), 'csv_test_');
+        $handle = fopen($tempFile, 'w');
+        fputcsv($handle, $headers, ',', '"', '\\');
+
+        foreach ($flags as $flag) {
+            $names[] = $name = uniqid('CSV flag item ');
+            fputcsv($handle, array_merge(array_fill_keys($headers, ''), [
+                'Item Name'              => $name,
+                'Category'               => 'Test Category',
+                'Cost Price'             => '1.00',
+                'Unit Price'             => '5.00',
+                'Reorder Level'          => '0',
+                'Allow Alt Description'  => $flag,
+                'Item has Serial Number' => $flag,
+                "location_$location"     => '1',
+            ]), ',', '"', '\\');
+        }
+        fclose($handle);
+
+        $_FILES['file_path'] = [
+            'name'     => 'items.csv',
+            'type'     => 'text/csv',
+            'tmp_name' => $tempFile,
+            'error'    => UPLOAD_ERR_OK,
+            'size'     => filesize($tempFile),
+        ];
+
+        try {
+            $response = $this->post('/items/importCsvFile');
+        } finally {
+            unset($_FILES['file_path']);
+            unlink($tempFile);
+        }
+
+        $response->assertStatus(200);
+        $this->assertTrue(json_decode($response->getJSON(), true)['success'], $response->getJSON());
+
+        return $names;
+    }
+
     public function testGetIndex_RendersFilterChipsOverTheOriginalMultiselect(): void
     {
         config(OSPOS::class)->update_settings();
