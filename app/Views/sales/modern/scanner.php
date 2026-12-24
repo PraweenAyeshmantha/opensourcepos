@@ -123,6 +123,9 @@ $functionKeys = [
                         <?php if (! empty($customer_rewards)): ?>
                             <span class="pm-tag pm-tag-gold"><?= esc($customer_rewards['package_name']) ?></span>
                             <span class="pm-tag pm-tag-green"><?= esc(lang('Customers.available_points') . ' ' . $customer_rewards['points']) ?></span>
+                            <?php if (! empty($customer_rewards['double'])): ?>
+                                <span class="pm-tag pm-tag-gold"><?= esc(lang('Sales.rewards_double')) ?></span>
+                            <?php endif; ?>
                         <?php endif; ?>
                         <?php if ((float) $customer_discount > 0): ?>
                             <span class="pm-tag pm-tag-blue"><?= esc(lang('Sales.customer_discount') . ' ' . (((int) $customer_discount_type === FIXED) ? to_currency((string) $customer_discount) : to_decimals((string) $customer_discount) . '%')) ?></span>

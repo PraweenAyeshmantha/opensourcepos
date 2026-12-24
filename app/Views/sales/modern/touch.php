@@ -78,6 +78,7 @@
                 <div class="pm-customer-text">
                     <a class="pm-customer-name modal-dlg" href="<?= site_url("customers/view/{$customer_id}") ?>" data-btn-submit="<?= lang('Common.submit') ?>" title="<?= esc(lang('Customers.update'), 'attr') ?>"><?= esc($customer) ?></a>
                     <div class="pm-customer-meta"><?= esc(implode(' · ', array_filter([
+                        ! empty($customer_rewards['double']) ? lang('Sales.rewards_double') : '',
                         ! empty($customer_rewards) ? $customer_rewards['package_name'] : '',
                         ! empty($customer_rewards) ? lang('Customers.available_points') . ' ' . $customer_rewards['points'] : '',
                         (float) $customer_discount > 0 ? lang('Sales.customer_discount') . ' ' . (((int) $customer_discount_type === FIXED) ? to_currency((string) $customer_discount) : to_decimals((string) $customer_discount) . '%') : '',

@@ -99,6 +99,21 @@ use App\Libraries\LoyaltyRules;
             </div>
 
             <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_double_from'), 'loyalty_double_from', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_input(['type' => 'date', 'name' => 'loyalty_double_from', 'id' => 'loyalty_double_from', 'value' => $config['loyalty_double_from'] ?? '', 'class' => 'form-control input-sm']) ?>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_double_to'), 'loyalty_double_to', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_input(['type' => 'date', 'name' => 'loyalty_double_to', 'id' => 'loyalty_double_to', 'value' => $config['loyalty_double_to'] ?? '', 'class' => 'form-control input-sm']) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_double_help') ?></span>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.loyalty_expiry_months'), 'loyalty_expiry_months', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
                 <div class="col-xs-9 col-md-5">
                     <?= form_input(['name' => 'loyalty_expiry_months', 'id' => 'loyalty_expiry_months', 'value' => (int) ($config['loyalty_expiry_months'] ?? 0), 'inputmode' => 'numeric', 'class' => 'form-control input-sm']) ?>

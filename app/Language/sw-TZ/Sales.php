@@ -266,6 +266,8 @@ return [
     'rewards'                           => 'Pointi za Zawadi',
     'rewards_balance'                   => 'Salio la Pointi za Zawadi',
     'rewards_customer_blocked'          => '',
+    'rewards_double'                    => '',
+    'rewards_double_earned'             => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_expire_on'                 => '',

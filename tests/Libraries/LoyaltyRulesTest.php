@@ -27,6 +27,18 @@ class LoyaltyRulesTest extends CIUnitTestCase
         $this->assertSame(-1.55, $this->rules()->pointsEarned(-155, 10));
     }
 
+    public function testMultiplierOn_IncludesFirstAndLastDay(): void
+    {
+        $rules = $this->rules(['loyalty_double_from' => '2026-12-30', 'loyalty_double_to' => '2027-01-02']);
+
+        foreach (['2026-12-29 23:59:59' => 1, '2026-12-30 00:00:00' => 2, '2027-01-02 23:59:59' => 2, '2027-01-03 00:00:00' => 1] as $time => $expected) {
+            $this->assertSame($expected, $rules->multiplierOn($time), $time);
+        }
+        $this->assertSame(1, $this->rules()->multiplierOn('2026-12-30'));
+        $this->assertSame(1, $this->rules(['loyalty_double_from' => '2026-12-30', 'loyalty_double_to' => ''])->multiplierOn('2026-12-30'));
+        $this->assertSame(3.1, $rules->pointsEarned(155, 10, 2));
+    }
+
     public function testPointsEarned_UsesPackagePercent(): void
     {
         $this->assertSame(15.5, $this->rules(['loyalty_earn_mode' => 'package'])->pointsEarned(155, 10));

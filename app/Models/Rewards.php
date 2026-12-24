@@ -17,7 +17,8 @@ class Rewards extends Model    // TODO: This class is named with plural while th
     protected $allowedFields = [
         'sale_id',
         'earned',
-        'used'
+        'used',
+        'multiplier'
     ];
 
     /**

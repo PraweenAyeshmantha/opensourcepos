@@ -3010,6 +3010,28 @@ class SalesControllerTest extends CIUnitTestCase
         });
     }
 
+    public function testPostComplete_TakesBackDoublePointsOnReceiptReturn(): void
+    {
+        $customerId = $this->createRewardCustomer(50, 1);
+        $points     = static fn (): float => (float) model(Customer::class)->get_info($customerId)->points;
+        $cashierId  = $this->createBillDiscountEmployee();
+        $rules      = ['customer_reward_enable' => '1', 'loyalty_earn_mode' => 'amount', 'loyalty_spend_per_point' => '100', 'loyalty_tiers' => '0', 'loyalty_expiry_months' => '0'];
+        $today      = date('Y-m-d');
+
+        $this->withSettings($rules + ['loyalty_double_from' => $today, 'loyalty_double_to' => $today], function () use ($cashierId, $customerId, $points, &$saleId): void {
+            $this->buildBillCart($cashierId, 'sale', [[$this->createPricedItem(), '400.00', '1']], ['sales_customer' => $customerId]);
+            [$receipt, $saleId] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-03-04');
+            $this->assertSame(58.0, $points());
+            $this->assertStringContainsString(lang('Sales.rewards_double_earned'), $receipt);
+        });
+
+        $this->withSettings($rules + ['loyalty_double_from' => '', 'loyalty_double_to' => ''], function () use ($cashierId, $saleId, $points): void {
+            $this->startReceiptReturn($cashierId, $saleId);
+            $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-03-05');
+            $this->assertSame(50.0, $points());
+        });
+    }
+
     public function testPostComplete_IgnoresApprovalsForQuotes(): void
     {
         $this->withSettings(self::APPROVALS_ON, function (): void {

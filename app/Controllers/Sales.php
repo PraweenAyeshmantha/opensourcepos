@@ -1780,6 +1780,7 @@ class Sales extends Secure_Controller
                 $data['customer_rewards']['package_id'] = $package_id;
                 $data['customer_rewards']['points'] = (float) $points;
                 $data['customer_rewards']['package_name'] = $package_name;
+                $data['customer_rewards']['double'] = !empty($this->config['customer_reward_enable']) && (new LoyaltyRules($this->config))->multiplierOn(date('Y-m-d')) > 1;
             }
 
             if ($stats) {

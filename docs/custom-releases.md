@@ -2,7 +2,22 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
-## 1.17.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+## 1.18.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base c397e4a3c (custom build 1.17.0). Migration `20261225030000_AddLoyaltyDoublePoints` (column `sales_reward_points.multiplier`, settings `loyalty_double_from`, `loyalty_double_to`, empty). See `docs/loyalty.md`.
+
+- Loyalty: a shop can give double points between two dates. The register and the receipt say so. A refund by receipt takes back what the sale earned, even after the last day.
+
+**Rolling back to 1.17.0:** with the older image running, do this in every shop's database, or nobody can sign in. Points already given stay; refunds then take back single points.
+
+```sql
+CREATE TABLE ospos_migrations_1180 AS SELECT * FROM ospos_migrations WHERE version >= '20261225030000';
+DELETE FROM ospos_migrations WHERE version >= '20261225030000';
+```
+
+Before upgrading again: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1180; DROP TABLE ospos_migrations_1180;`
+
+## 1.17.0 (minor) - live 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
 
 Base 0ec5972f9 (custom build 1.16.0). Migration `20261225020000_AddLoyaltyExpiry` (settings `loyalty_expiry_months`, `loyalty_expiry_from`, `loyalty_expiry_checked`). See `docs/loyalty.md`.
 

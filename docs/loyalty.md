@@ -94,6 +94,19 @@ Settings → Reward → Months Without a Purchase Before Points Expire (`loyalty
 - The date is shown on the Points History tab, and on receipts and invoices of sales that moved points. An `expire`
   row in the history records what was taken. Give points back with a correction.
 
+## Double points
+
+Settings → Reward → Double Points From and Until (`loyalty_double_from`, `loyalty_double_to`, empty = off). Every member
+earns twice the points on those days, first and last included, on top of any tier bonus.
+
+- `LoyaltyRules::multiplierOn()` decides by the day the sale is completed. The sale keeps the rate in
+  `sales_reward_points.multiplier`, so the dates can be changed later without touching earlier sales.
+- A refund by receipt takes back points at the rate of that sale. A refund without a receipt, or one that was suspended
+  first, uses the rate of the day of the refund.
+- An exchange for something dearer earns on the difference at the rate of the day.
+- A payment or customer added later uses the rate of the day of the sale.
+- The register shows Double Points next to the member, and the receipt shows Points Earned (Double).
+
 ## Correcting points
 
 With rewards on, an employee with the **Adjust Points** permission (`sales_adjust_points`, under Sales) can add or take
@@ -120,7 +133,7 @@ Deleted customers are left out. Both permissions are given to administrators whe
 ## Plan
 
 **Phase 3:** corrections by hand and the report of outstanding points are done (1.14.0), and automatic
-tiers (1.16.0) and expiry (1.17.0). Next: double points between two dates.
+tiers (1.16.0), expiry (1.17.0) and double points (1.18.0). Possible later: extra points on chosen items.
 
 **Later: one-time code when redeeming.** Needs an SMS gateway. Redeeming should go through one check that can
 later ask for the code. Until then a mobile number alone is enough to spend points, which is why using them needs a

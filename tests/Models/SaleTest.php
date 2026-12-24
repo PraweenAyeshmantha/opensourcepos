@@ -804,15 +804,19 @@ class SaleTest extends CIUnitTestCase
     /**
      * @param array<string, float> $payments amount by payment type
      */
-    private function saveRewardSale(int $customerId, int $status, array $payments, int $saleId = NEW_ENTRY, array $rules = ['loyalty_earn_mode' => 'package']): int
+    private function saveRewardSale(int $customerId, int $status, array $payments, int $saleId = NEW_ENTRY, array $rules = ['loyalty_earn_mode' => 'package'], ?int $receipt = null): int
     {
-        $rules += ['loyalty_tiers' => '0', 'loyalty_spend_per_point' => '100', 'loyalty_point_value' => '1', 'customer_reward_enable' => 1];
+        $rules += ['loyalty_double_from' => '', 'loyalty_double_to' => '', 'loyalty_tiers' => '0', 'loyalty_spend_per_point' => '100', 'loyalty_point_value' => '1', 'customer_reward_enable' => 1];
         config(OSPOS::class)->settings = $rules + config(OSPOS::class)->settings;
 
         $saleStatus = (string) $status;
         $items      = $this->buildCartLine($this->createTestItem(HAS_NO_STOCK), array_sum($payments) < 0 ? -1 : 1, 100.00);
         $salesTaxes = [[], []];
         $lines      = [];
+
+        if ($receipt !== null) {
+            $items[array_key_first($items)]['return_receipt'] = ['sale_id' => $receipt, 'quantity' => '1'];
+        }
 
         foreach ($payments as $type => $amount) {
             $lines[] = ['payment_type' => $type, 'payment_amount' => $amount, 'cash_refund' => 0, 'cash_adjustment' => 0, 'reference_code' => null];
@@ -990,6 +994,63 @@ class SaleTest extends CIUnitTestCase
         $this->assertTrue(model(Sale::class)->delete($saleId, false, true, 1));
 
         $this->assertSame(40.0, $this->rewardBalance($customerId));
+    }
+
+    private function doubleRule(string $from = 'today', string $to = 'today'): array
+    {
+        return self::AMOUNT_RULE + ['loyalty_double_from' => date('Y-m-d', strtotime($from)), 'loyalty_double_to' => date('Y-m-d', strtotime($to))];
+    }
+
+    public function testDoublePoints_ApplyOnlyBetweenTheDates(): void
+    {
+        $customerId = $this->createRewardCustomer(0, self::BRONZE_TEN_PERCENT);
+        $cash       = [lang('Sales.cash') => 500.00];
+
+        $saleId = $this->saveRewardSale($customerId, COMPLETED, $cash, rules: $this->doubleRule());
+        $this->assertSame(10.0, $this->rewardBalance($customerId));
+        $this->assertSame(['earned' => 10.0, 'used' => 0.0, 'balance' => 10.0, 'double' => true], model(LoyaltyTransaction::class)->getSaleSummary($saleId, $customerId));
+
+        $saleId = $this->saveRewardSale($customerId, COMPLETED, $cash, rules: $this->doubleRule('-3 days', '-1 day'));
+        $this->saveRewardSale($customerId, COMPLETED, $cash, rules: $this->doubleRule('+1 day', '+3 days'));
+        $this->assertSame(20.0, $this->rewardBalance($customerId));
+        $this->assertArrayNotHasKey('double', model(LoyaltyTransaction::class)->getSaleSummary($saleId, $customerId));
+    }
+
+    public function testDoublePoints_AreTakenBackAtTheRateOfTheReceipt(): void
+    {
+        $customerId = $this->createRewardCustomer(100, self::BRONZE_TEN_PERCENT);
+        $cash       = [lang('Sales.cash') => 500.00];
+        $refund     = [lang('Sales.cash') => -500.00];
+
+        $double = $this->saveRewardSale($customerId, COMPLETED, $cash, rules: $this->doubleRule());
+        $this->saveRewardSale($customerId, COMPLETED, $refund, rules: self::AMOUNT_RULE, receipt: $double);
+        $this->assertSame(100.0, $this->rewardBalance($customerId));
+
+        $single = $this->saveRewardSale($customerId, COMPLETED, $cash, rules: self::AMOUNT_RULE);
+        $this->saveRewardSale($customerId, COMPLETED, $refund, rules: $this->doubleRule(), receipt: $single);
+        $this->assertSame(100.0, $this->rewardBalance($customerId));
+
+        $this->saveRewardSale($customerId, COMPLETED, $refund, rules: $this->doubleRule());
+        $this->assertSame(90.0, $this->rewardBalance($customerId));
+    }
+
+    public function testDoublePoints_FollowTheDayOfAnEditedSale(): void
+    {
+        $first  = $this->createRewardCustomer(0, self::BRONZE_TEN_PERCENT);
+        $second = $this->createRewardCustomer(0, self::BRONZE_TEN_PERCENT);
+        $cash   = [lang('Sales.cash') => 500.00];
+        $saleId = $this->saveRewardSale($first, COMPLETED, $cash, rules: $this->doubleRule());
+        $nobody = $this->saveRewardSale(NEW_ENTRY, COMPLETED, $cash, rules: $this->doubleRule());
+        Database::connect()->table('sales')->where('sale_id', $nobody)->update(['sale_time' => date('Y-m-d H:i:s', strtotime('-5 days'))]);
+
+        // The dates have moved on: the first sale keeps its rate, the one without a customer uses its own day.
+        config(OSPOS::class)->settings = $this->doubleRule('-6 days', '-4 days') + config(OSPOS::class)->settings;
+        model(Sale::class)->update($saleId, ['customer_id' => $second], 1);
+        $this->assertSame([0.0, 10.0], [$this->rewardBalance($first), $this->rewardBalance($second)]);
+
+        model(Sale::class)->update($nobody, ['customer_id' => $first], 1);
+        $this->assertSame(10.0, $this->rewardBalance($first));
+        $this->assertEquals(2, Database::connect()->table('sales_reward_points')->where('sale_id', $saleId)->get()->getRow()->multiplier);
     }
 
     private const TIER_RULE = ['loyalty_earn_mode' => 'amount', 'loyalty_tiers' => '1'];

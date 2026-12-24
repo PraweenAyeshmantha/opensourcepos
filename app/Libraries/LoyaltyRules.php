@@ -14,6 +14,8 @@ class LoyaltyRules
     public const EARN_PACKAGE = 'package';
     public const EARN_MODES   = [self::EARN_AMOUNT, self::EARN_PACKAGE];
 
+    private const DOUBLE = 2;
+
     private readonly int $decimals;
 
     public function __construct(private readonly array $config, ?int $decimals = null)
@@ -22,15 +24,28 @@ class LoyaltyRules
     }
 
     /**
-     * @param float $amount negative on a refund, which takes points back
+     * @param float $amount     negative on a refund, which takes points back
+     * @param int   $multiplier what multiplierOn() gave for the day of the sale
      */
-    public function pointsEarned(float $amount, float $packagePercent): float
+    public function pointsEarned(float $amount, float $packagePercent, int $multiplier = 1): float
     {
         $points = $this->earnMode() === self::EARN_AMOUNT
             ? $amount / $this->positive('loyalty_spend_per_point', 100) * (1 + $this->tierBonus($packagePercent) / 100)
             : $amount * $packagePercent / 100;
 
-        return round($points, 2);
+        return round($points * $multiplier, 2);
+    }
+
+    /**
+     * 2 on the days a shop gives double points, both the first and the last day included.
+     */
+    public function multiplierOn(string $dateTime): int
+    {
+        $from = (string) ($this->config['loyalty_double_from'] ?? '');
+        $to   = (string) ($this->config['loyalty_double_to'] ?? '');
+        $day  = substr($dateTime, 0, 10);
+
+        return $from !== '' && $to !== '' && $day >= $from && $day <= $to ? self::DOUBLE : 1;
     }
 
     public function pointsFor(float $amount): float
