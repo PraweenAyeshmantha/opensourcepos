@@ -10,6 +10,7 @@ use App\Database\Seeds\TestDatabaseBootstrapSeeder;
 use App\Models\ApprovalLog;
 use App\Models\Employee;
 use Config\OSPOS;
+use Tests\Support\RewardCustomerFixtureTrait;
 
 /**
  * Regression tests for the reports permission bypass
@@ -25,6 +26,7 @@ use Config\OSPOS;
 class ReportsControllerTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
+    use RewardCustomerFixtureTrait;
     use FeatureTestTrait;
 
     protected $migrate     = true;
@@ -347,5 +349,45 @@ class ReportsControllerTest extends CIUnitTestCase
         $response = $this->get('/reports/detailed_approvals/2041-06-01/not-a-date');
 
         $response->assertRedirect();
+    }
+
+    public function testDetailedLoyalty_RejectsEmployeeWithoutGrant(): void
+    {
+        $this->loginAs($this->createNonAdminEmployee(['grants' => [
+            ['permission_id' => 'reports', 'menu_group' => 'home'],
+            ['permission_id' => 'reports_customers', 'menu_group' => 'home'],
+        ]]));
+
+        foreach (['detailed_loyalty', 'detailedLoyalty'] as $report) {
+            try {
+                $response = $this->get("/reports/{$report}");
+                $this->assertStringNotContainsString(lang('Reports.loyalty_worth'), (string) $response->response()->getBody());
+                $response->assertRedirect();
+            } catch (\CodeIgniter\Exceptions\PageNotFoundException) {
+                $this->assertSame('detailedLoyalty', $report);
+            }
+        }
+    }
+
+    public function testDetailedLoyalty_ListsOnlyMembersWithPoints(): void
+    {
+        $this->db->table('customers')->update(['points' => 0], '1 = 1');
+        $member  = $this->createRewardCustomer(150.25, 2);
+        $deleted = $this->createRewardCustomer(70, 2);
+        $this->createRewardCustomer(0, 2);
+        $this->db->table('customers')->where('person_id', $member)->update(['mobile' => '+94770000001']);
+        $this->db->table('customers')->where('person_id', $deleted)->update(['deleted' => 1]);
+        config(OSPOS::class)->settings['loyalty_point_value'] = '2';
+        $this->loginAs($this->createNonAdminEmployee(['grants' => [
+            ['permission_id' => 'reports', 'menu_group' => 'home'],
+            ['permission_id' => 'reports_loyalty', 'menu_group' => 'home'],
+        ]]));
+
+        $response = $this->get('/reports/detailed_loyalty');
+
+        $response->assertStatus(200);
+        $response->assertSee('+94770000001');
+        $response->assertSee('1 member holds');
+        $response->assertSee('300.50');
     }
 }

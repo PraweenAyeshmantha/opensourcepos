@@ -33,6 +33,7 @@ Each shop sets these in Settings > Reward. `App\Libraries\LoyaltyRules` does all
 | Refund | Takes back points on the refunded amount, never below zero |
 | Customer changed on a completed sale | Moves the points it earned to the new customer. A customer added to a sale without one earns on it by today's rules |
 | Payment added to a completed sale | Earns points on it |
+| Points corrected by hand | Adds or takes them, with a reason; refused when the balance is too low |
 | Sale deleted | Returns the points spent and takes back the points earned, never below zero |
 
 `customers.points` holds the balance and `loyalty_transactions` holds every change to it, with the balance after
@@ -63,6 +64,19 @@ the sale is given to another customer it shows theirs. Nothing is printed when t
   display then shortens names (Nimal P.), because anyone can type a number. It takes Sri Lankan numbers only.
 - The traditional register finds members in its customer search but cannot add one by number alone.
 
+## Correcting points
+
+With rewards on, an employee with the **Adjust Points** permission (`sales_adjust_points`, under Sales) can add or take
+points on the Points History tab of a customer. A reason is required and stays in the history with the employee's name.
+The permission sits under Sales because `Employee::has_module_grant()` closes a module to employees who hold only the
+module itself as soon as it gets a first sub-permission, which would lock cashiers out of Customers.
+
+## Outstanding points
+
+**Reports → Detailed reports → Loyalty points** (`reports_loyalty`) lists every customer who holds points, what they are
+worth at today's value of a point and when they last changed. The total is what the shop still owes its members.
+Deleted customers are left out. Both permissions are given to administrators when the shop is upgraded.
+
 ## Limits
 
 - Sales completed before the upgrade have no history, so deleting one does not change points.
@@ -75,7 +89,8 @@ the sale is given to another customer it shows theirs. Nothing is printed when t
 
 ## Plan
 
-**Phase 3:** automatic tiers, expiry, promotions, manual adjustments and a report of outstanding points.
+**Phase 3:** corrections by hand and the report of outstanding points are done (1.14.0). Next: automatic tiers, expiry
+and promotions.
 
 **Later: one-time code when redeeming.** Needs an SMS gateway. Redeeming should go through one check that can
 later ask for the code. Until then a mobile number alone is enough to spend points, which is why using them needs a

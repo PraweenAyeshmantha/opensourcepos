@@ -2,7 +2,23 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
-## 1.13.1 (patch) - prepared 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
+## 1.14.0 (minor) - prepared 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base bd431876c (custom build 1.13.1). Migration `20261225000000_AddLoyaltyAdjustments` (column `loyalty_transactions.note`, permissions `sales_adjust_points` and `reports_loyalty`, given to administrators). See `docs/loyalty.md`.
+
+- Loyalty: add or take a customer's points by hand on the Points History tab, with a required reason. Needs the new Adjust Points permission under Sales.
+- Reports: Loyalty points lists the points members hold and what they are worth today.
+
+**Rolling back to 1.13.1:** as for 1.13.0, sign-in stays locked while the migration history is ahead of the code. With the older image running, do this in every shop's database. No sales or points are lost.
+
+```sql
+CREATE TABLE ospos_migrations_1140 AS SELECT * FROM ospos_migrations WHERE version >= '20261225000000';
+DELETE FROM ospos_migrations WHERE version >= '20261225000000';
+```
+
+Before upgrading again: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1140; DROP TABLE ospos_migrations_1140;`
+
+## 1.13.1 (patch) - live 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
 
 Base 946d72194 (custom build 1.13.0). No migrations, so going back to 1.13.0 only needs the older image.
 
