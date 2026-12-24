@@ -6,6 +6,7 @@
  * @var string                     $status
  * @var string                     $total
  * @var int                        $reminderDays
+ * @var bool|null                  $emailReminders Null where no reminder emails are sent
  */
 
 use App\Models\SupplierCheque;
@@ -44,6 +45,12 @@ use App\Models\SupplierCheque;
                 <label for="cheque_reminder_days"><?= lang('Supplier_accounts.remind_me') ?></label>
                 <input type="number" min="0" max="60" id="cheque_reminder_days" name="cheque_reminder_days" class="form-control" value="<?= $reminderDays ?>" required>
                 <span><?= lang('Supplier_accounts.days') ?></span>
+                <?php if ($emailReminders !== null) { ?>
+                    <label class="pl-reminder-email">
+                        <input type="checkbox" name="cheque_reminder_email" value="1"<?= $emailReminders ? ' checked' : '' ?>>
+                        <?= lang('Supplier_accounts.reminder_email') ?>
+                    </label>
+                <?php } ?>
                 <button type="submit" class="btn pl-btn"><?= lang('Common.submit') ?></button>
             <?= form_close() ?>
         </div>

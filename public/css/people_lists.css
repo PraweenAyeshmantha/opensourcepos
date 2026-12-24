@@ -1810,3 +1810,11 @@
 .pl-page .pl-reminder input.form-control {
     width: 80px;
 }
+
+.pl-page .pl-reminder-email {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: 400;
+}

@@ -122,6 +122,19 @@ class SupplierCheque extends Model
         return max(0, (int) (config(OSPOS::class)->settings['cheque_reminder_days'] ?? 3));
     }
 
+    /**
+     * Whether CloudPOS also emails the reminders, or null where nothing sends them (self-hosted stores). The CloudPOS
+     * worker reads the setting from the shop's database.
+     */
+    public static function emailReminders(): ?bool
+    {
+        if (! defined('CLOUDPOS_TENANT_DIR') && ! env('CLOUDPOS_VERIFICATION_MAIL', false)) {
+            return null;
+        }
+
+        return (config(OSPOS::class)->settings['cheque_reminder_email'] ?? '1') === '1';
+    }
+
     public static function needsAttention(array $cheque): bool
     {
         return $cheque['status'] === self::PENDING && $cheque['due_date'] <= self::reminderLimit();

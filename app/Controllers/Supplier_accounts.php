@@ -77,10 +77,11 @@ class Supplier_accounts extends Secure_Controller
         $cheques = $this->cheque->getCheques($status === 'all' ? SupplierCheque::STATUSES : [$status]);
 
         return view('supplier_accounts/cheques', [
-            'cheques'      => $cheques,
-            'status'       => $status,
-            'total'        => $this->sum(array_column($cheques, 'amount')),
-            'reminderDays' => SupplierCheque::reminderDays(),
+            'cheques'        => $cheques,
+            'status'         => $status,
+            'total'          => $this->sum(array_column($cheques, 'amount')),
+            'reminderDays'   => SupplierCheque::reminderDays(),
+            'emailReminders' => SupplierCheque::emailReminders(),
         ]);
     }
 
@@ -183,7 +184,12 @@ class Supplier_accounts extends Secure_Controller
     {
         $days = filter_var($this->request->getPost('cheque_reminder_days'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => self::MAX_REMINDER_DAYS]]);
 
-        if ($days === false || ! model(Appconfig::class)->batch_save(['cheque_reminder_days' => (string) $days])) {
+        $settings = ['cheque_reminder_days' => (string) $days];
+        if (SupplierCheque::emailReminders() !== null) {
+            $settings['cheque_reminder_email'] = $this->request->getPost('cheque_reminder_email') === '1' ? '1' : '0';
+        }
+
+        if ($days === false || ! model(Appconfig::class)->batch_save($settings)) {
             return redirect()->to('supplier_accounts/cheques')->with('error', lang('Supplier_accounts.reminder_invalid', [self::MAX_REMINDER_DAYS]));
         }
 

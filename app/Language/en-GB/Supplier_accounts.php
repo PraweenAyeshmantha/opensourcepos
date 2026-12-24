@@ -70,6 +70,7 @@ return [
     'record_cheque'            => 'Record cheque',
     'reference'                => 'Reference',
     'remind_me'                => 'Remind me',
+    'reminder_email'           => 'Also email the CloudPOS account owner',
     'reminder_invalid'         => 'Enter a number of days from 0 to {0}.',
     'reminder_saved'           => 'Reminder saved.',
     'save_failed'              => 'That could not be saved. Try again.',

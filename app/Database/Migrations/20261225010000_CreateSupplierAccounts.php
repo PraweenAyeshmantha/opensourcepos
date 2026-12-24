@@ -61,7 +61,7 @@ class CreateSupplierAccounts extends Migration
         // Nobody recorded whether older "Due" receivings were paid, so they never count, even when edited later.
         $lastReceiving = $this->db->table('receivings')->selectMax('receiving_id')->get()->getRow()->receiving_id;
 
-        foreach (['supplier_accounts_after_receiving' => (string) (int) $lastReceiving, 'cheque_reminder_days' => '3'] as $key => $value) {
+        foreach (['supplier_accounts_after_receiving' => (string) (int) $lastReceiving, 'cheque_reminder_days' => '3', 'cheque_reminder_email' => '1'] as $key => $value) {
             $this->db->table('app_config')->ignore(true)->insert(['key' => $key, 'value' => $value]);
         }
 
@@ -76,7 +76,7 @@ class CreateSupplierAccounts extends Migration
     {
         $this->forge->dropTable('supplier_account_entries', true);
         $this->forge->dropTable('supplier_cheques', true);
-        $this->db->table('app_config')->whereIn('key', ['supplier_accounts_after_receiving', 'cheque_reminder_days'])->delete();
+        $this->db->table('app_config')->whereIn('key', ['supplier_accounts_after_receiving', 'cheque_reminder_days', 'cheque_reminder_email'])->delete();
         $this->db->table('grants')->where('permission_id', self::PERMISSION)->delete();
         $this->db->table('permissions')->where('permission_id', self::PERMISSION)->delete();
     }

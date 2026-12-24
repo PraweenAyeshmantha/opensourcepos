@@ -231,6 +231,27 @@ final class Supplier_accountsControllerTest extends CIUnitTestCase
         model(Appconfig::class)->batch_save(['cheque_reminder_days' => '3']);
     }
 
+    public function testPostReminder_AcceptsTheEmailSwitchOnCloudposOnly(): void
+    {
+        $this->assertStringNotContainsString('name="cheque_reminder_email"', $this->renderPage('/supplier_accounts/cheques'));
+        $this->post('/supplier_accounts/reminder', ['cheque_reminder_days' => '3']);
+        $this->assertSame('1', model(Appconfig::class)->get_value('cheque_reminder_email'));
+
+        $_ENV['CLOUDPOS_VERIFICATION_MAIL'] = 'true';
+
+        try {
+            $this->assertMatchesRegularExpression('/name="cheque_reminder_email" value="1" checked/', $this->renderPage('/supplier_accounts/cheques'));
+
+            $this->post('/supplier_accounts/reminder', ['cheque_reminder_days' => '3'])->assertSessionHas('success');
+            $this->assertSame('0', model(Appconfig::class)->get_value('cheque_reminder_email'));
+
+            $this->post('/supplier_accounts/reminder', ['cheque_reminder_days' => '3', 'cheque_reminder_email' => '1'])->assertSessionHas('success');
+            $this->assertSame('1', model(Appconfig::class)->get_value('cheque_reminder_email'));
+        } finally {
+            unset($_ENV['CLOUDPOS_VERIFICATION_MAIL']);
+        }
+    }
+
     public function testSuppliers_AcceptsEmployeesWithTheModuleGrantOnly(): void
     {
         $this->login(self::SUPPLIERS);

@@ -32,7 +32,9 @@ A cheque is "Not cleared" until an employee marks it. "Cleared" can be undone. A
 
 The Suppliers tile on the home page shows how many uncleared cheques are due within the reminder days (3 unless changed on the Cheques page) or past their date.
 
+On CloudPOS the account owner is also emailed, at 08:00 shop time: once when a cheque enters the reminder days and once on its date. A cheque entered that day waits until the next morning. "Also email the CloudPOS account owner" on the Cheques page turns it off (`cheque_reminder_email` in `app_config`). The CloudPOS worker sends them (cloudpos-saas `local/chequeReminders.php`); it reads `supplier_cheques`, `suppliers` and those settings directly, so change both together.
+
 ## Limits
 
 - Supplier payments are not taken off the cash drawer in Cashups.
-- Reminders appear in the register only; there is no email yet.
+- Reminder emails need CloudPOS. A self-hosted store sees reminders in the register only.

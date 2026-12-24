@@ -70,6 +70,7 @@ return [
     'record_cheque'            => '',
     'reference'                => '',
     'remind_me'                => '',
+    'reminder_email'           => '',
     'reminder_invalid'         => '',
     'reminder_saved'           => '',
     'save_failed'              => '',
