@@ -12,6 +12,17 @@ Base 6cfb01f36 (custom build 1.12.1). Migrations `20261224000000_CreateLoyaltyTr
 - Fixes: customers added without a balance never collected points; suspended sales could move points twice; adding a payment without a reference code to a completed sale always failed; Reward Points payments could be changed on a completed sale without moving points.
 - The manager approval dialog no longer accepts a login filled in by the browser. Asset versions raised: `pos_modern.js` v=6, `customer_display.js` v=4, `customer_display.css` v=3, `customer_display_link.js` v=4.
 
+**Deploying:** migrate every shop straight after switching the image. In between, sign-in asks for a migration.
+
+**Rolling back to 1.12.1:** the older code works on the upgraded tables, but nobody can sign in while the migration history is ahead of it. With the older image running, do this in every shop's database. No sales or points are lost.
+
+```sql
+CREATE TABLE ospos_migrations_1130 AS SELECT * FROM ospos_migrations WHERE version >= '20261224000000';
+DELETE FROM ospos_migrations WHERE version >= '20261224000000';
+```
+
+Before upgrading again, put the rows back, or the migrations fail on tables that exist: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1130; DROP TABLE ospos_migrations_1130;`. Points moved by 1.12.1 in between count in the balance but are missing from the points history.
+
 ## 1.12.1 (patch) - 2026-12-24 (CloudPOS hosted register, branch fix/csv-import-zero-flags)
 
 Base 5c94d306a (custom build 1.12.0). No migrations.
