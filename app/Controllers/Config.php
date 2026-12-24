@@ -1535,6 +1535,21 @@ class Config extends Secure_Controller
             $rules[$key] = (string) round((float) $value, 2);
         }
 
+        $months = $this->request->getPost('loyalty_expiry_months');
+        if ($months !== null) {
+            $months = trim((string) $months);
+            if (preg_match('/^\d{1,3}$/D', $months) !== 1 || (int) $months > 120) {
+                return null;
+            }
+            $rules['loyalty_expiry_months'] = (string) (int) $months;
+            // The time starts again whenever the change could otherwise take points without notice: expiry turned on or
+            // shortened, or rewards turned on after a break.
+            $before = empty($this->config['customer_reward_enable']) ? 0 : (int) ($this->config['loyalty_expiry_months'] ?? 0);
+            if ((int) $months > 0 && ($before === 0 || (int) $months < $before)) {
+                $rules['loyalty_expiry_from'] = date('Y-m-d');
+            }
+        }
+
         return $rules;
     }
 

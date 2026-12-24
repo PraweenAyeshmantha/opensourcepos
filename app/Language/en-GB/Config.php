@@ -281,6 +281,8 @@ return [
     'loyalty_earn_mode'                         => 'Earning Points',
     'loyalty_earn_mode_help'                    => 'By amount, every member earns the same. By package, the percentage of the customer\'s package is earned.',
     'loyalty_earn_package'                      => 'Percentage of the customer\'s package',
+    'loyalty_expiry_months'                     => '',
+    'loyalty_expiry_months_help'                => '',
     'loyalty_package_name'                      => '',
     'loyalty_package_percent'                   => '',
     'loyalty_point_value'                       => 'Value of a Point',

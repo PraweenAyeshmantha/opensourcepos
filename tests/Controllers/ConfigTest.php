@@ -1687,4 +1687,35 @@ class ConfigTest extends CIUnitTestCase
             model(Appconfig::class)->batch_save($before);
         }
     }
+
+    public function testPostSaveRewards_RestartsExpiryOnlyWhenMembersCouldLosePoints(): void
+    {
+        $this->resetSession();
+        $before = array_filter(config(OSPOS::class)->settings, static fn (string $key): bool => str_starts_with($key, 'loyalty_') || $key === 'customer_reward_enable', ARRAY_FILTER_USE_KEY);
+        $post   = ['customer_reward_enable' => '1', 'loyalty_earn_mode' => 'amount', 'loyalty_spend_per_point' => '100', 'loyalty_point_value' => '1',
+            'loyalty_redeem_min_points' => '0', 'loyalty_redeem_max_percent' => '50'];
+        foreach ([1 => 'Default', 2 => 'Bronze', 3 => 'Silver', 4 => 'Gold', 5 => 'Premium'] as $id => $name) {
+            $post += ["customer_reward_{$id}" => $name, "reward_points_{$id}" => '10'];
+        }
+        $save = function (string $months, array $stored) use ($post): array {
+            model(Appconfig::class)->batch_save($stored + ['customer_reward_enable' => '1', 'loyalty_expiry_from' => '2020-01-01']);
+            $success = json_decode($this->post('/config/saveRewards', ['loyalty_expiry_months' => $months] + $post)->getJSON(), true)['success'];
+
+            return [$success, config(OSPOS::class)->settings['loyalty_expiry_from']];
+        };
+        $today = date('Y-m-d');
+
+        try {
+            $this->assertSame([true, $today], $save('12', ['loyalty_expiry_months' => '0']));
+            $this->assertSame([true, '2020-01-01'], $save('12', ['loyalty_expiry_months' => '12']));
+            $this->assertSame([true, '2020-01-01'], $save('18', ['loyalty_expiry_months' => '12']));
+            $this->assertSame([true, $today], $save('6', ['loyalty_expiry_months' => '12']));
+            $this->assertSame([true, $today], $save('12', ['loyalty_expiry_months' => '12', 'customer_reward_enable' => '0']));
+            foreach (['-1', '1.5', '121', '', 'year'] as $months) {
+                $this->assertSame([false, '2020-01-01'], $save($months, ['loyalty_expiry_months' => '12']), $months);
+            }
+        } finally {
+            model(Appconfig::class)->batch_save($before);
+        }
+    }
 }

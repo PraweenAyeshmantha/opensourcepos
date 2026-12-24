@@ -2,7 +2,22 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
-## 1.16.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+## 1.17.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base 0ec5972f9 (custom build 1.16.0). Migration `20261225020000_AddLoyaltyExpiry` (settings `loyalty_expiry_months`, `loyalty_expiry_from`, `loyalty_expiry_checked`). See `docs/loyalty.md`.
+
+- Loyalty: points can expire after a number of months without a purchase. Off by default. The time never starts before the day a shop turns it on. The date is shown on the Points History tab and on receipts.
+
+**Rolling back to 1.16.0:** with the older image running, do this in every shop's database, or nobody can sign in. Points that already expired stay expired.
+
+```sql
+CREATE TABLE ospos_migrations_1170 AS SELECT * FROM ospos_migrations WHERE version >= '20261225020000';
+DELETE FROM ospos_migrations WHERE version >= '20261225020000';
+```
+
+Before upgrading again: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1170; DROP TABLE ospos_migrations_1170;`
+
+## 1.16.0 (minor) - live 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
 
 Base 6b97f1d54 (custom build 1.15.0). Migration `20261225010000_AddLoyaltyTiers` (column `customers_packages.tier_spend`, setting `loyalty_tiers`, off). See `docs/loyalty.md`.
 

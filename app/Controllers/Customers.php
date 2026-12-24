@@ -7,6 +7,7 @@ use App\Libraries\MobileNumber;
 
 use App\Models\Customer;
 use App\Models\Customer_rewards;
+use App\Models\LoyaltyExpiry;
 use App\Models\LoyaltyTransaction;
 use App\Models\Tax_code;
 use CodeIgniter\HTTP\DownloadResponse;
@@ -42,6 +43,8 @@ class Customers extends Persons
         } else {
             $this->_list_id = '';
         }
+
+        model(LoyaltyExpiry::class)->runDaily();
     }
 
     /**
@@ -183,6 +186,7 @@ class Customers extends Persons
         $data['points_history'] = $this->config['customer_reward_enable']
             ? model(LoyaltyTransaction::class)->getHistory((int) $customer_id)
             : [];
+        $data['points_expire_on'] = model(LoyaltyExpiry::class)->expiresOn((int) $customer_id);
         $data['can_adjust_points'] = $customer_id !== NEW_ENTRY && !empty($info->person_id) && $this->canAdjustPoints();
 
         $data['use_destination_based_tax'] = $this->config['use_destination_based_tax'];

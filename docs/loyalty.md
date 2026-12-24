@@ -80,6 +80,20 @@ never moved. `App\Models\LoyaltyTier::review()` runs after a sale is completed, 
 - Settings need at least two different amounts, and the package for new members must be a tier.
 - Choosing a tier by hand on the customer form lasts until the next sale. A refund takes back points at today's rate.
 
+## Expiry
+
+Settings → Reward → Months Without a Purchase Before Points Expire (`loyalty_expiry_months`, 0 = never, the default).
+`App\Models\LoyaltyExpiry` takes the whole balance of a member who bought nothing for that long.
+
+- The time runs from the last completed sale or the last change of points, whichever is later, so a correction by hand
+  also starts it again.
+- It never starts before `loyalty_expiry_from`: the day the shop turned expiry on, shortened it, or turned rewards on
+  again. Members always get the full time after such a change.
+- Shops have no scheduled jobs. The first page of the day that shows or uses points (register, customers, loyalty report)
+  runs the check once (`loyalty_expiry_checked`). Points therefore go on the first working day after the last valid one.
+- The date is shown on the Points History tab, and on receipts and invoices of sales that moved points. An `expire`
+  row in the history records what was taken. Give points back with a correction.
+
 ## Correcting points
 
 With rewards on, an employee with the **Adjust Points** permission (`sales_adjust_points`, under Sales) can add or take
@@ -106,7 +120,7 @@ Deleted customers are left out. Both permissions are given to administrators whe
 ## Plan
 
 **Phase 3:** corrections by hand and the report of outstanding points are done (1.14.0), and automatic
-tiers (1.16.0). Next: expiry 12 months after the last purchase, off by default, then double points between two dates.
+tiers (1.16.0) and expiry (1.17.0). Next: double points between two dates.
 
 **Later: one-time code when redeeming.** Needs an SMS gateway. Redeeming should go through one check that can
 later ask for the code. Until then a mobile number alone is enough to spend points, which is why using them needs a

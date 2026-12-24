@@ -10,6 +10,7 @@
  * @var array $config
  * @var array $points_history
  * @var bool $can_adjust_points
+ * @var string|null $points_expire_on
  */
 ?>
 
@@ -368,6 +369,9 @@
                         </div>
                         <p id="points_adjust_message" role="status"></p>
                     </div>
+                <?php } ?>
+                <?php if ($points_expire_on !== null) { ?>
+                    <p id="points_expire_on" class="text-muted"><?= lang('Customers.points_expire_on', [to_date(strtotime($points_expire_on))]) ?></p>
                 <?php } ?>
                 <div id="points_history_table">
                     <?= view('customers/points_history', ['points_history' => $points_history]) ?>

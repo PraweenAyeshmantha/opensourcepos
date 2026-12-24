@@ -15,6 +15,7 @@ class LoyaltyTransaction extends Model
     public const REVERSE = 'reverse';
     public const ADJUST  = 'adjust';
     public const TIER    = 'tier';
+    public const EXPIRE  = 'expire';
 
     protected $table         = 'loyalty_transactions';
     protected $primaryKey    = 'id';
@@ -106,7 +107,7 @@ class LoyaltyTransaction extends Model
     /**
      * What a sale moved when it was completed or last edited, so a reprinted receipt matches the first one.
      *
-     * @return array{earned: float, used: float, balance: float}|null null when the sale moved none of this customer's points
+     * @return array{earned: float, used: float, balance: float, expires?: string}|null null when the sale moved none of this customer's points
      */
     public function getSaleSummary(int $saleId, int $customerId): ?array
     {
@@ -120,6 +121,7 @@ class LoyaltyTransaction extends Model
         $none     = [self::EARN => 0.0, self::REDEEM => 0.0];
         $moved    = $none;
         $balance  = null;
+        $movedAt  = null;
         $reversed = false;
 
         foreach ($rows as $row) {
@@ -136,17 +138,20 @@ class LoyaltyTransaction extends Model
             }
             $moved[$row['type']] += (float) $row['points'];
             $balance = (float) $row['balance_after'];
+            $movedAt = $row['created_at'];
         }
 
         if ($balance === null) {
             return null;
         }
 
+        $expiry = model(LoyaltyExpiry::class);
+
         return [
             'earned'  => round($moved[self::EARN], 2),
             'used'    => 0.0 - round($moved[self::REDEEM], 2),
             'balance' => $balance,
-        ];
+        ] + ($balance > 0 && $expiry->months() > 0 ? ['expires' => $expiry->validUntil($movedAt)] : []);
     }
 
     /**

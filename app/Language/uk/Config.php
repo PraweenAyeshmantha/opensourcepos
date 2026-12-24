@@ -281,6 +281,8 @@ return [
     'loyalty_earn_mode'                         => '',
     'loyalty_earn_mode_help'                    => '',
     'loyalty_earn_package'                      => '',
+    'loyalty_expiry_months'                     => '',
+    'loyalty_expiry_months_help'                => '',
     'loyalty_package_name'                      => '',
     'loyalty_package_percent'                   => '',
     'loyalty_point_value'                       => '',

@@ -99,6 +99,14 @@ use App\Libraries\LoyaltyRules;
             </div>
 
             <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_expiry_months'), 'loyalty_expiry_months', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_input(['name' => 'loyalty_expiry_months', 'id' => 'loyalty_expiry_months', 'value' => (int) ($config['loyalty_expiry_months'] ?? 0), 'inputmode' => 'numeric', 'class' => 'form-control input-sm']) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_expiry_months_help') ?></span>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.loyalty_tiers'), 'loyalty_tiers', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
                 <div class="col-xs-9 col-md-5">
                     <?= form_checkbox([

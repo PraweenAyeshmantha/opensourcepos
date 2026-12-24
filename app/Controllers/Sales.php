@@ -23,6 +23,7 @@ use App\Models\Giftcard;
 use App\Models\Inventory;
 use App\Models\Item;
 use App\Models\Item_kit;
+use App\Models\LoyaltyExpiry;
 use App\Models\LoyaltyTransaction;
 use App\Models\Promotion;
 use App\Models\Sale;
@@ -82,6 +83,8 @@ class Sales extends Secure_Controller
         $this->customer_rewards = model(Customer_rewards::class);
         $this->dinner_table = model(Dinner_table::class);
         $this->employee = model(Employee::class);
+
+        model(LoyaltyExpiry::class)->runDaily();
     }
 
     public function getIndex(): ResponseInterface|string

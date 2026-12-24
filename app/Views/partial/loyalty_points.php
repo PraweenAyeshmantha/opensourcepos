@@ -2,7 +2,7 @@
 /**
  * Points a sale moved, for receipts and invoices. Styled inline because it is also sent by email.
  *
- * @var array{earned: float, used: float, balance: float}|null $loyaltyPoints
+ * @var array{earned: float, used: float, balance: float, expires?: string}|null $loyaltyPoints
  */
 if (empty($loyaltyPoints)) {
     return;
@@ -23,4 +23,9 @@ $rows['rewards_balance'] = $loyaltyPoints['balance'];
             <td style="text-align: right; padding: 0 3px 0 0; border: 0;"><?= esc((string) $points) ?></td>
         </tr>
     <?php endforeach; ?>
+    <?php if (isset($loyaltyPoints['expires'])): ?>
+        <tr>
+            <td colspan="2" style="text-align: right; padding: 0 3px 0 0; border: 0;"><?= esc(lang('Sales.rewards_expire_on', [to_date(strtotime($loyaltyPoints['expires']))])) ?></td>
+        </tr>
+    <?php endif; ?>
 </table>
