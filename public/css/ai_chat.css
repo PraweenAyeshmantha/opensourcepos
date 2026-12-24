@@ -45,6 +45,11 @@
 .ai-chat-message-assistant a, .ai-chat-reference { color: var(--ai-accent-dark); font-weight: 700; }
 .ai-chat-reference { margin: -6px 0 0 38px; font-size: 13px; }
 .ai-chat-reference::after { content: " \2192"; }
+.ai-chat-figures { max-width: 80%; margin: -6px 0 0 38px; color: var(--ai-muted); font-size: 13px; }
+.ai-chat-figures summary { cursor: pointer; }
+.ai-chat-figures table { margin: 6px 0 2px; }
+.ai-chat-figures td { padding: 3px 16px 3px 0; border-bottom: 1px solid var(--ai-line); color: var(--ai-ink); overflow-wrap: anywhere; }
+.ai-chat-figures td + td { padding-right: 0; text-align: right; white-space: nowrap; }
 .ai-chat-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: -10px 0 0 34px; color: var(--ai-muted); font-size: 12px; }
 .ai-chat-feedback button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ai-muted); }
 .ai-chat-feedback button:hover { background: #edf3f5; color: var(--ai-ink); }

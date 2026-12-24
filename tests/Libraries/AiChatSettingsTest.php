@@ -82,4 +82,13 @@ final class AiChatSettingsTest extends CIUnitTestCase
         $this->assertInstanceOf(GeminiChat::class, AiChatSettings::clientFor('gemini', $http, 'k', 'm'));
         $this->assertFalse(AiChatSettings::isProvider('azure'));
     }
+
+    public function testAnswersBusinessQuestions_RequiresOwnKeyAndExplicitChoice(): void
+    {
+        $this->assertFalse((new AiChatSettings([]))->answersBusinessQuestions());
+        $this->assertFalse((new AiChatSettings(self::OWN_KEY))->answersBusinessQuestions());
+        $this->assertFalse((new AiChatSettings(['ai_chat_insights' => '0'] + self::OWN_KEY))->answersBusinessQuestions());
+        $this->assertFalse((new AiChatSettings(['ai_chat_insights' => '1', 'ai_chat_mode' => 'system'] + self::OWN_KEY))->answersBusinessQuestions());
+        $this->assertTrue((new AiChatSettings(['ai_chat_insights' => '1'] + self::OWN_KEY))->answersBusinessQuestions());
+    }
 }

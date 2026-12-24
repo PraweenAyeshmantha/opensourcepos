@@ -1022,6 +1022,8 @@ class Config extends Secure_Controller
             'keySet'          => $ai->hasSavedKey(),
             'keyHint'         => $ai->keyHint(),
             'fallback'        => $ai->fallbackToSystem(),
+            'insights'        => $ai->answersBusinessQuestions(),
+            'insightsAdmin'   => $this->isAiAdmin(),
             'encryption'      => isset($this->encrypter),
             'systemReady'     => (string) env('gemini.apiKey', '') !== '',
             'systemProvider'  => AiChatSettings::providerLabel(AiChatSettings::SYSTEM_PROVIDER),
@@ -1080,7 +1082,7 @@ class Config extends Secure_Controller
         $fallback = $this->request->getPost('ai_chat_fallback') === '1' ? '1' : '0';
 
         if ($mode === AiChatSettings::MODE_SYSTEM) {
-            return $this->aiChatSaved(['ai_chat_mode' => AiChatSettings::MODE_SYSTEM, 'ai_chat_fallback' => $fallback]);
+            return $this->aiChatSaved(['ai_chat_mode' => AiChatSettings::MODE_SYSTEM, 'ai_chat_fallback' => $fallback, 'ai_chat_insights' => '0']);
         }
         if ($mode !== AiChatSettings::MODE_OWN_KEY) {
             return $this->aiChatError(lang('Config.ai_chat_mode_invalid'));
@@ -1089,6 +1091,13 @@ class Config extends Secure_Controller
         $provider = $this->request->getPost('ai_chat_provider');
         if (! AiChatSettings::isProvider($provider)) {
             return $this->aiChatError(lang('Config.ai_chat_provider_invalid'));
+        }
+        $saved    = new AiChatSettings($this->config);
+        $insights = $saved->answersBusinessQuestions() && $saved->savedProvider() === $provider ? '1' : '0';
+        if ($this->isAiAdmin()) {
+            $insights = $this->request->getPost('ai_chat_insights') === '1' ? '1' : '0';
+        } elseif ($insights === '0' && $this->request->getPost('ai_chat_insights') === '1') {
+            return $this->aiChatError(lang('Config.ai_chat_insights_admin'));
         }
         $model = trim((string) $this->request->getPost('ai_chat_model'));
         if ($model === AiChatSettings::CUSTOM_MODEL) {
@@ -1114,6 +1123,7 @@ class Config extends Secure_Controller
             'ai_chat_provider'  => $provider,
             'ai_chat_model'     => $model,
             'ai_chat_fallback'  => $fallback,
+            'ai_chat_insights'  => $insights,
             'ai_chat_key_error' => '',
         ];
         if ($postedKey !== '') {
@@ -1136,8 +1146,17 @@ class Config extends Secure_Controller
             'ai_chat_mode'      => AiChatSettings::MODE_SYSTEM,
             'ai_chat_api_key'   => '',
             'ai_chat_key_hint'  => '',
+            'ai_chat_insights'  => '0',
             'ai_chat_key_error' => '',
         ]);
+    }
+
+    /**
+     * Sending business figures to an AI provider is an administrator's decision, not one for everyone who may change settings.
+     */
+    private function isAiAdmin(): bool
+    {
+        return $this->employee->isAdmin((int) $this->employee->get_logged_in_employee_info()->person_id);
     }
 
     /**

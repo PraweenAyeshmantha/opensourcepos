@@ -66,7 +66,7 @@
                 activeId = null;
                 persist();
             },
-            add(user, reply, navigation = [], requestId = null, references = []) {
+            add(user, reply, navigation = [], requestId = null, references = [], figures = null, names = null) {
                 load();
                 let chat = conversations.find((item) => item.id === activeId);
                 if (!chat) {
@@ -74,7 +74,7 @@
                     chat = { id: activeId, entries: [] };
                     conversations.push(chat);
                 }
-                chat.entries = pruneEntries([...chat.entries, { time: now(), user, reply, navigation: Array.isArray(navigation) ? navigation.filter((item) => typeof item === 'string').slice(0, 10) : [], requestId: Number.isSafeInteger(requestId) && requestId > 0 ? requestId : null, references: Array.isArray(references) ? references.slice(0, 2) : [] }]);
+                chat.entries = pruneEntries([...chat.entries, { time: now(), user, reply, navigation: Array.isArray(navigation) ? navigation.filter((item) => typeof item === 'string').slice(0, 10) : [], requestId: Number.isSafeInteger(requestId) && requestId > 0 ? requestId : null, references: Array.isArray(references) ? references.slice(0, 2) : [], ...(Array.isArray(figures) ? { figures: figures.slice(0, 6), names: names && typeof names === 'object' ? names : {} } : {}) }]);
                 persist();
                 return chat.entries.slice();
             },

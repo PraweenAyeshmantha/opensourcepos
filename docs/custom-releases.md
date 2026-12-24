@@ -2,6 +2,16 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.14.0 (minor) - prepared 2026-12-24 (CloudPOS hosted register, branch release/ai-business-insights-1.14.0)
+
+Base 946d72194 (custom build 1.13.0), merged with feature/ai-business-insights (0ee8676e6). No migrations; the new setting `ai_chat_insights` is written on the first save and reads as off until then.
+
+- AI chat can answer read-only business questions from report data: sales totals, top items and categories, sales by employee and payment type, low stock and customer purchase totals. Off by default; only an administrator can switch it on, and only for a shop that uses its own AI key. It never runs on the shared CloudPOS key.
+- Each lookup checks the employee's report permissions and stock locations. Employee and customer names are sent to the provider as codes (EMP-3, CUST-12) and filled in by the browser. Answers show the figures used and link to the report. See `docs/gemini-chat.md`.
+- Lookups count towards the daily AI limits. Asset versions raised: `ai_chat.css` v=7, `ai_chat_history.js` v=3, `ai_chat.js` v=5.
+
+**Rolling back to 1.13.0:** switch the image back; nothing else is needed.
+
 ## 1.13.0 (minor) - prepared 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
 
 Base 6cfb01f36 (custom build 1.12.1). Migrations `20261224000000_CreateLoyaltyTransactions` (new table `loyalty_transactions`, `customers.points` becomes DECIMAL(15,2), empty balances become 0), `20261224010000_AddCustomerMobile` (unique `customers.mobile`, filled from existing phone numbers) and `20261224020000_AddLoyaltyRules` (six settings). See `docs/loyalty.md`.

@@ -2,6 +2,7 @@
 
 namespace Tests\Libraries;
 
+use App\Libraries\BusinessInsights;
 use App\Libraries\GeminiChat;
 use CodeIgniter\HTTP\CURLRequest;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -165,6 +166,39 @@ class GeminiChatTest extends CIUnitTestCase
         $client->expects($this->once())->method('request')->with('GET', $this->stringContains('/v1beta/models?'), $this->anything())
             ->willReturn($this->response(200, '{"models":[{"name":"models/gemini-3.1-pro","supportedGenerationMethods":["generateContent"]},{"name":"models/text-embedding-004","supportedGenerationMethods":["embedContent"]},{"name":"models/gemini-3.1-flash-lite","supportedGenerationMethods":["countTokens","generateContent"]}]}'));
         $this->assertSame(['gemini-3.1-flash-lite', 'gemini-3.1-pro'], (new GeminiChat($client, 'test-key', ''))->models());
+    }
+
+    public function testSend_AcceptsLookupBeforeTheAnswer(): void
+    {
+        $sent      = [];
+        $responses = [
+            '{"candidates":[{"content":{"parts":[{"functionCall":{"name":"low_stock_items","args":{}},"thoughtSignature":"sig"}]}}],"usageMetadata":{"promptTokenCount":20,"totalTokenCount":35}}',
+            '{"candidates":[{"content":{"parts":[{"text":"Tea is low."}]}}],"usageMetadata":{"promptTokenCount":40,"totalTokenCount":45}}',
+        ];
+        $client    = $this->createMock(CURLRequest::class);
+        $client->method('request')->willReturnCallback(function (string $method, string $url, array $options) use (&$sent, &$responses): ResponseInterface {
+            $sent[] = json_decode(json_encode($options['json']));
+
+            return $this->response(200, array_shift($responses));
+        });
+        $chat = new GeminiChat($client, 'test-key', 'gemini-3.1-flash-lite');
+
+        $this->assertSame('Tea is low.', $chat->send([['role' => 'user', 'text' => 'What is low?']], [], [], [], $this->insights(['rows' => [['item' => 'Tea']]])));
+        $this->assertSame([60, 20], $chat->usage());
+        $this->assertSame('low_stock_items', $sent[0]->tools[0]->functionDeclarations[0]->name);
+        $this->assertSame('AUTO', $sent[0]->toolConfig->functionCallingConfig->mode);
+        $this->assertEquals(json_decode('{"role":"model","parts":[{"functionCall":{"name":"low_stock_items","args":{}},"thoughtSignature":"sig"}]}'), $sent[1]->contents[1]);
+        $this->assertEquals(json_decode('{"role":"user","parts":[{"functionResponse":{"name":"low_stock_items","response":{"rows":[{"item":"Tea"}]}}}]}'), $sent[1]->contents[2]);
+    }
+
+    private function insights(array $result): BusinessInsights
+    {
+        $insights = $this->createMock(BusinessInsights::class);
+        $insights->method('instruction')->willReturn('Today is Monday.');
+        $insights->method('definitions')->willReturn([['name' => 'low_stock_items', 'description' => 'Low stock.', 'parameters' => ['type' => 'object', 'properties' => ['limit' => ['type' => 'integer']]]]]);
+        $insights->method('run')->willReturn($result);
+
+        return $insights;
     }
 
     private function response(int $status, string $body): ResponseInterface

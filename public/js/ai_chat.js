@@ -38,6 +38,35 @@
             element.textContent = text;
         }
     };
+    const fillNames = (text, names) => text.replace(/\b(?:CUST|EMP)-\d+\b/g, (code) => Object.hasOwn(names, code) && typeof names[code] === 'string' ? names[code] : code);
+    // After formatting, so that a name is always plain text.
+    const fillNamesIn = (element, names) => {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) walker.currentNode.nodeValue = fillNames(walker.currentNode.nodeValue, names);
+    };
+    const appendLink = (output, url, label) => {
+        const target = new URL(url, location.href);
+        if (target.origin !== location.origin || typeof label !== 'string') return;
+        const link = document.createElement('a');
+        link.href = target.href;
+        link.textContent = label;
+        link.className = 'ai-chat-reference';
+        output.appendChild(link);
+    };
+    const appendFigures = (output, chat, figure) => {
+        const details = document.createElement('details');
+        details.className = 'ai-chat-figures';
+        const summary = document.createElement('summary');
+        summary.textContent = chat.dataset.figuresUsed + ': ' + [figure.title, figure.period, figure.location].join(' · ');
+        const table = document.createElement('table');
+        figure.rows.forEach((cells) => {
+            const row = table.insertRow();
+            cells.slice(0, 2).forEach((cell) => { row.insertCell().textContent = String(cell); });
+        });
+        details.append(summary, table);
+        output.appendChild(details);
+        figure.links.forEach((link) => appendLink(output, link.url, chat.dataset.openReport + ': ' + link.label));
+    };
     const append = (output, role, text, formatted = false) => {
         const line = document.createElement('div');
         line.className = 'ai-chat-message ai-chat-message-' + role;
@@ -86,21 +115,15 @@
             chat.querySelector('[data-ai-prompts]').hidden = entries.length > 0;
             chat.querySelector('[data-ai-rename]').hidden = !history.active();
             output.replaceChildren(notice, welcome);
+            const names = Object.assign({}, ...entries.map((entry) => entry.names));
             entries.forEach((entry) => {
                 append(output, 'user', entry.user);
-                append(output, 'assistant', entry.reply, true);
+                fillNamesIn(append(output, 'assistant', entry.reply, true), names);
+                if (Array.isArray(entry.figures)) entry.figures.forEach((figure) => { try { appendFigures(output, chat, figure); } catch { /* Ignore invalid saved figures. */ } });
                 if (Array.isArray(entry.navigation)) entry.navigation.forEach((hint) => { if (typeof hint === 'string') append(output, 'assistant', hint); });
                 if (Array.isArray(entry.references)) {
                     entry.references.forEach((reference) => {
-                        try {
-                            const url = new URL(reference.url, location.href);
-                            if (url.origin !== location.origin || typeof reference.label !== 'string') return;
-                            const link = document.createElement('a');
-                            link.href = url.href;
-                            link.textContent = reference.label;
-                            link.className = 'ai-chat-reference';
-                            output.appendChild(link);
-                        } catch { /* Ignore invalid saved links. */ }
+                        try { appendLink(output, reference.url, reference.label); } catch { /* Ignore invalid saved links. */ }
                     });
                 }
                 const feedback = document.createElement('div');
@@ -139,7 +162,7 @@
                     const copy = iconButton(icons.copy, chat.dataset.copy);
                     copy.addEventListener('click', async () => {
                         try {
-                            await navigator.clipboard.writeText(entry.reply);
+                            await navigator.clipboard.writeText(fillNames(entry.reply, names));
                             status.textContent = chat.dataset.copied;
                         } catch {
                             status.textContent = '';
@@ -222,8 +245,11 @@
             if (/(?:password|passcode|api[ _-]?key|secret|cvv)\s*[:=]|(?:\d[ -]?){13,19}/i.test(text) && !window.confirm(chat.dataset.sensitive)) return;
             const entries = history.read();
             const context = [];
+            const answersFigures = chat.dataset.answersFigures === '1';
             for (const entry of entries.slice(-5).reverse()) {
                 if (entry.user.length > 4000 || entry.reply.length > 4000) break;
+                // Figures from before business questions were switched off do not go to the provider again.
+                if (entry.figures?.length && !answersFigures) break;
                 context.unshift({ role: 'user', text: entry.user }, { role: 'model', text: entry.reply });
             }
             const messages = context.concat([{ role: 'user', text }]);
@@ -231,7 +257,7 @@
             chat.querySelector('[data-ai-retry]').hidden = true;
             controller = new AbortController();
             let timedOut = false;
-            const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 35000);
+            const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, answersFigures ? 110000 : 35000);
             input.value = '';
             error.textContent = '';
             append(output, 'user', text);
@@ -246,7 +272,7 @@
                 });
                 const result = await response.json();
                 if (!response.ok || typeof result.reply !== 'string') throw new Error(result.message || chat.dataset.unavailable);
-                history.add(text, result.reply, result.navigation, result.requestId, result.references);
+                history.add(text, result.reply, result.navigation, result.requestId, result.references, result.figures, result.names);
             } catch (failure) {
                 input.value = draft;
                 error.textContent = failure.name === 'AbortError' ? (timedOut ? chat.dataset.timeout : chat.dataset.cancelled) : (failure.message || chat.dataset.unavailable);

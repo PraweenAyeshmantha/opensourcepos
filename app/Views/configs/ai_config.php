@@ -94,6 +94,18 @@ $selectedName = $aiChat['providers'][$aiChat['provider']]['name'];
         </div>
     </fieldset>
 
+    <fieldset class="cfg-card cfg-card-wide" data-ai-own<?= $ownKey ? '' : ' hidden' ?><?= $aiChat['insightsAdmin'] ? '' : ' disabled' ?>>
+        <legend><?= lang('Config.ai_chat_insights_title') ?></legend>
+        <div class="cfg-ai-options">
+            <label><input type="radio" name="ai_chat_insights" value="0"<?= $aiChat['insights'] ? '' : ' checked' ?>><span><b><?= lang('Config.ai_chat_insights_off') ?></b><small><?= lang('Config.ai_chat_insights_off_help') ?></small></span></label>
+            <label><input type="radio" name="ai_chat_insights" value="1"<?= $aiChat['insights'] ? ' checked' : '' ?>><span><b><?= lang('Config.ai_chat_insights_on') ?></b><small><?= lang('Config.ai_chat_insights_on_help') ?></small></span></label>
+        </div>
+        <p class="cfg-ai-help" role="note"><b data-ai-insights-notice><?= lang('Config.ai_chat_insights_notice', [esc($selectedName)]) ?></b></p>
+        <?php if (! $aiChat['insightsAdmin']): ?>
+            <p class="cfg-ai-help"><?= lang('Config.ai_chat_insights_admin') ?></p>
+        <?php endif; ?>
+    </fieldset>
+
     <fieldset class="cfg-card cfg-card-wide" data-ai-own<?= $ownKey ? '' : ' hidden' ?>>
         <legend><?= lang('Config.ai_chat_fallback_title') ?></legend>
         <div class="cfg-ai-options">
@@ -123,6 +135,7 @@ $selectedName = $aiChat['providers'][$aiChat['provider']]['name'];
             'custom'      => lang('Config.ai_chat_custom_model'),
             'placeholder' => lang('Config.ai_chat_api_key_placeholder', ['{prefix}']),
             'privacy'     => lang('Config.ai_chat_privacy', ['{provider}']),
+            'insights'    => lang('Config.ai_chat_insights_notice', ['{provider}']),
             'confirm'     => lang('Config.ai_chat_remove_key_confirm'),
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         const customModel = <?= json_encode(AiChatSettings::CUSTOM_MODEL) ?>;
@@ -159,6 +172,7 @@ $selectedName = $aiChat['providers'][$aiChat['provider']]['name'];
             saved.prop('hidden', !usesSaved);
             keyInput.prop('hidden', usesSaved).val('').attr('placeholder', text.placeholder.replace('{prefix}', providers[id].keyPrefix));
             form.find('[data-ai-privacy]').text(text.privacy.replace('{provider}', providers[id].name));
+            form.find('[data-ai-insights-notice]').text(text.insights.replace('{provider}', providers[id].name));
             result.prop('hidden', true);
             form.find('[data-ai-model-hint]').text(text.test);
             fillModels(usesSaved && savedModel !== '' ? [savedModel] : [], usesSaved ? savedModel : '');
