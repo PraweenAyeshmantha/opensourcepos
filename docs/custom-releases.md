@@ -2,6 +2,12 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.12.1 (patch) - 2026-12-24 (CloudPOS hosted register, branch fix/csv-import-zero-flags)
+
+Base 5c94d306a (custom build 1.12.0). No migrations.
+
+- CSV item import: for new items, `0` in **Item has Serial Number** or **Allow Alt Description** now means no, like a blank cell. It was read as yes, which marked ordinary items as serialized and locked their quantity in the register. Items already imported keep their setting; correct them with Bulk Edit > Change all to Unserialized.
+
 ## 1.12.0 (minor) - 2026-12-24 (CloudPOS hosted register, branch feature/customer-display)
 
 Base 98112595a (custom build 1.11.0). No migrations; the new setting `customer_display_auto_open` is written on the first save and reads as off until then.
