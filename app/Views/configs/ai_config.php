@@ -94,6 +94,18 @@ $selectedName = $aiChat['providers'][$aiChat['provider']]['name'];
         </div>
     </fieldset>
 
+    <fieldset class="cfg-card cfg-card-wide"<?= $aiChat['insightsAdmin'] ? '' : ' disabled' ?>>
+        <legend><?= lang('Config.ai_chat_insights_title') ?></legend>
+        <div class="cfg-ai-options">
+            <label><input type="radio" name="ai_chat_insights" value="0"<?= $aiChat['insights'] ? '' : ' checked' ?>><span><b><?= lang('Config.ai_chat_insights_off') ?></b><small><?= lang('Config.ai_chat_insights_off_help') ?></small></span></label>
+            <label><input type="radio" name="ai_chat_insights" value="1"<?= $aiChat['insights'] ? ' checked' : '' ?>><span><b><?= lang('Config.ai_chat_insights_on') ?></b><small><?= lang('Config.ai_chat_insights_on_help') ?></small></span></label>
+        </div>
+        <p class="cfg-ai-help" role="note"><b data-ai-insights-notice><?= lang('Config.ai_chat_insights_notice', [esc($ownKey ? $selectedName : $aiChat['systemProvider'])]) ?></b></p>
+        <?php if (! $aiChat['insightsAdmin']): ?>
+            <p class="cfg-ai-help"><?= lang('Config.ai_chat_insights_admin') ?></p>
+        <?php endif; ?>
+    </fieldset>
+
     <fieldset class="cfg-card cfg-card-wide" data-ai-own<?= $ownKey ? '' : ' hidden' ?>>
         <legend><?= lang('Config.ai_chat_fallback_title') ?></legend>
         <div class="cfg-ai-options">
@@ -117,12 +129,14 @@ $selectedName = $aiChat['providers'][$aiChat['provider']]['name'];
         const providers = <?= json_encode($aiChat['providers'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         const savedProvider = <?= json_encode($aiChat['keySet'] ? $aiChat['provider'] : '') ?>;
         const savedModel = <?= json_encode($aiChat['keySet'] ? $savedModel : '') ?>;
+        const systemProvider = <?= json_encode($aiChat['systemProvider'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         const text = <?= json_encode([
             'loaded'      => lang('Config.ai_chat_model_hint_loaded'),
             'test'        => lang('Config.ai_chat_model_hint_test'),
             'custom'      => lang('Config.ai_chat_custom_model'),
             'placeholder' => lang('Config.ai_chat_api_key_placeholder', ['{prefix}']),
             'privacy'     => lang('Config.ai_chat_privacy', ['{provider}']),
+            'insights'    => lang('Config.ai_chat_insights_notice', ['{provider}']),
             'confirm'     => lang('Config.ai_chat_remove_key_confirm'),
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         const customModel = <?= json_encode(AiChatSettings::CUSTOM_MODEL) ?>;
@@ -133,6 +147,10 @@ $selectedName = $aiChat['providers'][$aiChat['provider']]['name'];
         const result = form.find('[data-ai-result]');
 
         const provider = () => form.find('input[name="ai_chat_provider"]:checked').val();
+        const ownMode = () => form.find('input[name="ai_chat_mode"]:checked').val() === <?= json_encode(AiChatSettings::MODE_OWN_KEY) ?>;
+        const showRecipient = () => {
+            form.find('[data-ai-insights-notice]').text(text.insights.replace('{provider}', ownMode() ? providers[provider()].name : systemProvider));
+        };
         const showResult = (success, message) => {
             result.text(message).toggleClass('is-ok', success).toggleClass('is-error', !success).prop('hidden', false);
         };
@@ -148,9 +166,10 @@ $selectedName = $aiChat['providers'][$aiChat['provider']]['name'];
         };
 
         form.find('input[name="ai_chat_mode"]').on('change', function() {
-            const own = form.find('input[name="ai_chat_mode"]:checked').val() === <?= json_encode(AiChatSettings::MODE_OWN_KEY) ?>;
+            const own = ownMode();
             form.find('[data-ai-own]').prop('hidden', !own);
             form.find('[data-ai-system]').prop('hidden', own);
+            showRecipient();
         });
 
         form.find('input[name="ai_chat_provider"]').on('change', function() {
@@ -159,6 +178,7 @@ $selectedName = $aiChat['providers'][$aiChat['provider']]['name'];
             saved.prop('hidden', !usesSaved);
             keyInput.prop('hidden', usesSaved).val('').attr('placeholder', text.placeholder.replace('{prefix}', providers[id].keyPrefix));
             form.find('[data-ai-privacy]').text(text.privacy.replace('{provider}', providers[id].name));
+            showRecipient();
             result.prop('hidden', true);
             form.find('[data-ai-model-hint]').text(text.test);
             fillModels(usesSaved && savedModel !== '' ? [savedModel] : [], usesSaved ? savedModel : '');

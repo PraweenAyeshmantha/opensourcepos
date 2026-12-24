@@ -31,6 +31,7 @@ class Summary_customers extends Summary_report
         parent::_select($inputs, $builder);    // TODO: Hungarian notation
 
         $builder->select('
+                MAX(sales.customer_id) AS customer_id,
                 MAX(CONCAT(customer_p.first_name, " ", customer_p.last_name)) AS customer,
                 SUM(sales_items.quantity_purchased) AS quantity_purchased,
                 COUNT(DISTINCT sales.sale_id) AS sales

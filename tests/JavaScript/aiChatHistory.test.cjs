@@ -87,6 +87,18 @@ test('renames a conversation and retains navigation hints', () => {
     assert.equal(restored.read()[0].navigation[0], 'Open Sales.');
 });
 
+test('stores the figures behind an answer with the names for its codes', () => {
+    const store = storage();
+    const history = createHistory(store, 'user', () => day);
+    history.add('Top customer?', 'CUST-12 bought most.', [], 7, [], [{ title: 'Customers', rows: [['Jane', '210']] }], { 'CUST-12': 'Jane' });
+    history.add('How?', 'Answer');
+    const [figures, help] = createHistory(store, 'user', () => day).read();
+    assert.equal(figures.reply, 'CUST-12 bought most.');
+    assert.equal(figures.figures[0].rows[0][1], '210');
+    assert.equal(figures.names['CUST-12'], 'Jane');
+    assert.equal('figures' in help, false);
+});
+
 test('stores request feedback and related screen references', () => {
     const store = storage();
     const history = createHistory(store, 'user', () => day);

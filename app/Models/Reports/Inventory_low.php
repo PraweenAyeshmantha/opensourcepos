@@ -27,12 +27,14 @@ class Inventory_low extends Report
     }
 
     /**
-     * @param array $inputs
+     * @param array $inputs 'location_ids' limits the report to those stock locations
      * @return array
      */
     public function getData(array $inputs): array
     {    // TODO: convert to using QueryBuilder. Use App/Models/Reports/Summary_taxes.php getData() as a reference template
         $item = model(Item::class);
+        $locationIds = array_map('intval', $inputs['location_ids'] ?? []);
+        $locationFilter = $locationIds === [] ? '' : 'AND stock_locations.location_id IN (' . implode(', ', $locationIds) . ')';
         $query = $this->db->query("SELECT " . $item->get_item_name('name') . ",
             items.item_number,
             item_quantities.quantity,
@@ -45,6 +47,7 @@ class Inventory_low extends Report
             AND items.stock_type = 0
             AND item_quantities.quantity <= items.reorder_level
             AND stock_locations.deleted = 0
+            $locationFilter
             ORDER BY items.name");
 
         return $query ? $query->getResultArray() : [];

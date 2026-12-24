@@ -187,4 +187,4 @@ const ADMIN_MODULES = ['customers', 'employees', 'giftcards', 'items', 'item_kit
  * Version of this store's customized build, kept separate from the upstream OSPOS version in Config\App.
  * Bump it with every deployment: patch for fixes, minor for new features.
  */
-const CUSTOM_VERSION = '1.14.0';
+const CUSTOM_VERSION = '1.15.0';

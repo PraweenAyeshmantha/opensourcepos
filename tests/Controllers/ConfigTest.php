@@ -11,11 +11,13 @@ use CodeIgniter\HTTP\CURLRequest;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Config\OSPOS;
+use Tests\Support\EmployeeFixtureTrait;
 use Tests\Support\TaxFixtureTrait;
 
 class ConfigTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
+    use EmployeeFixtureTrait;
     use FeatureTestTrait;
     use TaxFixtureTrait;
 
@@ -1319,9 +1321,128 @@ class ConfigTest extends CIUnitTestCase
         });
     }
 
+    public function testPostSaveAiChat_AcceptsBusinessQuestionsFromAdministrators(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+            $this->mockProvider(200, '{"data":[]}');
+
+            $this->assertTrue($this->postAi('/config/saveAiChat', $this->ownKeyPost(['ai_chat_insights' => '1']))['success']);
+            $this->assertSame('1', config(OSPOS::class)->settings['ai_chat_insights']);
+        });
+    }
+
+    public function testPostSaveAiChat_RequiresExplicitChoiceForBusinessQuestions(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+            $this->mockProvider(200, '{"data":[]}');
+
+            $this->assertTrue($this->postAi('/config/saveAiChat', $this->ownKeyPost())['success']);
+            $this->assertSame('0', config(OSPOS::class)->settings['ai_chat_insights']);
+        });
+    }
+
+    public function testPostSaveAiChat_RejectsBusinessQuestionsFromOthers(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+            model(Appconfig::class)->batch_save(['ai_chat_insights' => '0']);
+
+            $result = $this->postAsSettingsEmployee($this->ownKeyPost(['ai_chat_insights' => '1']));
+
+            $this->assertFalse($result['success']);
+            $this->assertSame(lang('Config.ai_chat_insights_admin'), $result['message']);
+            $this->assertSame('0', config(OSPOS::class)->settings['ai_chat_insights']);
+        });
+    }
+
+    public function testPostSaveAiChat_AcceptsOthersKeepingTheAdministratorsChoice(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+            model(Appconfig::class)->batch_save(['ai_chat_insights' => '1']);
+            $this->mockProvider(200, '{"data":[]}');
+
+            $this->assertTrue($this->postAsSettingsEmployee($this->ownKeyPost())['success']);
+            $this->assertSame('1', config(OSPOS::class)->settings['ai_chat_insights']);
+        });
+    }
+
+    public function testPostSaveAiChat_RejectsKeepingBusinessQuestionsForAnotherProvider(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+            model(Appconfig::class)->batch_save(['ai_chat_insights' => '1']);
+            $this->mockProvider(200, '{"data":[]}');
+
+            $this->assertTrue($this->postAsSettingsEmployee($this->ownKeyPost(['ai_chat_provider' => 'openai', 'ai_chat_api_key' => 'sk-other-key-0123456789', 'ai_chat_model' => 'gpt-5-mini']))['success']);
+            $this->assertSame('0', config(OSPOS::class)->settings['ai_chat_insights']);
+        });
+    }
+
+    public function testPostSaveAiChat_AcceptsBusinessQuestionsForTheSystemDefault(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->assertTrue($this->postAi('/config/saveAiChat', ['ai_chat_mode' => 'system', 'ai_chat_insights' => '1'])['success']);
+            $this->assertSame('1', config(OSPOS::class)->settings['ai_chat_insights']);
+
+            $this->assertTrue($this->postAsSettingsEmployee(['ai_chat_mode' => 'system'])['success']);
+            $this->assertSame('1', config(OSPOS::class)->settings['ai_chat_insights']);
+        });
+    }
+
+    public function testPostSaveAiChat_RejectsOthersMovingBusinessQuestionsToTheSystemDefault(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+            model(Appconfig::class)->batch_save(['ai_chat_insights' => '1']);
+
+            $this->assertFalse($this->postAsSettingsEmployee(['ai_chat_mode' => 'system', 'ai_chat_insights' => '1'])['success']);
+            $this->assertTrue($this->postAsSettingsEmployee(['ai_chat_mode' => 'system'])['success']);
+            $this->assertSame('0', config(OSPOS::class)->settings['ai_chat_insights']);
+        });
+    }
+
+    public function testPostRemoveAiChatKey_RejectsBusinessQuestionsAfterwards(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+            model(Appconfig::class)->batch_save(['ai_chat_insights' => '1']);
+
+            $this->assertTrue($this->postAi('/config/removeAiChatKey', [])['success']);
+            $this->assertSame('0', config(OSPOS::class)->settings['ai_chat_insights']);
+        });
+    }
+
+    public function testGetIndex_AcceptsBusinessQuestionsNoticeWithTheProviderName(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+
+            $body = html_entity_decode($this->renderSettings(['ai_chat_insights' => '0']));
+
+            $this->assertStringContainsString(lang('Config.ai_chat_insights_notice', ['Anthropic']), $body);
+            $this->assertMatchesRegularExpression('/name="ai_chat_insights" value="0" checked/', $body);
+        });
+    }
+
+    private function ownKeyPost(array $overrides = []): array
+    {
+        return $overrides + ['ai_chat_mode' => 'own_key', 'ai_chat_provider' => 'anthropic', 'ai_chat_api_key' => '', 'ai_chat_model' => 'claude-haiku-5-5', 'ai_chat_fallback' => '0'];
+    }
+
+    private function postAsSettingsEmployee(array $data): array
+    {
+        $personId = $this->createEmployee(grants: [['permission_id' => 'config', 'menu_group' => 'office']]);
+        $this->withSession(['person_id' => $personId, 'menu_group' => 'office']);
+
+        return json_decode((string) $this->post('/config/saveAiChat', $data)->getJSON(), true);
+    }
+
     private function withAiSettings(callable $test): void
     {
-        $keys      = ['ai_chat_mode', 'ai_chat_provider', 'ai_chat_api_key', 'ai_chat_key_hint', 'ai_chat_model', 'ai_chat_fallback', 'ai_chat_key_error'];
+        $keys      = ['ai_chat_mode', 'ai_chat_provider', 'ai_chat_api_key', 'ai_chat_key_hint', 'ai_chat_model', 'ai_chat_fallback', 'ai_chat_insights', 'ai_chat_key_error'];
         $appconfig = model(Appconfig::class);
         $previous  = array_combine($keys, array_map(static fn (string $key): string => $appconfig->get_value($key), $keys));
         $key       = config('Encryption')->key;
