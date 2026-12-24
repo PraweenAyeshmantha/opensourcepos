@@ -1,7 +1,8 @@
 /*
  * Register side of the customer display, loaded on sales pages by partial/app_shell.php while the display is on.
- * Adds "Customer display" to the top bar and tells an open display window when the sale may have changed. Only a
- * "changed" signal crosses between the windows; the display reads the sale from the server in the same session.
+ * Adds "Customer display" to the top bar and tells an open display window when the sale may have changed. A
+ * "changed" signal crosses to the display, which reads the sale from the server in the same session. Back come the
+ * mobile number a customer typed and anything scanned while the display had the keyboard.
  * With "Open it with the register" on, it asks over the same channel whether a display answers and opens one if not.
  */
 (function() {
@@ -114,6 +115,66 @@
             const path = new URL(settings.url || '', window.location.href).pathname;
             if (String(settings.type || 'GET').toUpperCase() !== 'GET' && /\/sales(\/|$)/.test(path)) {
                 ping();
+            }
+        });
+    }
+
+    // The modern register takes these over (pos_modern.js); what follows is for the traditional one.
+    function handledByRegister(name, detail) {
+        return !document.dispatchEvent(new CustomEvent(name, {cancelable: true, detail: detail}));
+    }
+
+    function edited(id) {
+        const input = document.getElementById(id);
+        return input !== null && input.value !== input.defaultValue;
+    }
+
+    function takeMember(request) {
+        const answer = (status) => channel.postMessage({type: 'member-answer', id: request.id, status: status});
+        if (handledByRegister('customer-display:member', {mobile: request.mobile, join: request.join, answer: answer})) {
+            return;
+        }
+        if (document.getElementById('add_item_form') === null) {
+            // A receipt or another page: only a register answers.
+            return;
+        }
+        if (document.querySelector('.modal.in') || edited('item') || edited('amount_tendered')) {
+            answer('busy');
+            return;
+        }
+        const register = new URL('../sales', url).href;
+        window.jQuery.ajax({
+            url: register + '/selectMember',
+            type: 'post',
+            dataType: 'json',
+            data: {mobile: request.mobile, enroll: request.join ? '1' : '0', register_fragment: '1'},
+        }).then((response) => {
+            if (response.unknown_mobile) {
+                answer('unknown');
+            } else if (response.error) {
+                answer('invalid');
+            } else {
+                answer('found');
+                window.location.assign(register);
+            }
+        }, () => answer('busy'));
+    }
+
+    function takeScan(text) {
+        const input = document.getElementById('item');
+        const form = document.getElementById('add_item_form');
+        if (!handledByRegister('customer-display:scan', {text: text}) && input !== null && form !== null) {
+            input.value = text;
+            window.jQuery(form).trigger('submit');
+        }
+    }
+
+    if (channel !== null) {
+        channel.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'member') {
+                takeMember(event.data);
+            } else if (event.data && event.data.type === 'scan') {
+                takeScan(event.data.text);
             }
         });
     }

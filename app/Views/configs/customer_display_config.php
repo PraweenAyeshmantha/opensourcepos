@@ -28,6 +28,10 @@ $images = CustomerDisplay::images($config);
                 <input type="checkbox" id="customer_display_fullscreen" name="customer_display_fullscreen" value="1" <?= CustomerDisplay::fullscreen($config) ? 'checked' : '' ?>>
                 <span><b><?= $text('fullscreen') ?></b><small><?= $text('fullscreen_help') ?></small></span>
             </label>
+            <label for="customer_display_member">
+                <input type="checkbox" id="customer_display_member" name="customer_display_member" value="1" <?= empty($config['customer_display_member']) ? '' : 'checked' ?>>
+                <span><b><?= $text('member') ?></b><small><?= $text('member_help') ?></small></span>
+            </label>
         </div>
     </fieldset>
 

@@ -3044,8 +3044,8 @@ class SalesControllerTest extends CIUnitTestCase
             $body = $response->getBody();
             $this->assertStringContainsString('id="customer-display" data-phase="idle"', $body);
             $this->assertStringContainsString('Hello &lt;b&gt;friends&lt;/b&gt;', $body);
-            $this->assertStringContainsString(base_url('css/customer_display.css?v=2'), $body);
-            $this->assertStringContainsString(base_url('js/customer_display.js?v=3'), $body);
+            $this->assertStringContainsString(base_url('css/customer_display.css?v=3'), $body);
+            $this->assertStringContainsString(base_url('js/customer_display.js?v=4'), $body);
             $this->assertStringContainsString(site_url('sales/customerDisplayState'), $body);
             $this->assertStringNotContainsString('app-shell-rail', $body);
             $this->assertStringNotContainsString('customer_display_link.js', $body);
@@ -3105,6 +3105,34 @@ class SalesControllerTest extends CIUnitTestCase
         });
     }
 
+    public function testGetCustomerDisplayState_AcceptsMemberEntryOnlyDuringSaleWithoutCustomer(): void
+    {
+        $on = ['customer_display_enabled' => '1', 'customer_display_member' => '1', 'customer_reward_enable' => '1'];
+        $this->buildBillCart($this->createBillDiscountEmployee(), 'sale', [[$this->createPricedItem(), '100.00', '1']]);
+        $state = fn (array $settings): array => $this->displayState($settings);
+
+        $this->assertTrue($state($on)['member_entry']);
+        $this->assertFalse($state(['customer_display_member' => '0'] + $on)['member_entry']);
+        $this->assertFalse($state(['customer_reward_enable' => '0'] + $on)['member_entry']);
+
+        $customerId = $this->createRewardCustomer(15.5, 2);
+        $this->withSession(array_merge($_SESSION, ['sales_customer' => $customerId]));
+
+        $this->assertFalse($state($on)['member_entry']);
+        $this->assertSame(['name' => 'Loyal C.', 'points' => '15.5'], $state($on)['customer']);
+        $this->assertSame('Loyal Customer', $state(['customer_display_member' => '0'] + $on)['customer']['name']);
+    }
+
+    private function displayState(array $settings): array
+    {
+        $state = [];
+        $this->withSettings($settings, function () use (&$state): void {
+            $state = json_decode($this->get('/sales/customerDisplayState')->getJSON(), true);
+        });
+
+        return $state;
+    }
+
     public function testGetCustomerDisplayState_AcceptsCompletedSaleForThanks(): void
     {
         $this->withSettings(['customer_display_enabled' => '1'], function (): void {
@@ -3142,7 +3170,7 @@ class SalesControllerTest extends CIUnitTestCase
         $this->withSettings(['customer_display_enabled' => '1'], function (): void {
             $body = $this->get('/sales')->getBody();
 
-            $this->assertStringContainsString(base_url('js/customer_display_link.js?v=3'), $body);
+            $this->assertStringContainsString(base_url('js/customer_display_link.js?v=4'), $body);
             $this->assertStringContainsString('data-url="' . site_url('sales/customerDisplay') . '"', $body);
             $this->assertStringContainsString('data-auto-open="0"', $body);
         });

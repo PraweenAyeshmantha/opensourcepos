@@ -244,6 +244,6 @@ $posConfig = [
 </div>
 
 <?php if (empty($registerFragment)): ?>
-<script src="<?= base_url('js/pos_modern.js?v=4') ?>"></script>
+<script src="<?= base_url('js/pos_modern.js?v=5') ?>"></script>
 <?= view('partial/footer') ?>
 <?php endif; ?>

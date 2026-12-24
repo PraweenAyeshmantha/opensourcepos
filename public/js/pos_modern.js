@@ -652,6 +652,61 @@
         });
     }
 
+    // A number typed on the customer display. The cashier's unfinished work comes first: with a dialog open the
+    // customer is asked to tell the number, and a payment being typed is put back after the redraw.
+    function takeDisplayMember(event) {
+        event.preventDefault();
+        const {mobile, join, answer} = event.detail;
+        if ($('.modal.in').length) {
+            answer('busy');
+            return;
+        }
+        let pending = null;
+        const data = () => {
+            pending = pendingPayment();
+            return {mobile, enroll: join ? '1' : '0'};
+        };
+        send('sales/selectMember', data).then((response) => {
+            if (response.unknown_mobile) {
+                answer('unknown');
+                return;
+            }
+            restorePayment(pending);
+            answer(response.error ? 'invalid' : 'found');
+        }, () => answer('busy'));
+    }
+
+    function pendingPayment() {
+        const amount = document.getElementById('amount_tendered');
+        if (state.screen !== 'checkout' || !amount) {
+            return null;
+        }
+        const reference = document.getElementById('reference_code');
+        return {
+            method: state.method,
+            amount: amount.value === formatAmount(dueFor(state.method)) ? null : amount.value,
+            fresh: state.amountFresh,
+            reference: reference ? reference.value : '',
+        };
+    }
+
+    function restorePayment(pending) {
+        if (pending === null || state.screen !== 'checkout') {
+            return;
+        }
+        selectMethod(pending.method);
+        const reference = document.getElementById('reference_code');
+        if (reference) {
+            reference.value = pending.reference;
+        }
+        if (pending.amount !== null) {
+            const amount = document.getElementById('amount_tendered');
+            amount.value = pending.amount;
+            state.amountFresh = pending.fresh;
+            $(amount).trigger('input');
+        }
+    }
+
     function initDialogs() {
         if (window.dialog_support) {
             dialog_support.init('#sales-register a.modal-dlg, #sales-register button.modal-dlg, #app-rail a.modal-dlg, .topbar a.modal-dlg');
@@ -1345,6 +1400,11 @@
                 event.preventDefault();
                 selectMember(this.value);
             }
+        });
+        document.addEventListener('customer-display:member', takeDisplayMember);
+        document.addEventListener('customer-display:scan', (event) => {
+            event.preventDefault();
+            queueItem(event.detail.text);
         });
         $(document).on('submit', '#pm-member-form', (event) => {
             event.preventDefault();

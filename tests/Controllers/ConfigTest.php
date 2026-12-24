@@ -103,7 +103,7 @@ class ConfigTest extends CIUnitTestCase
         $this->resetSession();
 
         try {
-            $response = $this->post('/config/saveCustomerDisplay', ['customer_display_enabled' => '1', 'customer_display_auto_open' => '1', 'customer_display_fullscreen' => '1', 'customer_display_message' => '  Ayubowan!  ']);
+            $response = $this->post('/config/saveCustomerDisplay', ['customer_display_enabled' => '1', 'customer_display_auto_open' => '1', 'customer_display_fullscreen' => '1', 'customer_display_member' => '1', 'customer_display_message' => '  Ayubowan!  ']);
 
             $result = json_decode($response->getJSON(), true);
             $this->assertTrue($result['success']);
@@ -112,6 +112,7 @@ class ConfigTest extends CIUnitTestCase
             $this->assertSame('1', (string) $settings['customer_display_enabled']);
             $this->assertSame('1', (string) $settings['customer_display_auto_open']);
             $this->assertSame('1', (string) $settings['customer_display_fullscreen']);
+            $this->assertSame('1', (string) $settings['customer_display_member']);
             $this->assertSame('Ayubowan!', (string) $settings['customer_display_message']);
         } finally {
             $this->resetSession();
@@ -121,6 +122,7 @@ class ConfigTest extends CIUnitTestCase
         $this->assertSame('0', (string) config(OSPOS::class)->settings['customer_display_enabled']);
         $this->assertSame('0', (string) config(OSPOS::class)->settings['customer_display_auto_open']);
         $this->assertSame('0', (string) config(OSPOS::class)->settings['customer_display_fullscreen']);
+        $this->assertSame('0', (string) config(OSPOS::class)->settings['customer_display_member']);
     }
 
     public function testSaveCustomerDisplay_RejectsLongWelcomeLine(): void

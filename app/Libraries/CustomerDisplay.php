@@ -52,6 +52,14 @@ class CustomerDisplay
     }
 
     /**
+     * Whether customers may type their mobile number on the display to collect points.
+     */
+    public static function memberEntry(array $config): bool
+    {
+        return self::enabled($config) && ! empty($config['customer_display_member']) && ! empty($config['customer_reward_enable']);
+    }
+
+    /**
      * Saved picture file names, oldest first; names that do not look like ours or whose file is gone are skipped.
      */
     public static function images(array $config): array
@@ -141,9 +149,12 @@ class CustomerDisplay
             ];
         }
 
+        $isReturn = $this->saleLib->get_mode() === 'return';
+        $customer = $this->customer();
+
         return [
             'phase'     => 'sale',
-            'is_return' => $this->saleLib->get_mode() === 'return',
+            'is_return' => $isReturn,
             'items'     => $items,
             'latest'    => max(array_column($items, 'line')),
             'subtotal'  => to_currency((string) $totals['prediscount_subtotal']),
@@ -152,7 +163,9 @@ class CustomerDisplay
             'total'     => to_currency($total),
             'paid'      => bccomp((string) $totals['payment_total'], '0', 2) === 0 ? null : to_currency((string) $totals['payment_total']),
             'due'       => to_currency($due),
-            'customer'  => $this->customer(),
+            'customer'  => $customer,
+            // Offered only during a sale: a number typed after paying would end up on the next customer's bill.
+            'member_entry' => $customer === null && ! $isReturn && self::memberEntry($this->config),
         ];
     }
 
@@ -167,11 +180,29 @@ class CustomerDisplay
         $name = trim((string) ($info->company_name ?? '')) !== ''
             ? (string) $info->company_name
             : trim($info->first_name . ' ' . $info->last_name);
+        if (self::memberEntry($this->config)) {
+            $name = self::shortName($name);
+        }
         $points = null;
         if (! empty($this->config['customer_reward_enable']) && ! empty($info->package_id)) {
             $points = (string) (float) $info->points;
         }
 
         return ['name' => $name, 'points' => $points];
+    }
+
+    /**
+     * "Nimal P." for Nimal Perera: anyone can type somebody else's number, so the full name stays off the screen.
+     */
+    private static function shortName(string $name): string
+    {
+        $words = preg_split('/\s+/u', $name) ?: [$name];
+        $last  = end($words);
+
+        if (count($words) < 2) {
+            return $name;
+        }
+
+        return $words[0] . ' ' . (ctype_digit($last) ? $last : mb_strtoupper(mb_substr($last, 0, 1)) . '.');
     }
 }

@@ -28,6 +28,10 @@ The customer form shows the latest 50 changes on the Points History tab.
   An unknown number can be added on the spot; the name is optional. Any cashier who can sell can add a member.
 - Settings > Reward > Package for New Members is given to added members, and to customers without a package when their
   number is entered. Until a shop chooses one, new members earn nothing and the register says so.
+- With Settings > Customer display > Let customers enter their mobile number on, the customer types it on a touch
+  screen during a sale, or joins without a name. The display sends the number to the register, which answers through the
+  same `sales/selectMember`. The keypad is not offered between sales, on returns or once a customer is on the sale. The
+  display then shortens names (Nimal P.), because anyone can type a number. It takes Sri Lankan numbers only.
 - The traditional register finds members in its customer search but cannot add one by number alone.
 
 ## Limits
@@ -40,8 +44,6 @@ The customer form shows the latest 50 changes on the Points History tab.
 
 **Phase 2, still to do**
 
-- The customer types the number on a keypad on the customer display. It shows only a shortened name after a number
-  is typed, because anyone can type a number.
 - Earning and redeeming rules: points per amount, value of a point, minimum to redeem, maximum share of a bill.
 - Points on the receipt.
 - Editing a completed sale moves its points.

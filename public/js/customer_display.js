@@ -9,6 +9,9 @@
     const CHANNEL = 'cloudpos-customer-display';
     const SLIDE_MS = 8000;
     const REST_MS = 6000;
+    const MEMBER_IDLE_MS = 30000;
+    const MEMBER_ANSWER_MS = 10000;
+    const SCAN_GAP_MS = 1000;
     const root = document.getElementById('customer-display');
     const cfg = JSON.parse(document.getElementById('cd-config').textContent);
     const byId = (id) => document.getElementById(id);
@@ -16,9 +19,14 @@
     let thanksTimer = null;
     let request = null;
     let again = false;
+    const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CHANNEL) : null;
+    const member = {number: '', step: 'type', id: null, idleTimer: null, answerTimer: null};
 
     function setPhase(phase) {
         root.setAttribute('data-phase', phase);
+        if (phase !== 'sale') {
+            closeMember();
+        }
         fitAll();
     }
 
@@ -75,6 +83,11 @@
         customer.hidden = !state.customer;
         if (state.customer) {
             customer.textContent = state.customer.name + (state.customer.points !== null ? ' · ' + cfg.lang.points.replace('{0}', state.customer.points) : '');
+        }
+
+        byId('cd-member-open').hidden = !state.member_entry || channel === null;
+        if (!state.member_entry) {
+            closeMember();
         }
 
         const label = byId('cd-total-label');
@@ -140,6 +153,132 @@
                     refresh();
                 }
             });
+    }
+
+    function memberTitle() {
+        return {type: cfg.lang.memberTitle, wait: cfg.lang.memberWait, ask: cfg.lang.memberAsk, join: cfg.lang.memberNew.replace('{0}', member.number)}[member.step];
+    }
+
+    function drawMember() {
+        const typing = member.step === 'type' || member.step === 'ask';
+        byId('cd-member-message').textContent = memberTitle();
+        byId('cd-member-number').textContent = member.number.replace(/^(\d{3})(\d{1,3})?(\d+)?$/, (all, a, b, c) => [a, b, c].filter(Boolean).join(' '));
+        byId('cd-member-keys').hidden = member.step === 'join';
+        byId('cd-member-keys').querySelectorAll('[data-digit], [data-member="delete"]').forEach((key) => {
+            key.disabled = !typing;
+        });
+        byId('cd-member-join').hidden = member.step !== 'join';
+        byId('cd-member-change').hidden = member.step !== 'join';
+        byId('cd-member-find').hidden = member.step === 'join';
+        byId('cd-member-find').disabled = !typing || !/^07\d{8}$/.test(member.number);
+    }
+
+    function setMember(step, number = member.number) {
+        member.step = step;
+        member.number = number;
+        clearTimeout(member.idleTimer);
+        member.idleTimer = setTimeout(closeMember, MEMBER_IDLE_MS);
+        drawMember();
+    }
+
+    function openMember() {
+        byId('cd-member').hidden = false;
+        root.classList.add('is-member');
+        setMember('type', '');
+    }
+
+    function closeMember() {
+        clearTimeout(member.idleTimer);
+        clearTimeout(member.answerTimer);
+        member.id = null;
+        member.number = '';
+        byId('cd-member').hidden = true;
+        root.classList.remove('is-member');
+    }
+
+    // The register puts the member on the sale, one request after another with the cashier's own.
+    function askRegister(join) {
+        member.id = String(Date.now()) + Math.random();
+        setMember('wait');
+        clearTimeout(member.answerTimer);
+        member.answerTimer = setTimeout(() => memberAnswer({id: member.id, status: 'busy'}), MEMBER_ANSWER_MS);
+        channel.postMessage({type: 'member', id: member.id, mobile: member.number, join: join});
+    }
+
+    function memberAnswer(answer) {
+        if (answer.id !== member.id || member.id === null) {
+            return;
+        }
+        clearTimeout(member.answerTimer);
+        member.id = null;
+        if (answer.status === 'found') {
+            closeMember();
+            refresh();
+        } else {
+            setMember(answer.status === 'unknown' ? 'join' : 'ask');
+        }
+    }
+
+    function initMember() {
+        if (channel === null) {
+            return;
+        }
+        byId('cd-member-open').addEventListener('click', openMember);
+        byId('cd-member').addEventListener('click', (event) => {
+            const key = event.target.closest('button');
+            if (key === null) {
+                return;
+            }
+            if (key.dataset.digit !== undefined) {
+                setMember('type', (member.number + key.dataset.digit).slice(0, 10));
+                return;
+            }
+            switch (key.dataset.member) {
+                case 'close':
+                    closeMember();
+                    break;
+                case 'delete':
+                    setMember('type', member.number.slice(0, -1));
+                    break;
+                case 'change':
+                    setMember('type');
+                    break;
+                case 'find':
+                    askRegister(false);
+                    break;
+                case 'join':
+                    askRegister(true);
+                    break;
+            }
+        });
+    }
+
+    // A tap here takes the keyboard from the register, and the barcode reader types where the keyboard is.
+    // Give it back when the register is on another monitor, and pass on whatever was scanned here meanwhile.
+    function guardScans() {
+        let typed = '';
+        let last = 0;
+        document.addEventListener('click', () => {
+            if (window.screen.isExtended && window.opener && !window.opener.closed) {
+                window.opener.focus();
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (channel === null || event.ctrlKey || event.altKey || event.metaKey || (event.key.length !== 1 && event.key !== 'Enter')) {
+                return;
+            }
+            event.preventDefault();
+            if (event.timeStamp - last > SCAN_GAP_MS) {
+                typed = '';
+            }
+            last = event.timeStamp;
+            if (event.key !== 'Enter') {
+                typed += event.key;
+            } else if (typed.trim() !== '') {
+                channel.postMessage({type: 'scan', text: typed.trim()});
+                typed = '';
+            }
+        });
     }
 
     function startSlides() {
@@ -212,7 +351,11 @@
             return;
         }
         let restTimer = null;
-        const wake = () => {
+        const wake = (event) => {
+            // A customer tapping the screen is not looking for the button, which would cover the total.
+            if (event && event.pointerType === 'touch') {
+                return;
+            }
             button.classList.remove('is-resting');
             root.classList.remove('is-resting');
             clearTimeout(restTimer);
@@ -232,14 +375,15 @@
         update();
     }
 
-    if ('BroadcastChannel' in window) {
-        const channel = new BroadcastChannel(CHANNEL);
+    if (channel !== null) {
         channel.addEventListener('message', (event) => {
             if (event.data === 'hello') {
                 // A register asking whether to open a display: this one is open.
                 channel.postMessage('here');
             } else if (event.data === 'changed') {
                 refresh();
+            } else if (event.data && event.data.type === 'member-answer') {
+                memberAnswer(event.data);
             }
         });
     }
@@ -252,6 +396,8 @@
 
     window.addEventListener('resize', fitAll);
     startSlides();
+    initMember();
+    guardScans();
     initFullscreen();
     refresh();
 })();

@@ -20,6 +20,10 @@ $display = [
     'lang'          => [
         'points'        => lang('Sales.pos_display_points'),
         'fullscreenTap' => lang('Sales.pos_display_fullscreen_tap'),
+        'memberNew'     => lang('Sales.pos_display_member_new'),
+        'memberTitle'   => lang('Sales.pos_display_member_title'),
+        'memberAsk'     => lang('Sales.pos_display_member_ask'),
+        'memberWait'    => lang('Sales.pos_display_member_wait'),
     ],
 ];
 ?>
@@ -31,7 +35,7 @@ $display = [
     <meta name="robots" content="noindex, nofollow">
     <title><?= esc(lang('Sales.pos_display_title') . ' | ' . $company) ?></title>
     <link rel="icon" type="image/svg+xml" href="<?= base_url('images/favicon.svg?v=2') ?>">
-    <link rel="stylesheet" href="<?= base_url('css/customer_display.css?v=2') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/customer_display.css?v=3') ?>">
 </head>
 <body>
 <main class="cd" id="customer-display" data-phase="idle">
@@ -54,6 +58,10 @@ $display = [
                 <span class="cd-customer" id="cd-customer" hidden></span>
             </div>
             <ol class="cd-list" id="cd-list"></ol>
+            <button type="button" class="cd-member-open" id="cd-member-open" hidden>
+                <b><?= esc(lang('Sales.pos_display_member_open')) ?></b>
+                <span><?= esc(lang('Sales.pos_display_member_title')) ?></span>
+            </button>
         </div>
         <aside class="cd-summary" aria-live="polite">
             <dl class="cd-rows">
@@ -86,12 +94,32 @@ $display = [
         <p class="cd-come-again"><?= esc(lang('Sales.pos_display_come_again')) ?></p>
     </section>
 
+    <div class="cd-member" id="cd-member" role="dialog" aria-modal="true" aria-labelledby="cd-member-message" hidden>
+        <div class="cd-member-card">
+            <p class="cd-member-message" id="cd-member-message" aria-live="polite"></p>
+            <div class="cd-member-number" id="cd-member-number"></div>
+            <div class="cd-member-keys" id="cd-member-keys">
+                <?php foreach (['1', '2', '3', '4', '5', '6', '7', '8', '9'] as $digit) : ?>
+                    <button type="button" data-digit="<?= $digit ?>"><?= $digit ?></button>
+                <?php endforeach; ?>
+                <button type="button" class="cd-member-quiet" data-member="close"><?= esc(lang('Common.close')) ?></button>
+                <button type="button" data-digit="0">0</button>
+                <button type="button" class="cd-member-quiet" data-member="delete" aria-label="<?= esc(lang('Sales.pos_display_member_delete'), 'attr') ?>">⌫</button>
+            </div>
+            <div class="cd-member-actions">
+                <button type="button" class="cd-member-quiet" data-member="change" id="cd-member-change" hidden><?= esc(lang('Sales.pos_display_member_change')) ?></button>
+                <button type="button" class="cd-member-go" data-member="join" id="cd-member-join" hidden><?= esc(lang('Sales.pos_display_member_join')) ?></button>
+                <button type="button" class="cd-member-go" data-member="find" id="cd-member-find"><?= esc(lang('Sales.pos_display_member_open')) ?></button>
+            </div>
+        </div>
+    </div>
+
     <button type="button" class="cd-fullscreen" id="cd-fullscreen" hidden>
         <b><?= esc(lang('Sales.pos_display_fullscreen')) ?></b>
         <small><?= esc(lang('Sales.pos_display_fullscreen_hint')) ?></small>
     </button>
 </main>
 <script type="application/json" id="cd-config"><?= json_encode($display, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) ?></script>
-<script src="<?= base_url('js/customer_display.js?v=3') ?>"></script>
+<script src="<?= base_url('js/customer_display.js?v=4') ?>"></script>
 </body>
 </html>

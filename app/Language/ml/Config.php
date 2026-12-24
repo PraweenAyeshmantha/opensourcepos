@@ -118,6 +118,8 @@ return [
     'customer_display_images'                   => '',
     'customer_display_images_count'             => '',
     'customer_display_images_help'              => '',
+    'customer_display_member'                   => '',
+    'customer_display_member_help'              => '',
     'customer_display_message'                  => '',
     'customer_display_message_help'             => '',
     'customer_display_message_too_long'         => '',

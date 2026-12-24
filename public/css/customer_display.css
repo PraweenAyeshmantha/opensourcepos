@@ -305,6 +305,115 @@ body {
     text-align: right;
 }
 
+/* ---------- Member's mobile number ---------- */
+
+.cd button {
+    touch-action: manipulation;
+}
+
+.cd-member-open {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--cd-unit) * 2);
+    margin: calc(var(--cd-unit) * 2) calc(var(--cd-unit) * 3);
+    padding: calc(var(--cd-unit) * 1.8) calc(var(--cd-unit) * 2.4);
+    min-height: 48px;
+    border: 0;
+    border-radius: calc(var(--cd-unit) * 1.4);
+    background: var(--cd-accent);
+    color: var(--cd-on-navy);
+    font: inherit;
+    font-size: calc(var(--cd-unit) * 2.4);
+    text-align: left;
+    cursor: pointer;
+}
+
+.cd-member {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(44, 62, 80, 0.85);
+}
+
+.cd-member-card {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--cd-unit) * 1.6);
+    width: min(94vw, calc(var(--cd-unit) * 52));
+    max-height: 100vh;
+    padding: calc(var(--cd-unit) * 2.4);
+    border-radius: calc(var(--cd-unit) * 2);
+    background: var(--cd-surface);
+    text-align: center;
+}
+
+.cd-member-message {
+    margin: 0;
+    font-size: calc(var(--cd-unit) * 2.6);
+    font-weight: 600;
+}
+
+.cd-member-number {
+    min-height: 1.3em;
+    border-bottom: 2px solid var(--cd-line);
+    font-size: calc(var(--cd-unit) * 5);
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.cd-member-keys {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(var(--cd-unit) * 1);
+}
+
+.cd-member-actions {
+    display: flex;
+    gap: calc(var(--cd-unit) * 1);
+}
+
+.cd-member-card button {
+    flex: 1;
+    min-height: max(44px, calc(var(--cd-unit) * 6.6));
+    border: 1px solid var(--cd-line);
+    border-radius: calc(var(--cd-unit) * 1.2);
+    background: var(--cd-page);
+    color: var(--cd-ink);
+    font: inherit;
+    font-size: calc(var(--cd-unit) * 3.2);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cd-member-card button:active {
+    background: var(--cd-blue-tint);
+}
+
+.cd-member-card .cd-member-quiet {
+    color: var(--cd-muted);
+    font-size: calc(var(--cd-unit) * 2.4);
+    font-weight: 600;
+}
+
+.cd-member-card .cd-member-go {
+    border-color: var(--cd-accent);
+    background: var(--cd-accent);
+    color: var(--cd-on-navy);
+    font-size: calc(var(--cd-unit) * 2.8);
+}
+
+.cd-member-card button:disabled {
+    opacity: 0.45;
+}
+
+.cd.is-member:not(.wants-fullscreen) .cd-fullscreen {
+    display: none;
+}
+
 /* ---------- Thank you ---------- */
 
 .cd-done {

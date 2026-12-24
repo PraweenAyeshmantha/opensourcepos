@@ -118,6 +118,8 @@ return [
     'customer_display_images'                   => 'Pictures between sales',
     'customer_display_images_count'             => '{0} of {1}',
     'customer_display_images_help'              => 'Up to {0} pictures, shown in turn between sales: PNG, JPG, GIF or WebP, 2 MB each at most. Wide pictures (16:9) fill the screen best.',
+    'customer_display_member'                   => 'Let customers enter their mobile number',
+    'customer_display_member_help'              => 'For a touch screen. During a sale the display offers a keypad, so customers can collect points or join by themselves. Works while customer rewards are on. The display then shows a shortened name, such as Nimal P.',
     'customer_display_message'                  => 'Welcome line',
     'customer_display_message_help'             => 'Shown under your logo between sales. Leave it empty for the standard greeting.',
     'customer_display_message_too_long'         => 'The welcome line can be at most {0} characters.',

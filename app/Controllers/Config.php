@@ -1806,6 +1806,7 @@ class Config extends Secure_Controller
             'customer_display_enabled'    => $this->request->getPost('customer_display_enabled') === null ? '0' : '1',
             'customer_display_auto_open'  => $this->request->getPost('customer_display_auto_open') === null ? '0' : '1',
             'customer_display_fullscreen' => $this->request->getPost('customer_display_fullscreen') === null ? '0' : '1',
+            'customer_display_member'     => $this->request->getPost('customer_display_member') === null ? '0' : '1',
             'customer_display_message'    => $message,
             'customer_display_images'     => implode(',', $images),
         ]);
