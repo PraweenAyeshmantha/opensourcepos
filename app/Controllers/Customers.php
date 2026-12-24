@@ -17,6 +17,8 @@ use stdClass;
 
 class Customers extends Persons
 {
+    private const MOST_POINTS_ADJUSTED = 1000000;
+
     private string $_list_id;
     private Mailchimp_lib $mailchimp_lib;
     private Customer_rewards $customer_rewards;
@@ -181,6 +183,7 @@ class Customers extends Persons
         $data['points_history'] = $this->config['customer_reward_enable']
             ? model(LoyaltyTransaction::class)->getHistory((int) $customer_id)
             : [];
+        $data['can_adjust_points'] = $customer_id !== NEW_ENTRY && !empty($info->person_id) && $this->canAdjustPoints();
 
         $data['use_destination_based_tax'] = $this->config['use_destination_based_tax'];
 
@@ -237,6 +240,54 @@ class Customers extends Persons
         }
 
         return view("customers/form", $data);
+    }
+
+    /**
+     * Adds or takes points by hand, with a reason that stays in the customer's history.
+     */
+    public function postAdjustPoints(int $customerId): ResponseInterface
+    {
+        $fail = fn (string $key): ResponseInterface => $this->response->setJSON(['success' => false, 'message' => lang("Customers.{$key}")]);
+
+        if (!$this->canAdjustPoints()) {
+            return $fail('points_adjust_denied')->setStatusCode(403);
+        }
+
+        $posted    = trim((string) $this->request->getPost('points'));
+        $points    = preg_match('/^[\d., ]+$/D', $posted) === 1 ? parse_decimals($posted, 2) : false;
+        $points    = is_numeric($points) ? round((float) $points, 2) : 0.0;
+        $direction = ['add' => 1, 'take' => -1][(string) $this->request->getPost('direction')] ?? 0;
+        $reason    = trim((string) $this->request->getPost('reason'));
+
+        if ($direction === 0 || $points <= 0 || $points > self::MOST_POINTS_ADJUSTED) {
+            return $fail('points_adjust_invalid');
+        }
+        if ($reason === '' || mb_strlen($reason) > 255) {
+            return $fail('points_adjust_reason_required');
+        }
+        if (!$this->customer->exists($customerId)) {
+            return $fail('points_adjust_failed');
+        }
+
+        $loyalty  = model(LoyaltyTransaction::class);
+        $employee = (int) $this->employee->get_logged_in_employee_info()->person_id;
+
+        if ($loyalty->record($customerId, LoyaltyTransaction::ADJUST, $direction * $points, null, $employee, false, $reason) === null) {
+            return $fail('points_adjust_too_many');
+        }
+
+        return $this->response->setJSON([
+            'success' => true,
+            'message' => lang('Customers.points_adjusted'),
+            'balance' => (float) $this->customer->get_info($customerId)->points,
+            'history' => view('customers/points_history', ['points_history' => $loyalty->getHistory($customerId)]),
+        ]);
+    }
+
+    private function canAdjustPoints(): bool
+    {
+        return !empty($this->config['customer_reward_enable'])
+            && $this->employee->has_grant('sales_adjust_points', $this->employee->get_logged_in_employee_info()->person_id);
     }
 
     /**

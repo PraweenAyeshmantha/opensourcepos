@@ -9,6 +9,7 @@
  * @var string $employee
  * @var array $config
  * @var array $points_history
+ * @var bool $can_adjust_points
  */
 ?>
 
@@ -26,7 +27,7 @@
                 <a data-toggle="tab" href="#customer_stats_info"><?= lang('Customers.stats_info') ?></a>
             </li>
         <?php } ?>
-        <?php if (!empty($points_history)) { ?>
+        <?php if (!empty($points_history) || $can_adjust_points) { ?>
             <li role="presentation">
                 <a data-toggle="tab" href="#customer_points_history"><?= lang('Customers.points_history') ?></a>
             </li>
@@ -335,31 +336,42 @@
             </div>
         <?php } ?>
 
-        <?php if (!empty($points_history)) { ?>
+        <?php if (!empty($points_history) || $can_adjust_points) { ?>
             <div class="tab-pane" id="customer_points_history">
-                <table class="table table-condensed table-striped">
-                    <thead>
-                        <tr>
-                            <th><?= lang('Customers.date') ?></th>
-                            <th><?= lang('Customers.points_history') ?></th>
-                            <th class="text-right"><?= lang('Customers.points_change') ?></th>
-                            <th class="text-right"><?= lang('Customers.points_balance') ?></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($points_history as $entry) { ?>
-                            <tr>
-                                <td><?= esc(to_datetime(strtotime($entry['created_at']))) ?></td>
-                                <td>
-                                    <?= esc(lang('Customers.points_type_' . $entry['type'])) ?>
-                                    <?= $entry['sale_id'] === null ? '' : 'POS ' . esc($entry['sale_id']) ?>
-                                </td>
-                                <td class="text-right"><?= ($entry['points'] > 0 ? '+' : '') . (float) $entry['points'] ?></td>
-                                <td class="text-right"><?= (float) $entry['balance_after'] ?></td>
-                            </tr>
-                        <?php } ?>
-                    </tbody>
-                </table>
+                <?php if ($can_adjust_points) { ?>
+                    <div id="points_adjust" style="margin: 12px 0;">
+                        <p class="pl-eyebrow"><?= lang('Customers.points_adjust') ?></p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                            <select id="points_adjust_direction" class="form-control input-sm" style="flex: 0 0 90px; width: 90px;" aria-label="<?= lang('Customers.points_adjust') ?>">
+                                <option value="add"><?= lang('Customers.points_adjust_add') ?></option>
+                                <option value="take"><?= lang('Customers.points_adjust_take') ?></option>
+                            </select>
+                            <?= form_input([
+                                'id'           => 'points_adjust_amount',
+                                'class'        => 'form-control input-sm',
+                                'style'        => 'flex: 0 0 100px; width: 100px;',
+                                'inputmode'    => 'decimal',
+                                'autocomplete' => 'off',
+                                'placeholder'  => lang('Customers.points_change'),
+                                'aria-label'   => lang('Customers.points_change')
+                            ]) ?>
+                            <?= form_input([
+                                'id'           => 'points_adjust_reason',
+                                'class'        => 'form-control input-sm',
+                                'style'        => 'flex: 1 1 160px; width: auto;',
+                                'maxlength'    => '255',
+                                'autocomplete' => 'off',
+                                'placeholder'  => lang('Customers.points_adjust_reason'),
+                                'aria-label'   => lang('Customers.points_adjust_reason')
+                            ]) ?>
+                            <button type="button" id="points_adjust_save" class="btn pl-btn"><?= lang('Customers.points_adjust_save') ?></button>
+                        </div>
+                        <p id="points_adjust_message" role="status"></p>
+                    </div>
+                <?php } ?>
+                <div id="points_history_table">
+                    <?= view('customers/points_history', ['points_history' => $points_history]) ?>
+                </div>
             </div>
         <?php } ?>
 
@@ -506,6 +518,49 @@
         });
 
         <?= view('partial/modern_dialog', ['formId' => 'customer_form']) ?>
+
+        <?php if ($can_adjust_points) { ?>
+            // These fields have no names, so saving the customer does not send them.
+            const adjustPoints = function() {
+                const button = $('#points_adjust_save');
+                const show = (message, ok) => $('#points_adjust_message').text(message).attr('class', ok ? 'text-success' : 'text-danger');
+                if (button.prop('disabled')) {
+                    return;
+                }
+                button.prop('disabled', true);
+                $.ajax({
+                    url: "<?= "$controller_name/adjustPoints/$person_info->person_id" ?>",
+                    type: 'post',
+                    dataType: 'json',
+                    data: {
+                        direction: $('#points_adjust_direction').val(),
+                        points: $('#points_adjust_amount').val(),
+                        reason: $('#points_adjust_reason').val()
+                    }
+                }).done(function(response) {
+                    show(response.message, response.success);
+                    if (response.success) {
+                        $('#points_history_table').html(response.history);
+                        $('#available_points').val(response.balance);
+                        $('#points_adjust_amount, #points_adjust_reason').val('');
+                    }
+                }).fail(function(xhr) {
+                    show(xhr.responseJSON?.message || <?= json_encode(lang('Customers.points_adjust_failed')) ?>, false);
+                }).always(() => button.prop('disabled', false));
+            };
+            $('#points_adjust_save').on('click', adjustPoints);
+            // The dialog saves the customer and closes when Enter reaches it.
+            $('#points_adjust').on('keydown keyup keypress', function(event) {
+                if (event.key !== 'Enter') {
+                    return;
+                }
+                event.stopPropagation();
+                if (event.type === 'keydown' && event.target.matches('input')) {
+                    event.preventDefault();
+                    adjustPoints();
+                }
+            });
+        <?php } ?>
 
         $('#customer_form').validate($.extend({
             submitHandler: function(form) {

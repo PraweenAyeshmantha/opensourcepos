@@ -14,7 +14,7 @@ foreach ($customer_rewards as $reward_key => $reward_category) {
     ++$i;
 ?>
 
-    <div class="form-group form-group-sm" style="<?= $reward_category['deleted'] ? 'display: none;' : 'display: block;' ?>">
+    <div class="form-group form-group-sm"<?= $reward_category['deleted'] ? ' style="display: none;"' : '' ?>>
         <?= form_label(lang('Config.customer_reward') . " $i", "customer_reward_$i", ['class' => 'control-label col-xs-3 col-sm-2 text-danger required']) ?>
         <div class="col-xs-4 col-md-3">
             <?php $form_data = [

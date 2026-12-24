@@ -47,6 +47,7 @@ $routes->add('reports/inventory_summary/(:any)/(:any)/(:any)', 'Reports::invento
 $routes->get('reports/detailed_approvals', 'Reports::date_input_only');
 $routes->get('reports/detailed_approvals/(:segment)/(:segment)', 'Reports::detailedApprovals/$1/$2');
 $routes->get('reports/detailed_approvals/(:segment)/(:segment)/(:any)', 'Reports::detailedApprovals/$1/$2');
+$routes->get('reports/detailed_loyalty', 'Reports::detailedLoyalty');
 $routes->add('reports/detailed_item_sales', 'Reports::dateInputItemSales');
 $routes->add('reports/detailed_item_sales/(:segment)/(:segment)/(:segment)/(:segment)/(:segment)', 'Reports::detailedItemSales/$1/$2/$3/$4/$5');
 $routes->add('reports/detailed_(:any)/(:any)/(:any)/(:any)', 'Reports::Detailed_$1/$2/$3/$4');
