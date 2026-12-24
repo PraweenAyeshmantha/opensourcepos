@@ -81,4 +81,13 @@ class LoyaltyRulesTest extends CIUnitTestCase
         $this->assertSame(0.29, $this->rules(['loyalty_redeem_max_percent' => '100'])->redeemLimit(0.29));
         $this->assertSame(0.0, $this->rules()->redeemLimit(-80));
     }
+
+    public function testPointsEarned_AddsTierBonusOnlyWithTiers(): void
+    {
+        $rules = ['loyalty_earn_mode' => 'amount', 'loyalty_spend_per_point' => '100'];
+
+        $this->assertSame(10.0, (new LoyaltyRules($rules, 2))->pointsEarned(1000, 20));
+        $this->assertSame(12.0, (new LoyaltyRules($rules + ['loyalty_tiers' => '1'], 2))->pointsEarned(1000, 20));
+        $this->assertSame(200.0, (new LoyaltyRules(['loyalty_earn_mode' => 'package', 'loyalty_tiers' => '1'], 2))->pointsEarned(1000, 20));
+    }
 }

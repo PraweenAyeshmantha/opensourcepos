@@ -268,6 +268,7 @@ return [
     'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
+    'rewards_expire_on'                 => '',
     'rewards_limit'                     => '',
     'rewards_minimum'                   => '',
     'rewards_package'                   => 'Nagrade',

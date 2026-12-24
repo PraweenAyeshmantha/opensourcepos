@@ -12,6 +12,7 @@ use Config\OSPOS;
 use Tests\Support\EmployeeFixtureTrait;
 use Tests\Support\FailedQueryConnectionTrait;
 use Tests\Support\ItemFixtureTrait;
+use App\Models\LoyaltyTier;
 use Tests\Support\RewardCustomerFixtureTrait;
 
 /**
@@ -805,7 +806,7 @@ class SaleTest extends CIUnitTestCase
      */
     private function saveRewardSale(int $customerId, int $status, array $payments, int $saleId = NEW_ENTRY, array $rules = ['loyalty_earn_mode' => 'package']): int
     {
-        $rules += ['loyalty_spend_per_point' => '100', 'loyalty_point_value' => '1', 'customer_reward_enable' => 1];
+        $rules += ['loyalty_tiers' => '0', 'loyalty_spend_per_point' => '100', 'loyalty_point_value' => '1', 'customer_reward_enable' => 1];
         config(OSPOS::class)->settings = $rules + config(OSPOS::class)->settings;
 
         $saleStatus = (string) $status;
@@ -989,5 +990,109 @@ class SaleTest extends CIUnitTestCase
         $this->assertTrue(model(Sale::class)->delete($saleId, false, true, 1));
 
         $this->assertSame(40.0, $this->rewardBalance($customerId));
+    }
+
+    private const TIER_RULE = ['loyalty_earn_mode' => 'amount', 'loyalty_tiers' => '1'];
+
+    /**
+     * Default from 0, Bronze from 1,000 and Silver from 5,000. Gold and Premium stay without an amount.
+     */
+    private function setTiers(): void
+    {
+        $packages = Database::connect()->table('customers_packages');
+        foreach ([1 => 0, 2 => 1000, 3 => 5000] as $packageId => $spend) {
+            $packages->where('package_id', $packageId)->update(['tier_spend' => $spend]);
+        }
+    }
+
+    private function packageOf(int $customerId): int
+    {
+        return (int) Database::connect()->table('customers')->where('person_id', $customerId)->get()->getRow()->package_id;
+    }
+
+    public function testTiers_MoveMemberUpAfterTheSaleThatReachesOne(): void
+    {
+        $this->setTiers();
+        $customerId = $this->createRewardCustomer(0, 1);
+
+        $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => 999.99], rules: self::TIER_RULE);
+        $this->assertSame(1, $this->packageOf($customerId));
+
+        $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => 0.01], rules: self::TIER_RULE);
+        $this->assertSame(2, $this->packageOf($customerId));
+
+        // Bronze is 10 percent: 100 now earns 1.1 points instead of 1.
+        $before = $this->rewardBalance($customerId);
+        $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => 100.00], rules: self::TIER_RULE);
+        $this->assertEqualsWithDelta(1.1, $this->rewardBalance($customerId) - $before, 0.001);
+
+        // One large sale can skip a tier.
+        $other = $this->createRewardCustomer(0, 1);
+        $saleId = $this->saveRewardSale($other, COMPLETED, [lang('Sales.cash') => 6000.00], rules: self::TIER_RULE);
+        $this->assertSame(3, $this->packageOf($other));
+        $this->seeInDatabase('loyalty_transactions', ['customer_id' => $other, 'type' => 'tier', 'points' => 0, 'balance_after' => 60, 'note' => 'Default → Silver', 'sale_id' => null]);
+        $this->assertSame(['earned' => 60.0, 'used' => 0.0, 'balance' => 60.0], model(LoyaltyTransaction::class)->getSaleSummary($saleId, $other));
+    }
+
+    public function testTiers_MoveMemberDownWhenSpendingIsOldOrUndone(): void
+    {
+        $this->setTiers();
+        $customerId = $this->createRewardCustomer(0, 1);
+        $old = $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => 5000.00], rules: self::TIER_RULE);
+        $this->assertSame(3, $this->packageOf($customerId));
+
+        Database::connect()->table('sales')->where('sale_id', $old)->update(['sale_time' => date('Y-m-d H:i:s', strtotime('-12 months -1 day'))]);
+        $recent = $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => 1500.00], rules: self::TIER_RULE);
+        $this->assertSame(2, $this->packageOf($customerId));
+
+        model(Sale::class)->delete($recent, false, false, 1);
+        $this->assertSame(1, $this->packageOf($customerId));
+    }
+
+    public function testTiers_IgnoreSpendingPaidWithPointsAndRefunds(): void
+    {
+        $this->setTiers();
+        $customerId = $this->createRewardCustomer(5000, 1);
+
+        $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.rewards') => 600.00, lang('Sales.cash') => 900.00], rules: self::TIER_RULE);
+        $this->assertSame(900.0, model(LoyaltyTier::class)->spending($customerId));
+        $this->assertSame(1, $this->packageOf($customerId));
+
+        $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => 200.00], rules: self::TIER_RULE);
+        $this->assertSame(2, $this->packageOf($customerId));
+
+        $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => -200.00], rules: self::TIER_RULE);
+        $this->assertSame(1, $this->packageOf($customerId));
+    }
+
+    public function testTiers_LeaveSuspendedSalesAndOtherPackagesAlone(): void
+    {
+        $this->setTiers();
+        $byHand = $this->createRewardCustomer(0, 5);
+        $this->saveRewardSale($byHand, COMPLETED, [lang('Sales.cash') => 6000.00], rules: self::TIER_RULE);
+        $this->assertSame(5, $this->packageOf($byHand));
+
+        $none = $this->createRewardCustomer(0, null);
+        $this->saveRewardSale($none, COMPLETED, [lang('Sales.cash') => 6000.00], rules: self::TIER_RULE);
+        $this->assertSame(0, $this->packageOf($none));
+
+        $member = $this->createRewardCustomer(0, 1);
+        $this->saveRewardSale($member, SUSPENDED, [lang('Sales.cash') => 6000.00], rules: self::TIER_RULE);
+        $this->assertSame(1, $this->packageOf($member));
+
+        $this->saveRewardSale($member, COMPLETED, [lang('Sales.cash') => 6000.00], rules: ['loyalty_tiers' => '0'] + self::TIER_RULE);
+        $this->assertSame(1, $this->packageOf($member));
+    }
+
+    public function testTiers_FollowSaleGivenToAnotherCustomer(): void
+    {
+        $this->setTiers();
+        $first  = $this->createRewardCustomer(0, 1);
+        $second = $this->createRewardCustomer(0, 1);
+        $saleId = $this->saveRewardSale($first, COMPLETED, [lang('Sales.cash') => 5000.00], rules: self::TIER_RULE);
+
+        model(Sale::class)->update($saleId, ['customer_id' => $second], 1);
+
+        $this->assertSame([1, 3], [$this->packageOf($first), $this->packageOf($second)]);
     }
 }

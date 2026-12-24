@@ -268,6 +268,7 @@ return [
     'rewards_customer_blocked'          => 'Points were used in this sale, so its customer cannot be changed. Delete the sale and enter it again.',
     'rewards_earned'                    => 'Points Earned',
     'rewards_edit_blocked'              => 'A payment with points cannot be changed here, because editing a sale does not take or return points. Delete the sale and enter it again.',
+    'rewards_expire_on'                 => 'Points valid until {0}',
     'rewards_limit'                     => 'Points can pay at most {0} of this sale. Remove the points payment and add it again.',
     'rewards_minimum'                   => 'At least {0} points must be used at a time. This sale can use up to {1}.',
     'rewards_package'                   => 'Rewards',

@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\LoyaltyRules;
 use App\Libraries\ManagerApproval;
 use App\Models\ApprovalLog;
+use App\Models\LoyaltyExpiry;
 use App\Models\LoyaltyTransaction;
 use App\Models\Attribute;
 use App\Models\Customer;
@@ -1802,6 +1803,8 @@ class Reports extends Secure_Controller
     public function detailedLoyalty(): string
     {
         $this->clearCache();
+
+        model(LoyaltyExpiry::class)->runDaily();
 
         $rules  = new LoyaltyRules($this->config);
         $points = 0.0;

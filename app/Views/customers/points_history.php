@@ -2,6 +2,8 @@
 /**
  * @var list<array<string, string|null>> $points_history
  */
+
+use App\Models\LoyaltyTransaction;
 ?>
 
 <table class="table table-condensed table-striped">
@@ -24,7 +26,7 @@
                         <br><small class="text-muted"><?= esc($entry['note'] . ($entry['employee'] === null ? '' : " ({$entry['employee']})")) ?></small>
                     <?php } ?>
                 </td>
-                <td class="text-right"><?= ($entry['points'] > 0 ? '+' : '') . (float) $entry['points'] ?></td>
+                <td class="text-right"><?= $entry['type'] === LoyaltyTransaction::TIER ? '' : ($entry['points'] > 0 ? '+' : '') . (float) $entry['points'] ?></td>
                 <td class="text-right"><?= (float) $entry['balance_after'] ?></td>
             </tr>
         <?php } ?>

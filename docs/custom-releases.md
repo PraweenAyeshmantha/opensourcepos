@@ -2,7 +2,61 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
-## 1.15.0 (minor) - prepared 2026-12-24 (CloudPOS hosted register, branch release/ai-business-insights)
+## 1.18.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/supplier-payables)
+
+Base c397e4a3c (custom build 1.17.0). Migration `20261225030000_CreateSupplierAccounts` (tables `supplier_cheques` and `supplier_account_entries`; settings `supplier_accounts_after_receiving`, `cheque_reminder_days` = 3 and `cheque_reminder_email` = 1; permission `supplier_payables`, given to administrators). See `docs/supplier-accounts.md`.
+
+- Suppliers: supplier accounts show what the store owes each supplier, which receivings are unpaid, and the payments made. Other employees need the new payables permission under Suppliers. Receivings from before the update never count; enter an opening balance for those suppliers.
+- Suppliers: post-dated cheques. A cheque reduces the debt when it is recorded, and the debt returns if it bounces or is cancelled. The Suppliers tile counts cheques that are overdue or due within the reminder days.
+- Receivings: completing a receiving with **Due** now needs a supplier.
+- CloudPOS can email the account owner before a cheque is due and on its date. On by default, with a switch on the Cheques page. The emails need the cloudpos-saas branch `feature/cheque-reminder-emails`; without it nothing is sent.
+- Supplier payments are not taken off the cash drawer in Cashups. Asset version raised: `people_lists.css` v=5.
+
+**Deploying:** migrate every shop straight after switching the image; in between, sign-in asks for a migration. Deploy the CloudPOS worker files after that.
+
+**Rolling back to 1.17.0:** with the older image running, do this in every shop's database, or nobody can sign in. The new tables stay, so no accounts or cheques are lost.
+
+```sql
+CREATE TABLE ospos_migrations_1180 AS SELECT * FROM ospos_migrations WHERE version >= '20261225030000';
+DELETE FROM ospos_migrations WHERE version >= '20261225030000';
+```
+
+If the worker already sends cheque emails, put its previous files back too: owners would keep getting reminders for cheques they cannot mark as cleared in 1.17.0.
+
+Before upgrading again, put the rows back, or the migration fails on tables that exist: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1180; DROP TABLE ospos_migrations_1180;`. Receivings completed with **Due** in 1.17.0 in between are missing from the supplier accounts; open each one and save it again to record it.
+
+## 1.17.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base 0ec5972f9 (custom build 1.16.0). Migration `20261225020000_AddLoyaltyExpiry` (settings `loyalty_expiry_months`, `loyalty_expiry_from`, `loyalty_expiry_checked`). See `docs/loyalty.md`.
+
+- Loyalty: points can expire after a number of months without a purchase. Off by default. The time never starts before the day a shop turns it on. The date is shown on the Points History tab and on receipts.
+
+**Rolling back to 1.16.0:** with the older image running, do this in every shop's database, or nobody can sign in. Points that already expired stay expired.
+
+```sql
+CREATE TABLE ospos_migrations_1170 AS SELECT * FROM ospos_migrations WHERE version >= '20261225020000';
+DELETE FROM ospos_migrations WHERE version >= '20261225020000';
+```
+
+Before upgrading again: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1170; DROP TABLE ospos_migrations_1170;`
+
+## 1.16.0 (minor) - live 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base 6b97f1d54 (custom build 1.15.0). Migration `20261225010000_AddLoyaltyTiers` (column `customers_packages.tier_spend`, setting `loyalty_tiers`, off). See `docs/loyalty.md`.
+
+- Loyalty: members can move between reward packages by what they spent in the last 12 months. Each shop enters its own amounts.
+- Settings: reward packages have column headings. Adding a package no longer takes the number of the row below, which overwrote it, and a new package is no longer lost when one was deleted before.
+
+**Rolling back to 1.15.0:** with the older image running, do this in every shop's database, or nobody can sign in. No sales or points are lost; members keep the package they have.
+
+```sql
+CREATE TABLE ospos_migrations_1160 AS SELECT * FROM ospos_migrations WHERE version >= '20261225010000';
+DELETE FROM ospos_migrations WHERE version >= '20261225010000';
+```
+
+Before upgrading again: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1160; DROP TABLE ospos_migrations_1160;`
+
+## 1.15.0 (minor) - live 2026-12-24 (CloudPOS hosted register, branch release/ai-business-insights)
 
 Base d3572083d (custom build 1.14.0), merged with feature/ai-business-insights (0ee8676e6). No migrations; the new setting `ai_chat_insights` is written on the first save and reads as off until then.
 
@@ -12,7 +66,7 @@ Base d3572083d (custom build 1.14.0), merged with feature/ai-business-insights (
 
 **Rolling back to 1.14.0:** switch the image back; nothing else is needed.
 
-## 1.14.0 (minor) - prepared 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
+## 1.14.0 (minor) - live 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
 
 Base bd431876c (custom build 1.13.1). Migration `20261225000000_AddLoyaltyAdjustments` (column `loyalty_transactions.note`, permissions `sales_adjust_points` and `reports_loyalty`, given to administrators). See `docs/loyalty.md`.
 

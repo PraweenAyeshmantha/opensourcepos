@@ -1406,6 +1406,10 @@ class Config extends Secure_Controller
         if ($loyaltyRules === null) {
             return $this->response->setJSON(['success' => false, 'message' => lang('Config.loyalty_rules_invalid')]);
         }
+        $tierSpend = $this->postedTierSpend($defaultPackage, !empty($loyaltyRules['loyalty_tiers']));
+        if ($tierSpend === null) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Config.loyalty_tiers_invalid')]);
+        }
 
         $this->db->transStart();
 
@@ -1432,7 +1436,15 @@ class Config extends Secure_Controller
                 foreach ($array_save as $key => $value) {
                     // Save or update
                     $package_data = ['package_name' => $value['package_name'], 'points_percent' => $value['points_percent']];
+                    if (array_key_exists($key, $tierSpend)) {
+                        $package_data['tier_spend'] = $tierSpend[$key];
+                    }
+                    $isNew = !$this->customer_rewards->exists((int) $key);
                     $this->customer_rewards->save_value($package_data, $key);    // TODO: reflection exception
+                    if ($isNew) {
+                        // The database chooses the id, which differs from the posted one once a package was deleted.
+                        $not_to_delete[] = $this->db->insertID();
+                    }
                 }
             }
 
@@ -1456,6 +1468,41 @@ class Config extends Secure_Controller
     }
 
     /**
+     * @return array<int, float|null>|null the spending each posted package needs, null for packages given by hand,
+     *                                     or null when the amounts cannot be used
+     */
+    private function postedTierSpend(int $defaultPackage, bool $tiersEnabled): ?array
+    {
+        $amounts = [];
+        foreach ($this->request->getPost() ?? [] as $key => $value) {
+            if (preg_match('/^tier_spend_(\d+)$/D', (string) $key, $match) !== 1) {
+                continue;
+            }
+            $value = trim((string) $value);
+            if ($value === '') {
+                $amounts[(int) $match[1]] = null;
+                continue;
+            }
+            $amount = parse_decimals($value, 2);
+            if (preg_match('/\d/', $value) !== 1 || !is_numeric($amount) || $amount < 0) {
+                return null;
+            }
+            $amounts[(int) $match[1]] = round((float) $amount, 2);
+        }
+
+        if (!$tiersEnabled || $this->request->getPost('customer_reward_enable') === null) {
+            return $amounts;
+        }
+
+        $tiers = array_filter($amounts, static fn (?float $amount): bool => $amount !== null);
+        $distinct = count(array_unique(array_map('strval', $tiers))) === count($tiers);
+        // New members would otherwise start outside the tiers and never move.
+        $defaultIsTier = $defaultPackage === 0 || isset($tiers[$defaultPackage]);
+
+        return count($tiers) > 1 && $distinct && $defaultIsTier ? $amounts : null;
+    }
+
+    /**
      * @return array<string, string>|null the earning and redeeming rules, empty when the form did not send them,
      *                                    or null when one is not allowed
      */
@@ -1472,6 +1519,7 @@ class Config extends Secure_Controller
         $rules = [
             'loyalty_earn_mode'       => $earnMode,
             'loyalty_redeem_approval' => $this->request->getPost('loyalty_redeem_approval') === null ? '0' : '1',
+            'loyalty_tiers'           => $this->request->getPost('loyalty_tiers') === null ? '0' : '1',
         ];
         $lowest = [
             'loyalty_spend_per_point'    => 0.01,
@@ -1485,6 +1533,21 @@ class Config extends Secure_Controller
                 return null;
             }
             $rules[$key] = (string) round((float) $value, 2);
+        }
+
+        $months = $this->request->getPost('loyalty_expiry_months');
+        if ($months !== null) {
+            $months = trim((string) $months);
+            if (preg_match('/^\d{1,3}$/D', $months) !== 1 || (int) $months > 120) {
+                return null;
+            }
+            $rules['loyalty_expiry_months'] = (string) (int) $months;
+            // The time starts again whenever the change could otherwise take points without notice: expiry turned on or
+            // shortened, or rewards turned on after a break.
+            $before = empty($this->config['customer_reward_enable']) ? 0 : (int) ($this->config['loyalty_expiry_months'] ?? 0);
+            if ((int) $months > 0 && ($before === 0 || (int) $months < $before)) {
+                $rules['loyalty_expiry_from'] = date('Y-m-d');
+            }
         }
 
         return $rules;

@@ -64,6 +64,36 @@ the sale is given to another customer it shows theirs. Nothing is printed when t
   display then shortens names (Nimal P.), because anyone can type a number. It takes Sri Lankan numbers only.
 - The traditional register finds members in its customer search but cannot add one by number alone.
 
+## Automatic tiers
+
+Settings → Reward → Move Members Between Packages Automatically (`loyalty_tiers`, off by default). A package with an amount
+in Spending to reach (`customers_packages.tier_spend`) is a tier; one without is only given by hand, and its members are
+never moved. `App\Models\LoyaltyTier::review()` runs after a sale is completed, edited or deleted:
+
+- Spending is what the member paid in the last 12 months, counted as for earning: without the part paid with points and
+  less refunds. Sales from before the shop turned tiers on count too.
+- The member gets the highest tier reached, or the lowest when none is, so they can also move down. This happens at
+  their next sale, not on the day old spending drops out.
+- The sale that reaches a tier earns at the old rate; the next one earns at the new rate.
+- With Earning Points by amount, Points (%) is a bonus: 20 earns 20% more. By package, it is the rate itself, as before.
+- Each change is a `tier` row in the points history. It moves no points.
+- Settings need at least two different amounts, and the package for new members must be a tier.
+- Choosing a tier by hand on the customer form lasts until the next sale. A refund takes back points at today's rate.
+
+## Expiry
+
+Settings → Reward → Months Without a Purchase Before Points Expire (`loyalty_expiry_months`, 0 = never, the default).
+`App\Models\LoyaltyExpiry` takes the whole balance of a member who bought nothing for that long.
+
+- The time runs from the last completed sale or the last change of points, whichever is later, so a correction by hand
+  also starts it again.
+- It never starts before `loyalty_expiry_from`: the day the shop turned expiry on, shortened it, or turned rewards on
+  again. Members always get the full time after such a change.
+- Shops have no scheduled jobs. The first page of the day that shows or uses points (register, customers, loyalty report)
+  runs the check once (`loyalty_expiry_checked`). Points therefore go on the first working day after the last valid one.
+- The date is shown on the Points History tab, and on receipts and invoices of sales that moved points. An `expire`
+  row in the history records what was taken. Give points back with a correction.
+
 ## Correcting points
 
 With rewards on, an employee with the **Adjust Points** permission (`sales_adjust_points`, under Sales) can add or take
@@ -89,8 +119,8 @@ Deleted customers are left out. Both permissions are given to administrators whe
 
 ## Plan
 
-**Phase 3:** corrections by hand and the report of outstanding points are done (1.14.0). Next: automatic tiers, expiry
-and promotions.
+**Phase 3:** corrections by hand and the report of outstanding points are done (1.14.0), and automatic
+tiers (1.16.0) and expiry (1.17.0). Next: double points between two dates.
 
 **Later: one-time code when redeeming.** Needs an SMS gateway. Redeeming should go through one check that can
 later ask for the code. Until then a mobile number alone is enough to spend points, which is why using them needs a

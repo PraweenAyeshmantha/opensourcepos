@@ -114,6 +114,8 @@ final class LoyaltyTransactionTest extends CIUnitTestCase
         $empty      = $this->createRewardCustomer();
 
         $migration->up();
+        // The rebuilt table lacks what a later migration added.
+        Database::forge()->addColumn('loyalty_transactions', ['note' => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true]]);
 
         $this->assertSame(25.0, $this->rewardBalance($withPoints));
         $this->assertSame(0.0, $this->rewardBalance($empty));

@@ -1651,4 +1651,71 @@ class ConfigTest extends CIUnitTestCase
             model(Appconfig::class)->batch_save($before);
         }
     }
+
+    public function testPostSaveRewards_AcceptsOnlyUsableTiers(): void
+    {
+        $this->resetSession();
+        $db       = \Config\Database::connect();
+        $before   = array_filter(config(OSPOS::class)->settings, static fn (string $key): bool => str_starts_with($key, 'loyalty_') || $key === 'customer_reward_enable', ARRAY_FILTER_USE_KEY);
+        $packages = $db->table('customers_packages')->get()->getResultArray();
+        $post     = ['customer_reward_enable' => '1', 'loyalty_tiers' => '1', 'loyalty_default_package' => '1', 'loyalty_earn_mode' => 'amount', 'loyalty_spend_per_point' => '100',
+            'loyalty_point_value' => '1', 'loyalty_redeem_min_points' => '0', 'loyalty_redeem_max_percent' => '50'];
+        foreach ([1 => 'Default', 2 => 'Bronze', 3 => 'Silver', 4 => 'Gold', 5 => 'Premium'] as $id => $name) {
+            $post += ["customer_reward_{$id}" => $name, "reward_points_{$id}" => '10', "tier_spend_{$id}" => ''];
+        }
+        $save  = fn (array $change): bool => json_decode($this->post('/config/saveRewards', $change + $post)->getJSON(), true)['success'];
+        $spend = static fn (int $id): ?string => $db->table('customers_packages')->where('package_id', $id)->get()->getRow()->tier_spend;
+
+        try {
+            $invalid = [[], ['tier_spend_1' => '0'], ['tier_spend_1' => '0', 'tier_spend_2' => '0'], ['tier_spend_2' => '100', 'tier_spend_3' => '200'],
+                ['tier_spend_1' => '0', 'tier_spend_2' => '-5'], ['tier_spend_1' => '0', 'tier_spend_2' => 'lots']];
+            foreach ($invalid as $change) {
+                $this->assertFalse($save($change), json_encode($change));
+            }
+            $this->assertNull($spend(2));
+
+            $this->assertTrue($save(['tier_spend_1' => '0', 'tier_spend_2' => '25000']));
+            $this->assertSame(['0.00', '25000.00', null], [$spend(1), $spend(2), $spend(3)]);
+            $this->assertSame('1', (string) config(OSPOS::class)->settings['loyalty_tiers']);
+
+            // A new package is kept even when its posted number is not the id the database gives it.
+            $this->assertTrue($save(['tier_spend_1' => '0', 'tier_spend_2' => '25000', 'customer_reward_90' => 'Platinum', 'reward_points_90' => '70', 'tier_spend_90' => '90000']));
+            $this->seeInDatabase('customers_packages', ['package_name' => 'Platinum', 'deleted' => 0, 'tier_spend' => 90000]);
+        } finally {
+            $db->table('customers_packages')->where('package_name', 'Platinum')->delete();
+            $db->table('customers_packages')->updateBatch($packages, 'package_id');
+            model(Appconfig::class)->batch_save($before);
+        }
+    }
+
+    public function testPostSaveRewards_RestartsExpiryOnlyWhenMembersCouldLosePoints(): void
+    {
+        $this->resetSession();
+        $before = array_filter(config(OSPOS::class)->settings, static fn (string $key): bool => str_starts_with($key, 'loyalty_') || $key === 'customer_reward_enable', ARRAY_FILTER_USE_KEY);
+        $post   = ['customer_reward_enable' => '1', 'loyalty_earn_mode' => 'amount', 'loyalty_spend_per_point' => '100', 'loyalty_point_value' => '1',
+            'loyalty_redeem_min_points' => '0', 'loyalty_redeem_max_percent' => '50'];
+        foreach ([1 => 'Default', 2 => 'Bronze', 3 => 'Silver', 4 => 'Gold', 5 => 'Premium'] as $id => $name) {
+            $post += ["customer_reward_{$id}" => $name, "reward_points_{$id}" => '10'];
+        }
+        $save = function (string $months, array $stored) use ($post): array {
+            model(Appconfig::class)->batch_save($stored + ['customer_reward_enable' => '1', 'loyalty_expiry_from' => '2020-01-01']);
+            $success = json_decode($this->post('/config/saveRewards', ['loyalty_expiry_months' => $months] + $post)->getJSON(), true)['success'];
+
+            return [$success, config(OSPOS::class)->settings['loyalty_expiry_from']];
+        };
+        $today = date('Y-m-d');
+
+        try {
+            $this->assertSame([true, $today], $save('12', ['loyalty_expiry_months' => '0']));
+            $this->assertSame([true, '2020-01-01'], $save('12', ['loyalty_expiry_months' => '12']));
+            $this->assertSame([true, '2020-01-01'], $save('18', ['loyalty_expiry_months' => '12']));
+            $this->assertSame([true, $today], $save('6', ['loyalty_expiry_months' => '12']));
+            $this->assertSame([true, $today], $save('12', ['loyalty_expiry_months' => '12', 'customer_reward_enable' => '0']));
+            foreach (['-1', '1.5', '121', '', 'year'] as $months) {
+                $this->assertSame([false, '2020-01-01'], $save($months, ['loyalty_expiry_months' => '12']), $months);
+            }
+        } finally {
+            model(Appconfig::class)->batch_save($before);
+        }
+    }
 }
