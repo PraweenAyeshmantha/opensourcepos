@@ -161,6 +161,8 @@
         </tr>
     </table>
 
+    <?= view('partial/loyalty_points', ['loyaltyPoints' => $loyalty_points ?? null]) ?>
+
     <div id="terms">
         <div id="sale_return_policy" style="text-align: center;">
             <?= nl2br(esc($config['return_policy'])) ?>

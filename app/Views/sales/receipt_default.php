@@ -173,6 +173,8 @@
         <?php } ?>
     </table>
 
+    <?= view('partial/loyalty_points', ['loyaltyPoints' => $loyalty_points ?? null]) ?>
+
     <div id="sale_return_policy">
         <?= nl2br(esc($config['return_policy'])) ?>
     </div>

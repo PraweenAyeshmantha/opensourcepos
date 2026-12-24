@@ -37,6 +37,13 @@ Each shop sets these in Settings > Reward. `App\Libraries\LoyaltyRules` does all
 the change, the sale and the employee. Change a balance only through `App\Models\LoyaltyTransaction::record()`.
 The customer form shows the latest 50 changes on the Points History tab.
 
+## On receipts and invoices
+
+A completed sale prints the points earned and used, and the balance after it (`partial/loyalty_points`, in every receipt
+and invoice template, printed and emailed). A refund prints points taken back or refunded. The figures come from the
+history (`LoyaltyTransaction::getSaleSummary()`), so a reprint shows the balance as it was then, not today's. Nothing is
+printed when the sale moved no points, or after the sale was given to another customer.
+
 ## Members and mobile numbers
 
 - `customers.mobile` is the number a member is found by, kept as `+94771234567` and unique in the shop.
@@ -66,7 +73,6 @@ The customer form shows the latest 50 changes on the Points History tab.
 
 **Phase 2, still to do**
 
-- Points on the receipt.
 - Editing a completed sale moves its points.
 
 **Phase 3:** automatic tiers, expiry, promotions, manual adjustments and a report of outstanding points.

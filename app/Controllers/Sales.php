@@ -23,6 +23,7 @@ use App\Models\Giftcard;
 use App\Models\Inventory;
 use App\Models\Item;
 use App\Models\Item_kit;
+use App\Models\LoyaltyTransaction;
 use App\Models\Promotion;
 use App\Models\Sale;
 use App\Models\Stock_location;
@@ -1503,6 +1504,7 @@ class Sales extends Secure_Controller
                     return $this->reload($data);
                 } else {
                     $this->recordApprovals((int) $data['sale_id_num']);
+                    $data['loyalty_points'] = model(LoyaltyTransaction::class)->getSaleSummary((int) $data['sale_id_num'], (int) $customerId);
                     $data['barcode'] = $this->barcode_lib->generate_receipt_barcode($data['sale_id']);
                     $this->rememberForCustomerDisplay($data);
                     $this->sale_lib->clear_all();
@@ -1619,6 +1621,7 @@ class Sales extends Secure_Controller
                 return $this->reload($data);
             } else {
                 $this->recordApprovals((int) $data['sale_id_num']);
+                $data['loyalty_points'] = model(LoyaltyTransaction::class)->getSaleSummary((int) $data['sale_id_num'], (int) $customerId);
                 $data['barcode'] = $this->barcode_lib->generate_receipt_barcode($data['sale_id']);
 
                 // Validate receipt template to prevent path traversal
@@ -1856,6 +1859,7 @@ class Sales extends Secure_Controller
 
         $data['sale_id_num'] = $sale_id;
         $data['sale_id'] = 'POS ' . $sale_id;
+        $data['loyalty_points'] = model(LoyaltyTransaction::class)->getSaleSummary((int) $sale_id, (int) $sale_info['customer_id']);
         $data['comments'] = $sale_info['comment'];
         $data['invoice_number'] = $sale_info['invoice_number'];
         $data['quote_number'] = $sale_info['quote_number'];

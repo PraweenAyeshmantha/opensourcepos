@@ -74,6 +74,38 @@ class LoyaltyTransaction extends Model
     }
 
     /**
+     * What a sale moved when it was completed, so a reprinted receipt matches the first one.
+     *
+     * @return array{earned: float, used: float, balance: float}|null null when the sale moved none of this customer's points
+     */
+    public function getSaleSummary(int $saleId, int $customerId): ?array
+    {
+        $rows = $this->db->table($this->table)
+            ->where('sale_id', $saleId)
+            ->where('customer_id', $customerId)
+            ->whereIn('type', [self::EARN, self::REDEEM])
+            ->orderBy('id')
+            ->get()
+            ->getResultArray();
+
+        if ($rows === []) {
+            return null;
+        }
+
+        $moved = [self::EARN => 0.0, self::REDEEM => 0.0];
+
+        foreach ($rows as $row) {
+            $moved[$row['type']] += (float) $row['points'];
+        }
+
+        return [
+            'earned'  => round($moved[self::EARN], 2),
+            'used'    => 0.0 - round($moved[self::REDEEM], 2),
+            'balance' => (float) end($rows)['balance_after'],
+        ];
+    }
+
+    /**
      * @return list<array<string, string|null>> newest first
      */
     public function getHistory(int $customerId, int $limit = 50): array

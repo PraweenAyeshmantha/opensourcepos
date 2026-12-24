@@ -6,6 +6,7 @@ use App\Controllers\Sales;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
 use App\Models\Customer;
+use App\Models\LoyaltyTransaction;
 use App\Models\Enums\Rounding_mode;
 use App\Models\Reports\Detailed_item_sales;
 use App\Models\Reports\Detailed_sales;
@@ -3836,5 +3837,70 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertFalse($save(lang('Sales.cash'), lang('Sales.cash')));
         $this->assertFalse($save(lang('Sales.rewards'), lang('Sales.rewards')));
         $this->assertTrue($save(lang('Sales.rewards'), lang('Sales.debit')));
+    }
+
+    /**
+     * @return array<string, string> points by label
+     */
+    private function printedPoints(string $html): array
+    {
+        $document = new DOMDocument();
+        @$document->loadHTML('<?xml encoding="utf-8"?>' . $html);
+        $rows = [];
+        foreach ((new DOMXPath($document))->query('//table[@id="loyalty_points"]//tr') as $row) {
+            [$label, $points] = array_map(trim(...), explode("\n", trim($row->textContent)));
+            $rows[$label] = $points;
+        }
+
+        return $rows;
+    }
+
+    public function testPostComplete_PrintsPointsOnReceiptAndReprint(): void
+    {
+        $this->withSettings(['receipt_template' => 'receipt_default'] + self::REWARD_RULES, function (): void {
+            [, $customerId] = $this->buildRewardCart(800);
+            [$response, $saleId] = $this->completeWithPoints(500, 500);
+            $printed = [lang('Sales.rewards_earned') => '5', lang('Sales.rewards_used') => '500', lang('Sales.rewards_balance') => '305'];
+            $this->assertSame($printed, $this->printedPoints($response->getBody()));
+
+            model(LoyaltyTransaction::class)->record($customerId, LoyaltyTransaction::EARN, 40, null, null);
+
+            foreach (['receipt_default', 'receipt_short'] as $template) {
+                config(OSPOS::class)->settings['receipt_template'] = $template;
+                $this->assertSame($printed, $this->printedPoints($this->get('/sales/receipt/' . $saleId)->getBody()), $template);
+            }
+            foreach (['invoice', 'tax_invoice'] as $type) {
+                $this->withSettings(['invoice_type' => $type], function () use ($printed, $saleId, $type): void {
+                    $this->assertSame($printed, $this->printedPoints($this->get('/sales/invoice/' . $saleId)->getBody()), $type);
+                });
+            }
+            $data = service('renderer')->getData();
+            $this->assertSame($saleId, (int) $data['sale_id_num']);
+            foreach (['receipt_email', 'invoice_email'] as $template) {
+                $this->assertSame($printed, $this->printedPoints(view('sales/' . $template, $data)), $template);
+            }
+        });
+    }
+
+    public function testPostComplete_PrintsNoPointsWithoutMember(): void
+    {
+        $this->withSettings(self::REWARD_RULES, function (): void {
+            $this->buildBillCart($this->createBillDiscountEmployee(), 'sale', [[$this->createPricedItem(), '100.00', '1']]);
+
+            [$html] = $this->completeBillSale([lang('Sales.cash') => $this->billAmountDue()], '2041-03-21');
+
+            $this->assertSame([], $this->printedPoints($html));
+        });
+    }
+
+    public function testLoyaltyPoints_ShowsRefundAsPositiveNumbers(): void
+    {
+        $html = view('partial/loyalty_points', ['loyaltyPoints' => ['earned' => -1.55, 'used' => -40.0, 'balance' => 38.45]]);
+
+        $this->assertSame([
+            lang('Sales.rewards_taken_back') => '1.55',
+            lang('Sales.rewards_refunded')   => '40',
+            lang('Sales.rewards_balance')    => '38.45',
+        ], $this->printedPoints($html));
     }
 }

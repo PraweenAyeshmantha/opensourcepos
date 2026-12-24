@@ -1,0 +1,26 @@
+<?php
+/**
+ * Points a sale moved, for receipts and invoices. Styled inline because it is also sent by email.
+ *
+ * @var array{earned: float, used: float, balance: float}|null $loyaltyPoints
+ */
+if (empty($loyaltyPoints)) {
+    return;
+}
+
+$rows = array_filter([
+    'rewards_earned'     => max(0, $loyaltyPoints['earned']),
+    'rewards_taken_back' => max(0, -$loyaltyPoints['earned']),
+    'rewards_used'       => max(0, $loyaltyPoints['used']),
+    'rewards_refunded'   => max(0, -$loyaltyPoints['used']),
+]);
+$rows['rewards_balance'] = $loyaltyPoints['balance'];
+?>
+<table id="loyalty_points" style="margin: 8px 0 8px auto; font-size: inherit; border: 0;">
+    <?php foreach ($rows as $label => $points): ?>
+        <tr>
+            <td style="text-align: right; padding: 0 8px 0 0; border: 0;"><?= esc(lang('Sales.' . $label)) ?></td>
+            <td style="text-align: right; padding: 0 3px 0 0; border: 0;"><?= esc((string) $points) ?></td>
+        </tr>
+    <?php endforeach; ?>
+</table>
