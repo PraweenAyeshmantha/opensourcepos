@@ -6,7 +6,7 @@ Each test release gets the next number (patch: fixes, minor: features or new mig
 
 Base 946d72194 (custom build 1.13.0), merged with feature/ai-business-insights (0ee8676e6). No migrations; the new setting `ai_chat_insights` is written on the first save and reads as off until then.
 
-- AI chat can answer read-only business questions from report data: sales totals, top items and categories, sales by employee and payment type, low stock and customer purchase totals. Off by default; only an administrator can switch it on, and only for a shop that uses its own AI key. It never runs on the shared CloudPOS key.
+- AI chat can answer read-only business questions from report data: sales totals, top items and categories, sales by employee and payment type, low stock and customer purchase totals. Off by default; only a shop's administrator can switch it on, for the shared CloudPOS key or the shop's own key. Changing between them switches it off unless an administrator makes the change.
 - Each lookup checks the employee's report permissions and stock locations. Employee and customer names are sent to the provider as codes (EMP-3, CUST-12) and filled in by the browser. Answers show the figures used and link to the report. See `docs/gemini-chat.md`.
 - Lookups count towards the daily AI limits. Asset versions raised: `ai_chat.css` v=7, `ai_chat_history.js` v=3, `ai_chat.js` v=5.
 

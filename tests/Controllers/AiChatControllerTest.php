@@ -194,9 +194,24 @@ final class AiChatControllerTest extends CIUnitTestCase
         $this->assertStringNotContainsString('sales_summary', $this->sent[0]);
     }
 
-    public function testPostSend_RejectsBusinessQuestionsForTheSystemDefault(): void
+    public function testPostSend_AcceptsBusinessQuestionsForTheSystemDefault(): void
     {
         $this->useOwnKey(['ai_chat_mode' => 'system', 'ai_chat_insights' => '1']);
+        $_SERVER['gemini.apiKey'] = 'system-key';
+        $this->answeringProvider([
+            '{"candidates":[{"content":{"parts":[{"functionCall":{"name":"sales_summary","args":{"start_date":"2024-03-01","end_date":"2024-03-31"}}}]}}]}',
+            '{"candidates":[{"content":{"parts":[{"text":"Sales were 210.00."}]}}]}',
+        ]);
+        $this->signInManager(['reports_sales']);
+
+        $this->assertCount(1, $this->reply($this->askQuestion('What were our sales in March 2024?'))['figures']);
+        $this->assertStringContainsString('sales_summary', $this->sent[0]);
+        $this->assertStringContainsString('functionResponse', $this->sent[1]);
+    }
+
+    public function testPostSend_RejectsBusinessQuestionsForTheSystemDefaultWhenSwitchedOff(): void
+    {
+        $this->useOwnKey(['ai_chat_mode' => 'system', 'ai_chat_insights' => '0']);
         $_SERVER['gemini.apiKey'] = 'system-key';
         $this->answeringProvider(['{"candidates":[{"content":{"parts":[{"text":"I cannot see figures."}]}}]}']);
         $this->signInManager(['reports_sales']);

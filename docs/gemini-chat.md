@@ -24,10 +24,10 @@ Off by default. When switched on, AI chat answers read-only questions such as "W
 ### How to enable
 
 1. Sign in as an administrator (an employee with every administrator module; other employees with access to Settings cannot switch it on).
-2. Open Settings, then AI assistant, and choose "Your own API key". Business questions are not available with the system default AI, whose terms the store has not chosen.
+2. Open Settings, then AI assistant, and choose the system default AI or "Your own API key". With the system default, the figures go to the AI account of whoever runs the server (on CloudPOS, the shared Gemini key).
 3. Under "Business questions", choose "Answer from report data", read the notice and save.
 
-Returning to the system default or removing the key switches it off. It is also switched off when an employee who is not an administrator changes the provider. No database migration is needed; the choice is stored as `ai_chat_insights` in `app_config`.
+Removing the key switches it off, and so does an employee who is not an administrator changing the provider or moving between the system default and an own key: the administrator agreed to one recipient. An own key that is not fully set up never sends figures to the system default. No database migration is needed; the choice is stored as `ai_chat_insights` in `app_config`.
 
 ### How it works
 

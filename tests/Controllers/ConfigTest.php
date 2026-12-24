@@ -1381,6 +1381,29 @@ class ConfigTest extends CIUnitTestCase
         });
     }
 
+    public function testPostSaveAiChat_AcceptsBusinessQuestionsForTheSystemDefault(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->assertTrue($this->postAi('/config/saveAiChat', ['ai_chat_mode' => 'system', 'ai_chat_insights' => '1'])['success']);
+            $this->assertSame('1', config(OSPOS::class)->settings['ai_chat_insights']);
+
+            $this->assertTrue($this->postAsSettingsEmployee(['ai_chat_mode' => 'system'])['success']);
+            $this->assertSame('1', config(OSPOS::class)->settings['ai_chat_insights']);
+        });
+    }
+
+    public function testPostSaveAiChat_RejectsOthersMovingBusinessQuestionsToTheSystemDefault(): void
+    {
+        $this->withAiSettings(function (): void {
+            $this->saveOwnKey();
+            model(Appconfig::class)->batch_save(['ai_chat_insights' => '1']);
+
+            $this->assertFalse($this->postAsSettingsEmployee(['ai_chat_mode' => 'system', 'ai_chat_insights' => '1'])['success']);
+            $this->assertTrue($this->postAsSettingsEmployee(['ai_chat_mode' => 'system'])['success']);
+            $this->assertSame('0', config(OSPOS::class)->settings['ai_chat_insights']);
+        });
+    }
+
     public function testPostRemoveAiChatKey_RejectsBusinessQuestionsAfterwards(): void
     {
         $this->withAiSettings(function (): void {

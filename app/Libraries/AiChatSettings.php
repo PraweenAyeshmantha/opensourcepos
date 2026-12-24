@@ -125,11 +125,12 @@ class AiChatSettings
     }
 
     /**
-     * Business figures go only to the provider the store chose and has its own terms with, never to the system default.
+     * An administrator switches this on for one recipient: the system default or the store's own provider. An own key
+     * that is not fully set up does not send figures to the system default instead.
      */
     public function answersBusinessQuestions(): bool
     {
-        return $this->usesOwnKey() && ($this->settings['ai_chat_insights'] ?? '') === '1';
+        return ($this->mode() === self::MODE_SYSTEM || $this->usesOwnKey()) && ($this->settings['ai_chat_insights'] ?? '') === '1';
     }
 
     /**

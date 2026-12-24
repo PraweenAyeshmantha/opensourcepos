@@ -1081,23 +1081,25 @@ class Config extends Secure_Controller
         $mode     = $this->request->getPost('ai_chat_mode');
         $fallback = $this->request->getPost('ai_chat_fallback') === '1' ? '1' : '0';
 
-        if ($mode === AiChatSettings::MODE_SYSTEM) {
-            return $this->aiChatSaved(['ai_chat_mode' => AiChatSettings::MODE_SYSTEM, 'ai_chat_fallback' => $fallback, 'ai_chat_insights' => '0']);
-        }
-        if ($mode !== AiChatSettings::MODE_OWN_KEY) {
+        if (! in_array($mode, [AiChatSettings::MODE_SYSTEM, AiChatSettings::MODE_OWN_KEY], true)) {
             return $this->aiChatError(lang('Config.ai_chat_mode_invalid'));
         }
 
         $provider = $this->request->getPost('ai_chat_provider');
-        if (! AiChatSettings::isProvider($provider)) {
+        if ($mode === AiChatSettings::MODE_OWN_KEY && ! AiChatSettings::isProvider($provider)) {
             return $this->aiChatError(lang('Config.ai_chat_provider_invalid'));
         }
-        $saved    = new AiChatSettings($this->config);
-        $insights = $saved->answersBusinessQuestions() && $saved->savedProvider() === $provider ? '1' : '0';
+        // An administrator agreed to one recipient of the figures, so a change of recipient switches them off.
+        $saved         = new AiChatSettings($this->config);
+        $sameRecipient = $saved->mode() === $mode && ($mode === AiChatSettings::MODE_SYSTEM || $saved->savedProvider() === $provider);
+        $insights      = $sameRecipient && $saved->answersBusinessQuestions() ? '1' : '0';
         if ($this->isAiAdmin()) {
             $insights = $this->request->getPost('ai_chat_insights') === '1' ? '1' : '0';
         } elseif ($insights === '0' && $this->request->getPost('ai_chat_insights') === '1') {
             return $this->aiChatError(lang('Config.ai_chat_insights_admin'));
+        }
+        if ($mode === AiChatSettings::MODE_SYSTEM) {
+            return $this->aiChatSaved(['ai_chat_mode' => AiChatSettings::MODE_SYSTEM, 'ai_chat_fallback' => $fallback, 'ai_chat_insights' => $insights]);
         }
         $model = trim((string) $this->request->getPost('ai_chat_model'));
         if ($model === AiChatSettings::CUSTOM_MODEL) {
