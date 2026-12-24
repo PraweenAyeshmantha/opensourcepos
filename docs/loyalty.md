@@ -106,7 +106,7 @@ Deleted customers are left out. Both permissions are given to administrators whe
 ## Plan
 
 **Phase 3:** corrections by hand and the report of outstanding points are done (1.14.0), and automatic
-tiers (1.15.0). Next: expiry 12 months after the last purchase, off by default, then double points between two dates.
+tiers (1.16.0). Next: expiry 12 months after the last purchase, off by default, then double points between two dates.
 
 **Later: one-time code when redeeming.** Needs an SMS gateway. Redeeming should go through one check that can
 later ask for the code. Until then a mobile number alone is enough to spend points, which is why using them needs a

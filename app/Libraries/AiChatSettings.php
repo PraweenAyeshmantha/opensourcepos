@@ -125,6 +125,15 @@ class AiChatSettings
     }
 
     /**
+     * An administrator switches this on for one recipient: the system default or the store's own provider. An own key
+     * that is not fully set up does not send figures to the system default instead.
+     */
+    public function answersBusinessQuestions(): bool
+    {
+        return ($this->mode() === self::MODE_SYSTEM || $this->usesOwnKey()) && ($this->settings['ai_chat_insights'] ?? '') === '1';
+    }
+
+    /**
      * When the provider last rejected the own key, or '' when it has worked since.
      */
     public function keyRejectedAt(): string

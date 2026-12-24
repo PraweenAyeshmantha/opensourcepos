@@ -2,10 +2,13 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AiChatClient;
 use App\Libraries\AiChatSettings;
 use App\Libraries\AiChatUsage;
 use App\Libraries\ApplicationHelp;
+use App\Libraries\BusinessInsights;
 use App\Models\Appconfig;
+use App\Models\Stock_location;
 use CodeIgniter\Encryption\EncrypterInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
@@ -93,20 +96,22 @@ class Ai_chat extends Secure_Controller
         $modules           = $this->getMenuLocations($personId);
         $reportPermissions = $this->getReportPermissions($personId, $modules);
         $help              = new ApplicationHelp();
-        if (! $help->isInScope($question)) {
+        $settings          = new AiChatSettings(config(OSPOS::class)->settings, $this->encrypter());
+        $asksForFigures    = $settings->answersBusinessQuestions() && $this->asksForFigures($help, $messages);
+        if (! $asksForFigures && ! $help->isInScope($question)) {
             return $this->response->setJSON(['reply' => lang('Ai.out_of_scope')]);
         }
-        if ($help->isRestricted($question, $modules, $reportPermissions)) {
+        if (! $asksForFigures && $help->isRestricted($question, $modules, $reportPermissions)) {
             return $this->response->setJSON(['reply' => lang('Ai.no_access')]);
         }
-        $sources = $help->search($question, $modules);
-        $navigation = $help->navigation($question, $modules);
-        if ($sources === [] && $navigation === []) {
+        $sources    = $asksForFigures ? [] : $help->search($question, $modules);
+        $navigation = $asksForFigures ? [] : $help->navigation($question, $modules);
+        if (! $asksForFigures && $sources === [] && $navigation === []) {
             return $this->response->setJSON(['reply' => lang('Ai.no_sources')]);
         }
         $usage = new AiChatUsage(Database::connect());
         try {
-            $requestId = $usage->reserve($personId, max(1, (int) env('aiChat.dailyUserLimit', 100)), max(1, (int) env('aiChat.dailyStoreLimit', 1000)));
+            $requestId = $this->reserveRequest($usage, $personId);
         } catch (Throwable $exception) {
             log_message('error', 'AI usage reservation failed: {message}', ['message' => $exception->getMessage()]);
             return $this->response->setStatusCode(503)->setJSON(['message' => lang('Ai.unavailable')]);
@@ -114,16 +119,22 @@ class Ai_chat extends Secure_Controller
         if ($requestId === null) {
             return $this->response->setStatusCode(429)->setJSON(['message' => lang('Ai.daily_limit')]);
         }
-        $settings = new AiChatSettings(config(OSPOS::class)->settings, $this->encrypter());
         $http     = Services::curlrequest();
         $client   = $settings->client($http);
         $access   = $help->access($question, $modules, $reportPermissions);
+        $insights = null;
+        if ($settings->answersBusinessQuestions()) {
+            $insights = new BusinessInsights($personId, config(OSPOS::class)->settings, $this->employee, model(Stock_location::class), fn (): bool => $this->reserveLookup($usage, $personId));
+            // Lookups make an answer take longer; an open session would hold up the employee's other pages meanwhile.
+            $this->session->close();
+        }
 
         try {
-            $reply = $client->send($contents, $sources, $navigation, $access);
+            $reply = $client->send($contents, $sources, $navigation, $access, $insights);
             $this->clearKeyRejection($settings);
         } catch (RuntimeException $exception) {
             $reason = $exception->getMessage();
+            $this->recordTokens($usage, $requestId, $client);
             if (! $settings->usesOwnKey()) {
                 return $this->failure($reason === 'authentication' ? 'unavailable' : $reason);
             }
@@ -136,25 +147,77 @@ class Ai_chat extends Secure_Controller
 
             try {
                 $client = AiChatSettings::systemClient($http);
-                $reply  = $client->send($contents, $sources, $navigation, $access);
+                // Earlier answers may hold store figures, which only the store's own provider may receive.
+                $reply    = $client->send($insights === null ? $contents : array_slice($contents, -1), $sources, $navigation, $access);
+                $insights = null;
             } catch (RuntimeException $systemException) {
                 return $this->failure($systemException->getMessage() === 'authentication' ? 'unavailable' : $systemException->getMessage());
             }
         }
 
+        $this->recordTokens($usage, $requestId, $client);
+
+        $references = [];
+        foreach ($asksForFigures ? [] : $help->relevantModules($question, $modules) as $module) {
+            $route = $module === 'config' ? 'configs' : $module;
+            $references[] = ['label' => lang('Module.' . $module), 'url' => site_url($route)];
+        }
+        return $this->response->setJSON(['reply' => $reply, 'navigation' => $navigation, 'references' => $references, 'requestId' => $requestId]
+            + ($insights === null ? [] : ['figures' => $insights->evidence(), 'names' => $insights->names()]));
+    }
+
+    /**
+     * A short follow-up such as "and last month?" or "for the main store?" is judged together with the question before it.
+     *
+     * @param list<array{role: string, text: string}> $messages
+     */
+    private function asksForFigures(ApplicationHelp $help, array $messages): bool
+    {
+        $question = $messages[count($messages) - 1]['text'];
+        if ($help->asksForFigures($question)) {
+            return true;
+        }
+
+        return count($messages) >= 3 && ! $help->isInScope($question) && $help->asksForFigures($messages[count($messages) - 3]['text'] . ' ' . $question);
+    }
+
+    private function reserveRequest(AiChatUsage $usage, int $personId): ?int
+    {
+        return $usage->reserve($personId, max(1, (int) env('aiChat.dailyUserLimit', 100)), max(1, (int) env('aiChat.dailyStoreLimit', 1000)));
+    }
+
+    /**
+     * A lookup counts like a question. Its tokens belong to the question's own record, so it is recorded with none.
+     */
+    private function reserveLookup(AiChatUsage $usage, int $personId): bool
+    {
+        if (! Services::throttler()->check('ai-chat-' . $personId, 10, 60)) {
+            return false;
+        }
+
+        try {
+            $lookupId = $this->reserveRequest($usage, $personId);
+            if ($lookupId === null) {
+                return false;
+            }
+            $usage->recordTokens($lookupId, 0, 0);
+
+            return true;
+        } catch (Throwable $exception) {
+            log_message('error', 'AI usage reservation failed: {message}', ['message' => $exception->getMessage()]);
+
+            return false;
+        }
+    }
+
+    private function recordTokens(AiChatUsage $usage, int $requestId, AiChatClient $client): void
+    {
         try {
             [$inputTokens, $outputTokens] = $client->usage();
             $usage->recordTokens($requestId, $inputTokens, $outputTokens);
         } catch (Throwable $exception) {
             log_message('error', 'AI usage recording failed: {message}', ['message' => $exception->getMessage()]);
         }
-
-        $references = [];
-        foreach ($help->relevantModules($question, $modules) as $module) {
-            $route = $module === 'config' ? 'configs' : $module;
-            $references[] = ['label' => lang('Module.' . $module), 'url' => site_url($route)];
-        }
-        return $this->response->setJSON(['reply' => $reply, 'navigation' => $navigation, 'references' => $references, 'requestId' => $requestId]);
     }
 
     /**

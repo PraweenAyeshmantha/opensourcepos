@@ -1022,6 +1022,8 @@ class Config extends Secure_Controller
             'keySet'          => $ai->hasSavedKey(),
             'keyHint'         => $ai->keyHint(),
             'fallback'        => $ai->fallbackToSystem(),
+            'insights'        => $ai->answersBusinessQuestions(),
+            'insightsAdmin'   => $this->isAiAdmin(),
             'encryption'      => isset($this->encrypter),
             'systemReady'     => (string) env('gemini.apiKey', '') !== '',
             'systemProvider'  => AiChatSettings::providerLabel(AiChatSettings::SYSTEM_PROVIDER),
@@ -1079,16 +1081,25 @@ class Config extends Secure_Controller
         $mode     = $this->request->getPost('ai_chat_mode');
         $fallback = $this->request->getPost('ai_chat_fallback') === '1' ? '1' : '0';
 
-        if ($mode === AiChatSettings::MODE_SYSTEM) {
-            return $this->aiChatSaved(['ai_chat_mode' => AiChatSettings::MODE_SYSTEM, 'ai_chat_fallback' => $fallback]);
-        }
-        if ($mode !== AiChatSettings::MODE_OWN_KEY) {
+        if (! in_array($mode, [AiChatSettings::MODE_SYSTEM, AiChatSettings::MODE_OWN_KEY], true)) {
             return $this->aiChatError(lang('Config.ai_chat_mode_invalid'));
         }
 
         $provider = $this->request->getPost('ai_chat_provider');
-        if (! AiChatSettings::isProvider($provider)) {
+        if ($mode === AiChatSettings::MODE_OWN_KEY && ! AiChatSettings::isProvider($provider)) {
             return $this->aiChatError(lang('Config.ai_chat_provider_invalid'));
+        }
+        // An administrator agreed to one recipient of the figures, so a change of recipient switches them off.
+        $saved         = new AiChatSettings($this->config);
+        $sameRecipient = $saved->mode() === $mode && ($mode === AiChatSettings::MODE_SYSTEM || $saved->savedProvider() === $provider);
+        $insights      = $sameRecipient && $saved->answersBusinessQuestions() ? '1' : '0';
+        if ($this->isAiAdmin()) {
+            $insights = $this->request->getPost('ai_chat_insights') === '1' ? '1' : '0';
+        } elseif ($insights === '0' && $this->request->getPost('ai_chat_insights') === '1') {
+            return $this->aiChatError(lang('Config.ai_chat_insights_admin'));
+        }
+        if ($mode === AiChatSettings::MODE_SYSTEM) {
+            return $this->aiChatSaved(['ai_chat_mode' => AiChatSettings::MODE_SYSTEM, 'ai_chat_fallback' => $fallback, 'ai_chat_insights' => $insights]);
         }
         $model = trim((string) $this->request->getPost('ai_chat_model'));
         if ($model === AiChatSettings::CUSTOM_MODEL) {
@@ -1114,6 +1125,7 @@ class Config extends Secure_Controller
             'ai_chat_provider'  => $provider,
             'ai_chat_model'     => $model,
             'ai_chat_fallback'  => $fallback,
+            'ai_chat_insights'  => $insights,
             'ai_chat_key_error' => '',
         ];
         if ($postedKey !== '') {
@@ -1136,8 +1148,17 @@ class Config extends Secure_Controller
             'ai_chat_mode'      => AiChatSettings::MODE_SYSTEM,
             'ai_chat_api_key'   => '',
             'ai_chat_key_hint'  => '',
+            'ai_chat_insights'  => '0',
             'ai_chat_key_error' => '',
         ]);
+    }
+
+    /**
+     * Sending business figures to an AI provider is an administrator's decision, not one for everyone who may change settings.
+     */
+    private function isAiAdmin(): bool
+    {
+        return $this->employee->isAdmin((int) $this->employee->get_logged_in_employee_info()->person_id);
     }
 
     /**

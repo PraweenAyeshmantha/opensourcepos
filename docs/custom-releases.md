@@ -2,21 +2,31 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
-## 1.15.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+## 1.16.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
 
-Base d3572083d (custom build 1.14.0). Migration `20261225010000_AddLoyaltyTiers` (column `customers_packages.tier_spend`, setting `loyalty_tiers`, off). See `docs/loyalty.md`.
+Base 6b97f1d54 (custom build 1.15.0). Migration `20261225010000_AddLoyaltyTiers` (column `customers_packages.tier_spend`, setting `loyalty_tiers`, off). See `docs/loyalty.md`.
 
 - Loyalty: members can move between reward packages by what they spent in the last 12 months. Each shop enters its own amounts.
 - Settings: reward packages have column headings. Adding a package no longer takes the number of the row below, which overwrote it, and a new package is no longer lost when one was deleted before.
 
-**Rolling back to 1.14.0:** with the older image running, do this in every shop's database, or nobody can sign in. No sales or points are lost; members keep the package they have.
+**Rolling back to 1.15.0:** with the older image running, do this in every shop's database, or nobody can sign in. No sales or points are lost; members keep the package they have.
 
 ```sql
-CREATE TABLE ospos_migrations_1150 AS SELECT * FROM ospos_migrations WHERE version >= '20261225010000';
+CREATE TABLE ospos_migrations_1160 AS SELECT * FROM ospos_migrations WHERE version >= '20261225010000';
 DELETE FROM ospos_migrations WHERE version >= '20261225010000';
 ```
 
-Before upgrading again: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1150; DROP TABLE ospos_migrations_1150;`
+Before upgrading again: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1160; DROP TABLE ospos_migrations_1160;`
+
+## 1.15.0 (minor) - live 2026-12-24 (CloudPOS hosted register, branch release/ai-business-insights)
+
+Base d3572083d (custom build 1.14.0), merged with feature/ai-business-insights (0ee8676e6). No migrations; the new setting `ai_chat_insights` is written on the first save and reads as off until then.
+
+- AI chat can answer read-only business questions from report data: sales totals, top items and categories, sales by employee and payment type, low stock and customer purchase totals. Off by default; only a shop's administrator can switch it on, for the shared CloudPOS key or the shop's own key. Changing between them switches it off unless an administrator makes the change.
+- Each lookup checks the employee's report permissions and stock locations. Employee and customer names are sent to the provider as codes (EMP-3, CUST-12) and filled in by the browser. Answers show the figures used and link to the report. See `docs/gemini-chat.md`.
+- Lookups count towards the daily AI limits. Asset versions raised: `ai_chat.css` v=7, `ai_chat_history.js` v=3, `ai_chat.js` v=5.
+
+**Rolling back to 1.14.0:** switch the image back; nothing else is needed.
 
 ## 1.14.0 (minor) - live 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
 

@@ -91,6 +91,17 @@ abstract class Summary_report extends Report
     }
 
     /**
+     * The temporary tables hold one period and are reused while the connection is open, so drop them before
+     * reporting on another period in the same request.
+     */
+    public function dropTemporaryTables(): void
+    {
+        foreach (['sales_items_taxes_temp', 'sales_report_payments_temp', 'sumpay_taxes_temp', 'sumpay_items_temp', 'sumpay_payments_temp'] as $table) {
+            $this->db->query('DROP TEMPORARY TABLE IF EXISTS ' . $this->db->prefixTable($table));
+        }
+    }
+
+    /**
      * @param BaseBuilder $builder
      * @return void
      */
@@ -121,7 +132,9 @@ abstract class Summary_report extends Report
             $builder->where('sales.sale_time BETWEEN ' . $this->db->escape(rawurldecode($inputs['start_date'])) . ' AND ' . $this->db->escape(rawurldecode($inputs['end_date'])));
         }
 
-        if ($inputs['location_id'] != 'all') {
+        if (is_array($inputs['location_id'])) {
+            $builder->whereIn('sales_items.item_location', $inputs['location_id']);
+        } elseif ($inputs['location_id'] != 'all') {
             $builder->where('sales_items.item_location', $inputs['location_id']);
         }
 

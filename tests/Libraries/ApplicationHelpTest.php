@@ -236,4 +236,22 @@ class ApplicationHelpTest extends CIUnitTestCase
     {
         $this->assertSame([], (new ApplicationHelp('/nonexistent-ospos-root'))->search('Where are promotions?', self::ALL_MODULES));
     }
+
+    public function testAsksForFigures_AcceptsBusinessQuestions(): void
+    {
+        $help = new ApplicationHelp();
+
+        foreach (['What was our revenue yesterday?', 'Who are our top customers this month?', 'Which items are low on stock?', 'Sales by payment type for November', 'How much did we sell last week?', 'What are our best selling products?'] as $question) {
+            $this->assertTrue($help->asksForFigures($question), $question);
+        }
+    }
+
+    public function testAsksForFigures_RejectsHelpAndUnrelatedQuestions(): void
+    {
+        $help = new ApplicationHelp();
+
+        foreach (['How do I make a return?', 'Where can I find the total sales report?', 'How can I change the receipt?', 'Write me a poem about our top sales', 'What is a quotation?'] as $question) {
+            $this->assertFalse($help->asksForFigures($question), $question);
+        }
+    }
 }
