@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'اطلاعات پیکربندی موقعیت مکانی',
     'login_form'                                => '',
     'logout'                                    => 'آیا می خواهید قبل از ورود ، نسخه پشتیبان تهیه کنید؟ برای پشتیبان گیری یا [لغو] برای ورود به سیستم ، روی [اوکی] کلیک کنید',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'Mailchimp',
     'mailchimp_api_key'                         => 'کلید ای‌پی‌آی میل‌چیمپ',
     'mailchimp_api_key_set'                     => '',

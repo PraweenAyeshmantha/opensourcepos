@@ -1473,4 +1473,24 @@ class ConfigTest extends CIUnitTestCase
             $this->db->table('app_config')->whereIn('key', ['two_factor_policy', 'two_factor_options'])->delete();
         }
     }
+
+    public function testPostSaveRewards_AcceptsOnlyAnExistingDefaultPackage(): void
+    {
+        $this->resetSession();
+        $packages = [];
+        foreach ([1 => 'Default', 2 => 'Bronze', 3 => 'Silver', 4 => 'Gold', 5 => 'Premium'] as $id => $name) {
+            $packages["customer_reward_{$id}"] = $name;
+            $packages["reward_points_{$id}"]   = '1';
+        }
+
+        try {
+            $this->post('/config/saveRewards', $packages + ['customer_reward_enable' => '1', 'loyalty_default_package' => '2']);
+            $this->assertSame('2', (string) config(OSPOS::class)->settings['loyalty_default_package']);
+
+            $this->post('/config/saveRewards', $packages + ['customer_reward_enable' => '1', 'loyalty_default_package' => '999']);
+            $this->assertSame('', (string) config(OSPOS::class)->settings['loyalty_default_package']);
+        } finally {
+            $this->post('/config/saveRewards', []);
+        }
+    }
 }

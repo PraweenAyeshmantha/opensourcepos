@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Taarifa za Mpangilio wa Stoo',
     'login_form'                                => 'Aina ya Fomu ya Ingia',
     'logout'                                    => 'Unataka kufanya hifadhi nakala kabla ya kutoka? Bonyeza [Sawa] kuhifadhi au [Ghairi] kutoka.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'MailChimp',
     'mailchimp_api_key'                         => 'Funguo ya API ya MailChimp',
     'mailchimp_api_key_set'                     => '',

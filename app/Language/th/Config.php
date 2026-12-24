@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'ข้อมูลตำแหน่งสินค้าคงคลัง',
     'login_form'                                => 'รูปแบบแบบฟอร์มการเข้าระบบ',
     'logout'                                    => 'ต้องการสำรองข้อมูลก่อนออกจากระบบหรือไม่? [OK] สำรองข้อมูล / [Cancel] ออกจากระบบ',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'ระบบส่งอีเมล์เมล์ชิม',
     'mailchimp_api_key'                         => 'API Key สำหรับระบบส่งอีเมล์เมล์ชิม',
     'mailchimp_api_key_set'                     => '',

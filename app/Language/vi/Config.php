@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Thông tin cấu hình vị trí',
     'login_form'                                => '',
     'logout'                                    => 'Bạn có muốn sao lưu dự phòng trước khi đăng xuất ra không? Bấm chuột vào [OK] để sao lưu hoặc [Cancel] để đăng xuất.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'Mailchimp',
     'mailchimp_api_key'                         => 'Khóa API Mailchimp',
     'mailchimp_api_key_set'                     => '',

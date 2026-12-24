@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Location Configuration Information',
     'login_form'                                => '',
     'logout'                                    => 'Don\'t you want to make a backup before logging out?',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => '',
     'mailchimp_api_key'                         => '',
     'mailchimp_api_key_set'                     => '',

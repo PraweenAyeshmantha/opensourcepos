@@ -1383,6 +1383,8 @@ class Config extends Secure_Controller
 
         $customer_reward_enable = $this->request->getPost('customer_reward_enable') != null;
 
+        $defaultPackage = (int) $this->request->getPost('loyalty_default_package', FILTER_SANITIZE_NUMBER_INT);
+
         $this->appconfig->save(['customer_reward_enable' => $customer_reward_enable]);
 
         if ($customer_reward_enable) {
@@ -1415,6 +1417,8 @@ class Config extends Secure_Controller
                     $this->customer_rewards->delete($reward_category['package_id']);
                 }
             }
+
+            $this->appconfig->save(['loyalty_default_package' => $this->customer_rewards->isActive($defaultPackage) ? $defaultPackage : '']);
         }
 
         $this->db->transComplete();

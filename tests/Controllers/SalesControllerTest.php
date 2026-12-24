@@ -5,6 +5,7 @@ namespace Tests\Controllers;
 use App\Controllers\Sales;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
+use App\Models\Customer;
 use App\Models\Enums\Rounding_mode;
 use App\Models\Reports\Detailed_item_sales;
 use App\Models\Reports\Detailed_sales;
@@ -30,6 +31,7 @@ use DOMXPath;
 use ReflectionClass;
 use Tests\Support\ItemFixtureTrait;
 use Tests\Support\EmployeeFixtureTrait;
+use Tests\Support\RewardCustomerFixtureTrait;
 use Tests\Support\SaleFixtureTrait;
 
 /**
@@ -46,6 +48,7 @@ use Tests\Support\SaleFixtureTrait;
  */
 class SalesControllerTest extends CIUnitTestCase
 {
+    use RewardCustomerFixtureTrait;
     use DatabaseTestTrait;
     use FeatureTestTrait;
     use ItemFixtureTrait;
@@ -3485,5 +3488,110 @@ class SalesControllerTest extends CIUnitTestCase
         }
 
         return ['tax' => (string) $summary['tax'], 'bill_discount' => $billDiscount];
+    }
+
+    /**
+     * @return array{0: array<string, mixed>, 1: int} the JSON answer and the customer on the sale
+     */
+    private function selectMember(array $post, bool $rewards = true, int $defaultPackage = 2): array
+    {
+        $config   = config(OSPOS::class);
+        $previous = $config->settings;
+        $config->settings['customer_reward_enable']  = $rewards ? '1' : '0';
+        $config->settings['loyalty_default_package'] = (string) $defaultPackage;
+        $config->settings['pos_ui']                  = 'modern';
+
+        try {
+            $response = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+                ->post('/sales/selectMember', $post + ['register_fragment' => '1']);
+            $response->assertStatus(200);
+
+            return [json_decode($response->response()->getBody(), true), (int) (session('sales_customer') ?? NEW_ENTRY)];
+        } finally {
+            $config->settings = $previous;
+        }
+    }
+
+    private function uniqueMobile(): string
+    {
+        return '07' . random_int(10000000, 89999999);
+    }
+
+    public function testPostSelectMember_AcceptsKnownNumberInAnyFormat(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+        $mobile     = $this->uniqueMobile();
+        $customerId = $this->createRewardCustomer();
+        Database::connect()->table('customers')->where('person_id', $customerId)->update(['mobile' => '+94' . substr($mobile, 1)]);
+
+        [, $selected] = $this->selectMember(['mobile' => '+94 ' . substr($mobile, 1, 2) . ' ' . substr($mobile, 3)]);
+
+        $this->assertSame($customerId, $selected);
+        $this->assertSame('2', (string) model(Customer::class)->get_info($customerId)->package_id);
+    }
+
+    public function testPostSelectMember_RequiresConfirmationForUnknownNumber(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+        $mobile = $this->uniqueMobile();
+
+        [$answer, $selected] = $this->selectMember(['mobile' => $mobile]);
+
+        $this->assertSame($mobile, $answer['unknown_mobile']);
+        $this->assertSame(NEW_ENTRY, $selected);
+        $this->assertNull(model(Customer::class)->findByMobile('+94' . substr($mobile, 1)));
+    }
+
+    public function testPostSelectMember_AcceptsNewMemberWithoutName(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+        $mobile = $this->uniqueMobile();
+
+        [, $selected] = $this->selectMember(['mobile' => $mobile, 'enroll' => '1', 'name' => ' ']);
+
+        $member = model(Customer::class)->get_info($selected);
+        $this->assertSame($selected, model(Customer::class)->findByMobile('+94' . substr($mobile, 1)));
+        $this->assertSame(lang('Customers.member'), $member->first_name);
+        $this->assertSame(substr($mobile, -4), $member->last_name);
+        $this->assertSame($mobile, $member->phone_number);
+        $this->assertSame('2', (string) $member->package_id);
+        $this->assertSame(0.0, (float) $member->points);
+    }
+
+    public function testPostSelectMember_WarnsWhenNoPackageIsChosen(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+
+        [$answer, $selected] = $this->selectMember(['mobile' => $this->uniqueMobile(), 'enroll' => '1', 'name' => 'Nimal Perera'], true, 0);
+
+        $this->assertSame('Perera', model(Customer::class)->get_info($selected)->last_name);
+        $this->assertStringContainsString(esc(lang('Sales.pos_member_no_package')), $answer['register']);
+    }
+
+    public function testPostSelectMember_RejectsInvalidNumberAndEnrollingWhenRewardsAreOff(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+
+        [, $selected] = $this->selectMember(['mobile' => '0112345678', 'enroll' => '1']);
+        $this->assertSame(NEW_ENTRY, $selected);
+
+        $mobile       = $this->uniqueMobile();
+        [, $selected] = $this->selectMember(['mobile' => $mobile, 'enroll' => '1'], false);
+        $this->assertSame(NEW_ENTRY, $selected);
+        $this->assertNull(model(Customer::class)->findByMobile('+94' . substr($mobile, 1)));
+    }
+
+    public function testPostSelectCustomer_RemovesPointsPaymentOfPreviousCustomer(): void
+    {
+        $first  = $this->createRewardCustomer(50, 2);
+        $second = $this->createRewardCustomer(50, 2);
+        $this->loginAs($this->createCashierEmployee());
+        $payment = ['payment_type' => lang('Sales.rewards'), 'payment_amount' => '50', 'cash_refund' => 0, 'cash_adjustment' => 0, 'reference_code' => null];
+        $this->withSession(array_merge($this->session, ['sales_customer' => $first, 'sales_payments' => [lang('Sales.rewards') => $payment]]));
+
+        $this->post('/sales/selectCustomer', ['customer' => $second]);
+
+        $this->assertSame($second, (int) session('sales_customer'));
+        $this->assertArrayNotHasKey(lang('Sales.rewards'), session('sales_payments') ?? []);
     }
 }

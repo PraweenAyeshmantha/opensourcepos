@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Location Configuration Information',
     'login_form'                                => 'Login Form Style',
     'logout'                                    => 'Don\'t you want to make a backup before logging out? Click [OK] to backup, [Cancel] to logout.',
+    'loyalty_default_package'                   => 'Package for New Members',
+    'loyalty_default_package_help'              => 'Given to members added by mobile number, and to customers without a package when their number is entered at the till.',
     'mailchimp'                                 => 'MailChimp',
     'mailchimp_api_key'                         => 'MailChimp API Key',
     'mailchimp_api_key_set'                     => '',

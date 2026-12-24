@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Informasi konfigurasi lokasi stock',
     'login_form'                                => 'Gaya Formulir Log Masuk',
     'logout'                                    => 'Apakah Anda akan membuat cadangan sebelum anda keluar? Klik [OK] untuk pencadangan, [Batal] untuk keluar.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'MailChimp',
     'mailchimp_api_key'                         => 'Kunci API MailChimp',
     'mailchimp_api_key_set'                     => '',

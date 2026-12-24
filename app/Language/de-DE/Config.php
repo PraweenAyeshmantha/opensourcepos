@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Lagerort-Information',
     'login_form'                                => '',
     'logout'                                    => 'Wollen Sie vor dem Beenden eine Sicherung erstellen? Klicke [OK] für Sicherung.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'Mailchimp',
     'mailchimp_api_key'                         => 'Mailchimp API Schlüssel',
     'mailchimp_api_key_set'                     => '',

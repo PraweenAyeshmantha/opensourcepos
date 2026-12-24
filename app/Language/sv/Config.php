@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Platskonfigurationsinformation',
     'login_form'                                => 'Formulär-stil för inloggning',
     'logout'                                    => 'Vill du göra en säkerhetskopiering innan du loggar ut? Klicka på [OK] för att säkerhetskopiera eller [Avbryt] för att logga ut.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'MailChimp',
     'mailchimp_api_key'                         => 'API-nyckel för MailChimp',
     'mailchimp_api_key_set'                     => '',

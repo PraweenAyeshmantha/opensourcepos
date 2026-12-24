@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Info o lokaciji skladišta',
     'login_form'                                => '',
     'logout'                                    => 'Želite napraviti arhivu prije nego izađete? Pritisnite [OK] za arhivu, [Cancel] to otkazivanje.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => '',
     'mailchimp_api_key'                         => '',
     'mailchimp_api_key_set'                     => '',

@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'زانیاری ڕێکخستنی شوێن',
     'login_form'                                => 'ستایلی فۆڕمی چوونەژوورەوە',
     'logout'                                    => 'دەتەوێت پاڵپشت دروست بکەیت پێش چوونە دەرەوە؟ کرتە بکە لەسەر [باشە] بۆ پاڵپشت دروستکردن یان [هەڵوەشاندنەوە] بۆ چوونە دەرەوە.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'مەیڵچیمپ',
     'mailchimp_api_key'                         => 'کلیلی (ئەی پی ئای)ی مەیڵچیمپ',
     'mailchimp_api_key_set'                     => '',

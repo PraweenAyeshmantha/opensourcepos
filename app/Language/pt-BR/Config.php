@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Informações da localização',
     'login_form'                                => '',
     'logout'                                    => 'Você não quer fazer uma cópia de segurança antes de sair? Clique [OK] para fazer a cópia de segurança.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'Configuração Mailchimp',
     'mailchimp_api_key'                         => 'Mailchimp chave API',
     'mailchimp_api_key_set'                     => '',

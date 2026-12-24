@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Location Configuration Information',
     'login_form'                                => 'Estilo de formulario de inicio de sesión',
     'logout'                                    => 'Do you want to make a backup before logging out? Click [OK] to backup or [Cancel] to logout.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'Mailchimp',
     'mailchimp_api_key'                         => 'Mailchimp Clave API',
     'mailchimp_api_key_set'                     => '',

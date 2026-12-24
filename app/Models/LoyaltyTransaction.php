@@ -66,6 +66,13 @@ class LoyaltyTransaction extends Model
         }
     }
 
+    public function clearBalance(int $customerId): void
+    {
+        $points = (float) model(Customer::class)->get_info($customerId)->points;
+
+        $this->record($customerId, self::REVERSE, -$points, null, null, true);
+    }
+
     /**
      * @return list<array<string, string|null>> newest first
      */

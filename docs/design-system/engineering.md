@@ -21,7 +21,7 @@ How the modern register is put together, and the rules a change must follow so t
 
 1. **Same endpoints, same fields.** The modern UI posts to the existing actions with the existing field names:
    - `sales/add`, `editItem/{line}`, `deleteItem/{line}`
-   - `selectCustomer`, `removeCustomer`, `changeMode`
+   - `selectCustomer`, `selectMember` (by mobile number), `removeCustomer`, `changeMode`
    - `applyBillDiscount`, `addPayment`, `deletePayment/{id}`
    - `complete`, `suspend`, `cancel`
    - `setComment` and the other receipt-option setters.

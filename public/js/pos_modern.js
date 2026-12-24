@@ -155,7 +155,7 @@
         return $.ajax({url: url(path), type: method, data: {...payload, register_fragment: '1'}, dataType: 'json', timeout: 20000})
             .then((response) => {
                 state.busy = false;
-                if (Array.isArray(response.matches)) {
+                if (Array.isArray(response.matches) || response.unknown_mobile) {
                     root.classList.remove('is-busy');
                     return response;
                 }
@@ -635,6 +635,21 @@
             },
         });
         input.autocomplete('widget').addClass('pm-suggestions');
+    }
+
+    function selectMember(typed) {
+        const mobile = typed.trim();
+        if (state.busy || !/^\+?[\d\s().-]+$/.test(mobile) || mobile.replace(/\D/g, '').length < 9) {
+            return;
+        }
+        $('#customer').autocomplete('close');
+        send('sales/selectMember', {mobile}).then((response) => {
+            if (response.unknown_mobile) {
+                $('#pm-member-mobile').val(response.unknown_mobile);
+                $('#pm-member-name').val('');
+                $('#pm-member').modal({backdrop: 'static', keyboard: true});
+            }
+        });
     }
 
     function initDialogs() {
@@ -1324,6 +1339,20 @@
             }
         });
         $(document).on('submit', '#pm-customer-form', (event) => event.preventDefault());
+        $(document).on('keydown', '#sales-register #customer', function (event) {
+            const widget = $(this).autocomplete('instance');
+            if (event.key === 'Enter' && !(widget && widget.menu.active)) {
+                event.preventDefault();
+                selectMember(this.value);
+            }
+        });
+        $(document).on('submit', '#pm-member-form', (event) => {
+            event.preventDefault();
+            if (!state.busy) {
+                send('sales/selectMember', {mobile: $('#pm-member-mobile').val(), name: $('#pm-member-name').val(), enroll: '1'});
+            }
+        });
+        $(document).on('shown.bs.modal', '#pm-member', () => $('#pm-member-name').trigger('focus'));
         $(document).on('click', '#sales-register [data-pm-method]', function () {
             selectMethod(this.dataset.pmMethod);
             $('#amount_tendered').trigger('focus').trigger('select');

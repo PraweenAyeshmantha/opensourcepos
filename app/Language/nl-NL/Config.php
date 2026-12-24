@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Locatie configuratie informatie',
     'login_form'                                => 'Stijl aanmeldformulier',
     'logout'                                    => 'Wilt u een reservekopie maken voor het afmelden? Klik op [OK] om te bevestigen of op [Annuleren] om toch af te melden.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'MailChimp',
     'mailchimp_api_key'                         => 'MailChimp API-sleutel',
     'mailchimp_api_key_set'                     => '',

@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'معلومات تهيئة الأماكن',
     'login_form'                                => 'نمط نموذج تسجيل الدخول',
     'logout'                                    => 'هل تريد عمل نسخة إحتياطية قبل الخروج؟ اضغط [نعم] لعمل النسخة أو [الغاء] للخروج.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'ميل تشامب',
     'mailchimp_api_key'                         => 'مفتاح ميل شيمب',
     'mailchimp_api_key_set'                     => '',

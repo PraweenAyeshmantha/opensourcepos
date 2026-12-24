@@ -266,6 +266,8 @@ return [
     'location_info'                             => '位置配置信息',
     'login_form'                                => '登錄表單樣式',
     'logout'                                    => '是否要在註銷前進行備份？點擊【確定】進行備份，點擊【取消】退出。',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => '郵件黑猩猩',
     'mailchimp_api_key'                         => '黑猩猩 API 密鑰',
     'mailchimp_api_key_set'                     => '',

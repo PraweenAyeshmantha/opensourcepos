@@ -132,7 +132,7 @@ $functionKeys = [
                 <?php else: ?>
                     <?= form_open('sales/selectCustomer', ['id' => 'pm-customer-form', 'class' => 'pm-customer-search is-open', 'autocomplete' => 'off']) ?>
                         <label class="pm-sr-only" for="customer"><?= esc(lang('Sales.select_customer')) ?></label>
-                        <input id="customer" name="customer_search" type="text" placeholder="<?= esc(lang('Sales.start_typing_customer_name'), 'attr') ?>">
+                        <input id="customer" name="customer_search" type="text" placeholder="<?= esc(lang(empty($config['customer_reward_enable']) ? 'Sales.start_typing_customer_name' : 'Sales.pos_member_search'), 'attr') ?>">
                         <input type="hidden" name="customer" value="">
                     <?= form_close() ?>
                     <div class="pm-card-note"><?= esc(lang('Sales.select_customer') . ' ' . $customer_required) ?></div>

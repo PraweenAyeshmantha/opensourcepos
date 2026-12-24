@@ -2,11 +2,15 @@
 
 namespace Tests\Models;
 
+use App\Database\Migrations\AddCustomerMobile;
 use App\Models\Customer;
+use App\Models\LoyaltyTransaction;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Config\Database;
+use Config\OSPOS;
 use Tests\Support\ConcurrentDbRaceTrait;
+use Tests\Support\RewardCustomerFixtureTrait;
 
 /**
  * Regression tests: adjustRewardPoints() must apply
@@ -16,6 +20,7 @@ use Tests\Support\ConcurrentDbRaceTrait;
  */
 class CustomerRewardPointsTest extends CIUnitTestCase
 {
+    use RewardCustomerFixtureTrait;
     use DatabaseTestTrait;
     use ConcurrentDbRaceTrait;
 
@@ -129,5 +134,62 @@ class CustomerRewardPointsTest extends CIUnitTestCase
 
         $this->assertSame(1, (int) $result1 + (int) $result2);
         $this->assertSame(40, $this->getCustomerPoints($personId));
+    }
+
+    public function testDelete_AcceptsPrivacyEnforcement(): void
+    {
+        $customerId = $this->createRewardCustomer(25);
+        $config     = config(OSPOS::class);
+        $previous   = $config->settings['enforce_privacy'] ?? '';
+        $config->settings['enforce_privacy'] = '1';
+
+        try {
+            $this->assertTrue((bool) model(Customer::class)->delete($customerId));
+        } finally {
+            $config->settings['enforce_privacy'] = $previous;
+        }
+
+        $this->assertSame(0.0, $this->rewardBalance($customerId));
+        $this->assertSame('0.00', model(LoyaltyTransaction::class)->getHistory($customerId)[0]['balance_after']);
+    }
+
+    public function testDelete_ReleasesMobileNumber(): void
+    {
+        $customer = model(Customer::class);
+        $first    = $customer->enroll('+94711111111', '', 1);
+        $customer->delete($first);
+
+        $second = $customer->enroll('+94711111111', 'Nimal', 1);
+
+        $this->assertNotSame($first, $second);
+        $this->assertSame($second, $customer->findByMobile('+94711111111'));
+    }
+
+    public function testSaveCustomer_KeepsMobileNumberWithItsFirstOwner(): void
+    {
+        $customer = model(Customer::class);
+        $owner    = $customer->enroll('+94722222222', 'Kamala', 1);
+        $person   = ['first_name' => 'Same', 'last_name' => 'Phone', 'phone_number' => '0722222222', 'email' => '', 'address_1' => '', 'address_2' => '', 'city' => '', 'state' => '', 'zip' => '', 'country' => '', 'comments' => ''];
+        $data     = ['employee_id' => 1];
+
+        $this->assertTrue((bool) $customer->save_customer($person, $data));
+        $this->assertNull($data['mobile']);
+        $this->assertSame($owner, $customer->findByMobile('+94722222222'));
+        $this->assertSame((string) $owner, (string) $customer->get_search_suggestions('072 222')[0]['value']);
+    }
+
+    public function testMigration_ReadsMobileNumbersFromPhoneNumbers(): void
+    {
+        $migration = new AddCustomerMobile();
+        $migration->down();
+        $db = Database::connect();
+        $db->table('people')->update(['phone_number' => ''], ['person_id >' => 0]);
+        $first  = $this->createRewardCustomer();
+        $second = $this->createRewardCustomer();
+
+        $migration->up();
+
+        $this->assertSame($first, model(Customer::class)->findByMobile('+94771234567'));
+        $this->assertNull(model(Customer::class)->get_info($second)->mobile);
     }
 }

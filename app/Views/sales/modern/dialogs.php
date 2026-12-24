@@ -46,6 +46,24 @@ $canChangePrice = $items_module_allowed && $change_price;
     </div></div>
 </div>
 
+<?php if (! empty($config['customer_reward_enable'])): ?>
+<div id="pm-member" class="modal fade pm-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="pm-member-title">
+    <div class="modal-dialog modal-sm" role="document"><div class="modal-content">
+        <form id="pm-member-form" autocomplete="off">
+            <div class="modal-header"><h4 class="modal-title" id="pm-member-title"><?= lang('Sales.pos_member_add') ?></h4></div>
+            <div class="modal-body">
+                <div class="form-group"><label for="pm-member-mobile"><?= lang('Sales.pos_member_mobile') ?></label><input id="pm-member-mobile" name="mobile" class="form-control" readonly></div>
+                <div class="form-group"><label for="pm-member-name"><?= lang('Sales.pos_member_name') ?></label><input id="pm-member-name" name="name" class="form-control" maxlength="255"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal"><?= lang('Common.close') ?></button>
+                <button type="submit" class="btn btn-primary"><?= lang('Sales.pos_member_add') ?></button>
+            </div>
+        </form>
+    </div></div>
+</div>
+<?php endif; ?>
+
 <div id="pm-bill-discount" class="modal fade pm-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="pm-bill-discount-title">
     <div class="modal-dialog modal-sm" role="document"><div class="modal-content">
         <form id="pm-bill-discount-form" autocomplete="off">

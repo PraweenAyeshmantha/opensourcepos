@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\MobileNumber;
 use CodeIgniter\Database\ResultInterface;
 use Config\OSPOS;
 use stdClass;
@@ -215,6 +216,10 @@ class Customer extends Person
         $success = false;
         $this->db->transStart();
 
+        if (array_key_exists('phone_number', $person_data)) {
+            $customer_data['mobile'] = $this->freeMobile((string) $person_data['phone_number'], $customer_id);
+        }
+
         if (parent::save_value($person_data, $customer_id)) {
             $builder = $this->db->table('customers');
             if ($customer_id == NEW_ENTRY || !$customer_id || !$this->exists($customer_id)) {
@@ -231,6 +236,82 @@ class Customer extends Person
         $success &= $this->db->transStatus();
 
         return $success;
+    }
+
+    public function findByMobile(string $mobile): ?int
+    {
+        $row = $this->db->table('customers')->select('person_id')->where('mobile', $mobile)->where('deleted', 0)->get()->getRow();
+
+        return $row === null ? null : (int) $row->person_id;
+    }
+
+    /**
+     * Two customers may share a phone number, but only one of them can be the member found by it.
+     */
+    private function freeMobile(string $phoneNumber, int $customerId): ?string
+    {
+        $mobile = MobileNumber::normalize($phoneNumber);
+
+        if ($mobile === null) {
+            return null;
+        }
+
+        $taken = $this->db->table('customers')->where('mobile', $mobile)->where('person_id !=', $customerId)->countAllResults() > 0;
+
+        return $taken ? null : $mobile;
+    }
+
+    /**
+     * Adds a member from a mobile number alone. A missing name becomes "Member 4567".
+     */
+    public function enroll(string $mobile, string $name, int $employeeId): ?int
+    {
+        [$firstName, $lastName] = array_pad(preg_split('/\s+/u', trim($name), 2) ?: [], 2, '');
+
+        if ($firstName === '') {
+            $firstName = lang('Customers.member');
+            $lastName  = substr($mobile, -4);
+        }
+
+        $personData = [
+            'first_name'   => mb_substr($firstName, 0, 255),
+            'last_name'    => mb_substr($lastName, 0, 255),
+            'phone_number' => MobileNumber::toLocal($mobile),
+            'email'        => '',
+            'address_1'    => '',
+            'address_2'    => '',
+            'city'         => '',
+            'state'        => '',
+            'zip'          => '',
+            'country'      => '',
+            'comments'     => '',
+        ];
+        $customerData = [
+            'consent'       => empty(config(OSPOS::class)->settings['enforce_privacy']) ? 1 : 0,
+            'discount'      => 0,
+            'discount_type' => PERCENT,
+            'taxable'       => 1,
+            'date'          => date('Y-m-d H:i:s'),
+            'employee_id'   => $employeeId,
+            'package_id'    => model(Customer_rewards::class)->getDefaultPackage(),
+        ];
+
+        return $this->save_customer($personData, $customerData) ? (int) $customerData['person_id'] : null;
+    }
+
+    /**
+     * Puts a customer who has no rewards package yet on the default one.
+     */
+    public function joinDefaultPackage(int $customerId): void
+    {
+        $packageId = model(Customer_rewards::class)->getDefaultPackage();
+
+        if ($packageId !== null) {
+            $this->db->table('customers')
+                ->where('person_id', $customerId)
+                ->where('package_id', null)
+                ->update(['package_id' => $packageId]);
+        }
     }
 
     /**
@@ -265,6 +346,8 @@ class Customer extends Person
 
         // If privacy enforcement is selected scramble customer data
         if ($config['enforce_privacy']) {
+            model(LoyaltyTransaction::class)->clearBalance((int) $customer_id);
+
             $builder = $this->db->table('people');
             $builder->where('person_id', $customer_id);
             $result &= $builder->update([
@@ -293,7 +376,7 @@ class Customer extends Person
                 'discount'          => 0.00,
                 'discount_type'     => 0,
                 'package_id'        => null,
-                'points'            => null,
+                'mobile'            => null,
                 'sales_tax_code_id' => null,
                 'deleted'           => 1
             ]);
@@ -301,7 +384,7 @@ class Customer extends Person
             $builder = $this->db->table('customers');
             $builder->where('person_id', $customer_id);
 
-            $result &= $builder->update(['deleted' => 1]);
+            $result &= $builder->update(['deleted' => 1, 'mobile' => null]);
         }
 
         return $result;
@@ -315,7 +398,7 @@ class Customer extends Person
         $builder = $this->db->table('customers');
         $builder->whereIn('person_id', $person_ids);
 
-        return $builder->update(['deleted' => 1]);
+        return $builder->update(['deleted' => 1, 'mobile' => null]);
     }
 
     /**
@@ -336,6 +419,11 @@ class Customer extends Person
             $builder->orLike('email', $search);
             $builder->orLike('phone_number', $search);
             $builder->orLike('company_name', $search);
+
+            $mobilePrefix = MobileNumber::searchPrefix($search);
+            if ($mobilePrefix !== null) {
+                $builder->orLike('mobile', $mobilePrefix, 'after');
+            }
         }
         $builder->groupEnd();
         $builder->where('deleted', 0);

@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Informazioni di Configurazione Posizione',
     'login_form'                                => 'Stile modulo di accesso',
     'logout'                                    => 'Vuoi fare il backup prima di effettuare il logout? Premere [OK] per eseguirlo o [Cancella] per il logout.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'Mailchimp',
     'mailchimp_api_key'                         => 'Mailchimp API Key',
     'mailchimp_api_key_set'                     => '',

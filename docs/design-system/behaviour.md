@@ -62,6 +62,12 @@ The touch layout has no item-selection dialog. If the sale-item editor setting i
 
 The Alt shortcuts configured in OSPOS keep working on top of these. The scanner layout shows the F-keys in its footer strip. The touch layout shows the F1 hint in the search box and lists everything under ⋯ → Shortcuts.
 
+## Members by mobile number
+
+- Typing a whole mobile number in the customer search and pressing Enter puts that member on the sale. Spaces and `+94` do not matter. A suggestion picked with ↑/↓ or the mouse still wins.
+- With rewards on, an unknown number opens the **Add member** dialog: the number is fixed, the name is optional, and Enter adds the member and puts them on the sale. With rewards off it shows a message.
+- Changing the customer removes a Reward Points payment, because the points belong to the previous customer.
+
 ## Cart lines
 
 - **Touch:** tapping a line opens the line editor. The −/+ stepper changes quantity directly; it is disabled for serialized items.

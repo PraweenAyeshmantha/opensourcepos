@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Konum Yapılandırma Bilgisi',
     'login_form'                                => 'Giriş Form Biçimi',
     'logout'                                    => 'Çıkış yapmadan önce bir yedekleme yapmak ister misiniz? Yedeklemek için [Tamam] \'a veya oturumu kapatmak için [İptal]\' e tıklayın.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'MailChimp',
     'mailchimp_api_key'                         => 'MailChimp API Anahtarı',
     'mailchimp_api_key_set'                     => '',

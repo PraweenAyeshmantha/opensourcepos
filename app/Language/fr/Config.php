@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Informations de configuration de l\'emplacement',
     'login_form'                                => 'Style du formulaire de connexion',
     'logout'                                    => 'Voulez-vous faire une sauvegarde avant de vous déconnecter ? Cliquez sur [OK] pour sauvegarder ou sur [Annuler] pour vous déconnecter.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'MailChimp',
     'mailchimp_api_key'                         => 'Clé API MailChimp',
     'mailchimp_api_key_set'                     => '',

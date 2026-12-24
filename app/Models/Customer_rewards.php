@@ -4,6 +4,7 @@ namespace App\Models;
 
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
+use Config\OSPOS;
 
 /**
  * Customer_rewards class
@@ -54,6 +55,26 @@ class Customer_rewards extends Model
         $builder->where('package_id', $package_id);
 
         return $builder->update($package_data_to_save);
+    }
+
+    /**
+     * The package new members get, or null while rewards are off or none is chosen.
+     */
+    public function getDefaultPackage(): ?int
+    {
+        $settings  = config(OSPOS::class)->settings;
+        $packageId = (int) ($settings['loyalty_default_package'] ?? 0);
+
+        if (empty($settings['customer_reward_enable']) || $packageId === 0) {
+            return null;
+        }
+
+        return $this->isActive($packageId) ? $packageId : null;
+    }
+
+    public function isActive(int $packageId): bool
+    {
+        return $this->db->table('customers_packages')->where('package_id', $packageId)->where('deleted', 0)->countAllResults() > 0;
     }
 
     /**

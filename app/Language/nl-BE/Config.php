@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Instellingen Locatie',
     'login_form'                                => 'Inlogformulier Stijl',
     'logout'                                    => 'Wilt u een backup maken alvorens uit te loggen? Klik [OK] voor backup of [Annuleer] om uit te loggen.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'MailChimp',
     'mailchimp_api_key'                         => 'MailChimp API Sleutel',
     'mailchimp_api_key_set'                     => '',

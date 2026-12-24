@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use App\Libraries\Email_lib;
 use App\Libraries\ManagerApproval;
 use App\Libraries\PromotionDiscount;
+use App\Libraries\MobileNumber;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
 use App\Libraries\Token_lib;
@@ -333,19 +334,72 @@ class Sales extends Secure_Controller
      */
     public function postSelectCustomer(): ResponseInterface|string
     {
-        $customer_id = (int)$this->request->getPost('customer', FILTER_SANITIZE_NUMBER_INT);
-        if ($this->customer->exists($customer_id)) {
-            $this->sale_lib->set_customer($customer_id);
-            $discount = $this->customer->get_info($customer_id)->discount;
-            $discount_type = $this->customer->get_info($customer_id)->discount_type;
-
-            // Apply customer default discount to items that have 0 discount
-            if ($discount != '') {
-                $this->sale_lib->apply_customer_discount($discount, $discount_type);
-            }
+        $customerId = (int) $this->request->getPost('customer', FILTER_SANITIZE_NUMBER_INT);
+        if ($this->customer->exists($customerId)) {
+            $this->useCustomer($customerId);
         }
 
         return $this->reload();
+    }
+
+    /**
+     * Puts the member with a mobile number on the sale. An unknown number is reported back first, so the
+     * cashier can confirm it before it is enrolled.
+     *
+     * @noinspection PhpUnused
+     */
+    public function postSelectMember(): ResponseInterface|string
+    {
+        $mobile = MobileNumber::normalize((string) $this->request->getPost('mobile'));
+
+        if ($mobile === null) {
+            return $this->reload(['error' => lang('Sales.pos_member_invalid')]);
+        }
+
+        $rewardsEnabled = ! empty($this->config['customer_reward_enable']);
+        $customerId     = $this->customer->findByMobile($mobile);
+
+        if ($customerId === null) {
+            if (! $rewardsEnabled) {
+                return $this->reload(['error' => lang('Sales.pos_member_unknown', [MobileNumber::toLocal($mobile)])]);
+            }
+
+            if ($this->request->getPost('enroll') !== '1') {
+                return $this->response->setJSON(['unknown_mobile' => MobileNumber::toLocal($mobile)]);
+            }
+
+            $employeeId = (int) $this->employee->get_logged_in_employee_info()->person_id;
+            $customerId = $this->customer->enroll($mobile, (string) $this->request->getPost('name'), $employeeId);
+
+            if ($customerId === null) {
+                return $this->reload(['error' => lang('Sales.transaction_failed')]);
+            }
+        } else {
+            $this->customer->joinDefaultPackage($customerId);
+        }
+
+        $this->useCustomer($customerId);
+
+        return $this->reload($rewardsEnabled && $this->customer->get_info($customerId)->package_id === null
+            ? ['warning' => lang('Sales.pos_member_no_package')]
+            : []);
+    }
+
+    private function useCustomer(int $customerId): void
+    {
+        // Points already put on the bill belong to the previous customer.
+        if ($this->sale_lib->get_customer() !== $customerId) {
+            $this->sale_lib->clear_rewards_remainder();
+            $this->sale_lib->delete_payment(lang('Sales.rewards'));
+        }
+
+        $this->sale_lib->set_customer($customerId);
+        $customer = $this->customer->get_info($customerId);
+
+        // Apply customer default discount to items that have 0 discount
+        if ($customer->discount != '') {
+            $this->sale_lib->apply_customer_discount($customer->discount, $customer->discount_type);
+        }
     }
 
     /**

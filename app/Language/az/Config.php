@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Yer Konfiqurasiya Məlumatı',
     'login_form'                                => '',
     'logout'                                    => 'Çıxışdan əvvəl məlumatlari ehtiyat bazasına köçürmək istəyirsinizmi? Çıxış üçün Bekap və ya [Ləğv] üçün [OK]\' düyməsinə basın.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'Mailçimp',
     'mailchimp_api_key'                         => 'Mailchimp API Açarı',
     'mailchimp_api_key_set'                     => '',

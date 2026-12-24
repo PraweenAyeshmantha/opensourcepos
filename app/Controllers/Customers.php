@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\Mailchimp_lib;
+use App\Libraries\MobileNumber;
 
 use App\Models\Customer;
 use App\Models\Customer_rewards;
@@ -284,6 +285,9 @@ class Customers extends Persons
         ];
 
         if ($this->customer->save_customer($person_data, $customer_data, $customer_id)) {
+            $mobileNote = $customer_data['mobile'] === null && MobileNumber::normalize((string) $person_data['phone_number']) !== null
+                ? ' ' . lang('Customers.mobile_taken')
+                : '';
             // Save customer to Mailchimp selected list    // TODO: addOrUpdateMember should be refactored. Potentially pass an array or object instead of 6 parameters.
             $mailchimp_status = $this->request->getPost('mailchimp_status');
             $this->mailchimp_lib->addOrUpdateMember(
@@ -299,13 +303,13 @@ class Customers extends Persons
             if ($customer_id == NEW_ENTRY) {
                 return $this->response->setJSON([
                     'success' => true,
-                    'message' => lang('Customers.successful_adding') . ' ' . $first_name . ' ' . $last_name,
+                    'message' => lang('Customers.successful_adding') . ' ' . $first_name . ' ' . $last_name . $mobileNote,
                     'id'      => $customer_data['person_id']
                 ]);
             } else { // Existing customer
                 return $this->response->setJSON([
                     'success' => true,
-                    'message' => lang('Customers.successful_updating') . ' ' . $first_name . ' ' . $last_name,
+                    'message' => lang('Customers.successful_updating') . ' ' . $first_name . ' ' . $last_name . $mobileNote,
                     'id'      => $customer_id
                 ]);
             }

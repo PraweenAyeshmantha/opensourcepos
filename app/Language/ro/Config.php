@@ -266,6 +266,8 @@ return [
     'location_info'                             => '',
     'login_form'                                => '',
     'logout'                                    => '',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => '',
     'mailchimp_api_key'                         => '',
     'mailchimp_api_key_set'                     => '',

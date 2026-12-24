@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Información de Configuración de Ubicación',
     'login_form'                                => 'Estilo del formulario de inicio de sesión',
     'logout'                                    => 'Desea hacer un respaldo antes de salir? Pulsa [OK] para respaldar o [Cancelar] para salir.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'Correo MailChimp',
     'mailchimp_api_key'                         => 'Clave API de Mailchimp',
     'mailchimp_api_key_set'                     => '',

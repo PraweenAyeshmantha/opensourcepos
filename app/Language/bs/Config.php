@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Informacije o konfiguraciji lokacije',
     'login_form'                                => 'Stil formulara za prijavu',
     'logout'                                    => 'Zar ne želite da napravite rezervnu kopiju prije odjave? Kliknite [OK] za sigurnosnu kopiju, [Cancel] da biste se odjavili.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'MeilChimp',
     'mailchimp_api_key'                         => 'MailChimp API ključ',
     'mailchimp_api_key_set'                     => '',

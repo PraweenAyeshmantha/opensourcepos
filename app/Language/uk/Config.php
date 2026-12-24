@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Інформація про розташування конфігурації',
     'login_form'                                => '',
     'logout'                                    => 'Ви хочете зробити резервну копію перед виходом із системи? Натисніть [OK] для резервного копіювання або [Скасувати], щоб вийти?',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'MailСhimp',
     'mailchimp_api_key'                         => 'Ключ API від Mailchimp',
     'mailchimp_api_key_set'                     => '',

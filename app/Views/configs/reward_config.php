@@ -24,6 +24,20 @@
                 </div>
             </div>
 
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_default_package'), 'loyalty_default_package', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?php $packages = array_filter($customer_rewards, static fn (array $package): bool => ! $package['deleted']); ?>
+                    <?= form_dropdown(
+                        'loyalty_default_package',
+                        ['' => lang('Items.none')] + array_column($packages, 'package_name', 'package_id'),
+                        $config['loyalty_default_package'] ?? '',
+                        'id="loyalty_default_package" class="form-control input-sm"'
+                    ) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_default_package_help') ?></span>
+                </div>
+            </div>
+
             <div id="customer_rewards">
                 <?= view('partial/customer_rewards', ['customer_rewards' => $customer_rewards]) ?>
             </div>

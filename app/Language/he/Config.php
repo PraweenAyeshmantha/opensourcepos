@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'מידע על הגדרות מיקום',
     'login_form'                                => '',
     'logout'                                    => 'האם ברצונך לבצע גיבוי לפני היציאה? לחץ על [OK] כדי לגבות או [ביטול] כדי להתנתק.',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => 'Mailchimp (פלטפורמה לשליחת מיילים)',
     'mailchimp_api_key'                         => 'מפתח API של Mailchimp',
     'mailchimp_api_key_set'                     => '',

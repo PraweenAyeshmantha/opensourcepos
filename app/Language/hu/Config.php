@@ -266,6 +266,8 @@ return [
     'location_info'                             => 'Helyszin konfigurációs információk',
     'login_form'                                => '',
     'logout'                                    => 'Nem szeretne mentést csinálni kilépés előtt? Kattintson az [OK]-ra a mentéshez, [Mégsem] a kilépéshez',
+    'loyalty_default_package'                   => '',
+    'loyalty_default_package_help'              => '',
     'mailchimp'                                 => '',
     'mailchimp_api_key'                         => '',
     'mailchimp_api_key_set'                     => '',
