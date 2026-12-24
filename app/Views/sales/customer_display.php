@@ -92,6 +92,6 @@ $display = [
     </button>
 </main>
 <script type="application/json" id="cd-config"><?= json_encode($display, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) ?></script>
-<script src="<?= base_url('js/customer_display.js?v=2') ?>"></script>
+<script src="<?= base_url('js/customer_display.js?v=3') ?>"></script>
 </body>
 </html>

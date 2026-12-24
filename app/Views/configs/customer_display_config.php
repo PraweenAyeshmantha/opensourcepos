@@ -20,6 +20,10 @@ $images = CustomerDisplay::images($config);
                 <input type="checkbox" id="customer_display_enabled" name="customer_display_enabled" value="1" <?= CustomerDisplay::enabled($config) ? 'checked' : '' ?>>
                 <span><b><?= $text('enable') ?></b><small><?= $text('enable_help') ?></small></span>
             </label>
+            <label for="customer_display_auto_open">
+                <input type="checkbox" id="customer_display_auto_open" name="customer_display_auto_open" value="1" <?= CustomerDisplay::autoOpen($config) ? 'checked' : '' ?>>
+                <span><b><?= $text('auto_open') ?></b><small><?= $text('auto_open_help') ?></small></span>
+            </label>
             <label for="customer_display_fullscreen">
                 <input type="checkbox" id="customer_display_fullscreen" name="customer_display_fullscreen" value="1" <?= CustomerDisplay::fullscreen($config) ? 'checked' : '' ?>>
                 <span><b><?= $text('fullscreen') ?></b><small><?= $text('fullscreen_help') ?></small></span>

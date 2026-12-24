@@ -55,6 +55,13 @@ class CustomerDisplayTest extends CIUnitTestCase
         $this->assertFalse(CustomerDisplay::fullscreen([]));
     }
 
+    public function testAutoOpen_RequiresSettingOn(): void
+    {
+        $this->assertTrue(CustomerDisplay::autoOpen(['customer_display_auto_open' => '1']));
+        $this->assertFalse(CustomerDisplay::autoOpen(['customer_display_auto_open' => '0']));
+        $this->assertFalse(CustomerDisplay::autoOpen([]));
+    }
+
     public function testIsImageName_RejectsNamesWeDidNotCreate(): void
     {
         $this->assertTrue(CustomerDisplay::isImageName('0123456789abcdef.webp'));

@@ -1,6 +1,7 @@
 /*
  * Customer display: redraws from sales/customerDisplayState whenever the register says the sale changed
- * (BroadcastChannel from customer_display_link.js), when the window regains focus, and once on load.
+ * (BroadcastChannel from customer_display_link.js), when the window regains focus, and once on load. It answers a
+ * register's "hello" with "here", so the register does not open a second display.
  */
 (function() {
     'use strict';
@@ -232,7 +233,15 @@
     }
 
     if ('BroadcastChannel' in window) {
-        new BroadcastChannel(CHANNEL).addEventListener('message', refresh);
+        const channel = new BroadcastChannel(CHANNEL);
+        channel.addEventListener('message', (event) => {
+            if (event.data === 'hello') {
+                // A register asking whether to open a display: this one is open.
+                channel.postMessage('here');
+            } else if (event.data === 'changed') {
+                refresh();
+            }
+        });
     }
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', () => {

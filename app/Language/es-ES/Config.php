@@ -106,6 +106,8 @@ return [
     'currency_symbol'                           => 'Símbolo de la moneda',
     'current_employee_only'                     => 'Mostrar registro sólo del empleado actual',
     'customer_display_add_images'               => '',
+    'customer_display_auto_open'                => '',
+    'customer_display_auto_open_help'           => '',
     'customer_display_enable'                   => '',
     'customer_display_enable_help'              => '',
     'customer_display_fullscreen'               => '',

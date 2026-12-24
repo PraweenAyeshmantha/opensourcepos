@@ -2,6 +2,13 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.12.0 (minor) - 2026-12-24 (CloudPOS hosted register, branch feature/customer-display)
+
+Base 98112595a (custom build 1.11.0). No migrations; the new setting `customer_display_auto_open` is written on the first save and reads as off until then.
+
+- Customer display option **Open it with the register** (off by default): a sales page opens the display window when no display answers over the channel. Where the browser blocks pop-ups opened without a click, the cashier's first click or tap in the register opens it; allowing pop-ups for the site opens it straight away.
+- With **Open in full screen** on, the window is requested with the `fullscreen` window feature on the other monitor. The display now redraws only on "changed" messages. Asset versions raised to v=3.
+
 ## 1.11.0 (minor) - 2026-12-24 (CloudPOS hosted register, branch feature/customer-display)
 
 Base e70bc460e (custom build 1.10.0). No migrations; the new setting `customer_display_fullscreen` is written on the first save and reads as off until then.

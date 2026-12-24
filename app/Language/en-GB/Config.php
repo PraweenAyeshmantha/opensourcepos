@@ -106,6 +106,8 @@ return [
     'currency_symbol'                           => 'Currency Symbol',
     'current_employee_only'                     => '',
     'customer_display_add_images'               => 'Add pictures',
+    'customer_display_auto_open'                => 'Open it with the register',
+    'customer_display_auto_open_help'           => 'Opens the display window by itself when the register opens and it is not open yet. If the browser blocks pop-ups, it opens on your first click in the register; allow pop-ups for this site to skip that.',
     'customer_display_enable'                   => 'Show a customer display',
     'customer_display_enable_help'              => 'Adds Customer display to the register top bar. It opens a window for a second screen facing the customer, showing the items, the total and the change.',
     'customer_display_fullscreen'               => 'Open in full screen',

@@ -3042,7 +3042,7 @@ class SalesControllerTest extends CIUnitTestCase
             $this->assertStringContainsString('id="customer-display" data-phase="idle"', $body);
             $this->assertStringContainsString('Hello &lt;b&gt;friends&lt;/b&gt;', $body);
             $this->assertStringContainsString(base_url('css/customer_display.css?v=2'), $body);
-            $this->assertStringContainsString(base_url('js/customer_display.js?v=2'), $body);
+            $this->assertStringContainsString(base_url('js/customer_display.js?v=3'), $body);
             $this->assertStringContainsString(site_url('sales/customerDisplayState'), $body);
             $this->assertStringNotContainsString('app-shell-rail', $body);
             $this->assertStringNotContainsString('customer_display_link.js', $body);
@@ -3139,8 +3139,15 @@ class SalesControllerTest extends CIUnitTestCase
         $this->withSettings(['customer_display_enabled' => '1'], function (): void {
             $body = $this->get('/sales')->getBody();
 
-            $this->assertStringContainsString(base_url('js/customer_display_link.js?v=2'), $body);
+            $this->assertStringContainsString(base_url('js/customer_display_link.js?v=3'), $body);
             $this->assertStringContainsString('data-url="' . site_url('sales/customerDisplay') . '"', $body);
+            $this->assertStringContainsString('data-auto-open="0"', $body);
+        });
+        $this->withSettings(['customer_display_enabled' => '1', 'customer_display_auto_open' => '1', 'customer_display_fullscreen' => '1'], function (): void {
+            $body = $this->get('/sales')->getBody();
+
+            $this->assertStringContainsString('data-auto-open="1"', $body);
+            $this->assertStringContainsString('data-fullscreen="1"', $body);
         });
         $this->withSettings(['customer_display_enabled' => '0'], function (): void {
             $this->assertStringNotContainsString('customer_display_link.js', $this->get('/sales')->getBody());

@@ -2,14 +2,17 @@
  * Register side of the customer display, loaded on sales pages by partial/app_shell.php while the display is on.
  * Adds "Customer display" to the top bar and tells an open display window when the sale may have changed. Only a
  * "changed" signal crosses between the windows; the display reads the sale from the server in the same session.
+ * With "Open it with the register" on, it asks over the same channel whether a display answers and opens one if not.
  */
 (function() {
     'use strict';
 
     const CHANNEL = 'cloudpos-customer-display';
     const WINDOW_NAME = 'cloudpos-customer-display';
+    const ASK_MS = 700;
     const script = document.currentScript;
     const url = script.dataset.url;
+    const fullscreen = script.dataset.fullscreen === '1';
     const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CHANNEL) : null;
     const ping = () => {
         if (channel !== null) {
@@ -24,7 +27,9 @@
                 const details = await window.getScreenDetails();
                 const other = details.screens.find((screen) => screen !== details.currentScreen);
                 if (other) {
-                    return 'popup,left=' + other.availLeft + ',top=' + other.availTop + ',width=' + other.availWidth + ',height=' + other.availHeight;
+                    return 'popup,left=' + other.availLeft + ',top=' + other.availTop + ',width=' + other.availWidth + ',height=' + other.availHeight
+                        // Browsers that can open a window straight into full screen do so on the other monitor only.
+                        + (fullscreen ? ',fullscreen' : '');
                 }
             }
         } catch (error) {
@@ -34,12 +39,54 @@
         return 'popup,left=' + (screen.availLeft || 0) + ',top=' + (screen.availTop || 0) + ',width=' + screen.availWidth + ',height=' + screen.availHeight;
     }
 
+    async function openWindow() {
+        const opened = window.open(url, WINDOW_NAME, await features());
+        if (opened) {
+            // Hand the keyboard back to the register where the browser allows it.
+            window.focus();
+        }
+        return opened;
+    }
+
     async function open(event) {
         event.preventDefault();
-        const opened = window.open(url, WINDOW_NAME, await features());
-        if (!opened) {
+        if (!await openWindow()) {
             window.alert(script.dataset.blocked);
         }
+    }
+
+    // An open display answers "here"; no answer in ASK_MS means none is open in this browser.
+    function displayIsOpen() {
+        return new Promise((resolve) => {
+            const heard = (event) => {
+                if (event.data === 'here') {
+                    finish(true);
+                }
+            };
+            const timer = setTimeout(() => finish(false), ASK_MS);
+            function finish(open) {
+                clearTimeout(timer);
+                channel.removeEventListener('message', heard);
+                resolve(open);
+            }
+            channel.addEventListener('message', heard);
+            channel.postMessage('hello');
+        });
+    }
+
+    // Browsers block a window opened without a click unless pop-ups are allowed for the site; then the cashier's
+    // first click or tap in the register opens it. Not on a key press: a barcode scan would type into the new window.
+    async function autoOpen() {
+        if (channel === null || await displayIsOpen() || await openWindow()) {
+            return;
+        }
+        const first = (event) => {
+            document.removeEventListener('pointerdown', first, true);
+            if (!event.target.closest('#customer-display-link')) {
+                openWindow();
+            }
+        };
+        document.addEventListener('pointerdown', first, true);
     }
 
     function addLink() {
@@ -74,6 +121,9 @@
     addLink();
     watchRequests();
     ping();
+    if (script.dataset.autoOpen === '1') {
+        autoOpen();
+    }
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
             ping();

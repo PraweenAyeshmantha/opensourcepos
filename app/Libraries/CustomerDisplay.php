@@ -44,6 +44,14 @@ class CustomerDisplay
     }
 
     /**
+     * Whether the register opens the display window by itself when it is not open yet.
+     */
+    public static function autoOpen(array $config): bool
+    {
+        return ! empty($config['customer_display_auto_open']);
+    }
+
+    /**
      * Saved picture file names, oldest first; names that do not look like ours or whose file is gone are skipped.
      */
     public static function images(array $config): array

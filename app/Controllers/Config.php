@@ -387,6 +387,7 @@ class Config extends Secure_Controller
                 'customer_display' => [['customer_display_tab'], CustomerDisplay::enabled($config)
                     ? [
                         $on,
+                        CustomerDisplay::autoOpen($config) ? lang('Config.customer_display_auto_open') : '',
                         CustomerDisplay::fullscreen($config) ? lang('Config.customer_display_fullscreen') : '',
                         lang('Config.customer_display_images_count', [count(CustomerDisplay::images($config)), CustomerDisplay::MAX_IMAGES]),
                     ]
@@ -1799,6 +1800,7 @@ class Config extends Secure_Controller
         $images  = array_merge($kept, $added);
         $success = $this->appconfig->batch_save([
             'customer_display_enabled'    => $this->request->getPost('customer_display_enabled') === null ? '0' : '1',
+            'customer_display_auto_open'  => $this->request->getPost('customer_display_auto_open') === null ? '0' : '1',
             'customer_display_fullscreen' => $this->request->getPost('customer_display_fullscreen') === null ? '0' : '1',
             'customer_display_message'    => $message,
             'customer_display_images'     => implode(',', $images),
