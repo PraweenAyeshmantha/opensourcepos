@@ -2,6 +2,16 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.13.0 (minor) - prepared 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base 6cfb01f36 (custom build 1.12.1). Migrations `20261224000000_CreateLoyaltyTransactions` (new table `loyalty_transactions`, `customers.points` becomes DECIMAL(15,2), empty balances become 0), `20261224010000_AddCustomerMobile` (unique `customers.mobile`, filled from existing phone numbers) and `20261224020000_AddLoyaltyRules` (six settings). See `docs/loyalty.md`.
+
+- Customer loyalty, built on Settings > Rewards, which stays off where it was off. The cashier finds or adds a member by mobile number in the modern register; the customer can also type it on the customer display (**Let customers enter their mobile number**, off by default).
+- Rules per shop: amount spent for a point, value of a point, fewest points used at a time, share of a bill points can pay, and a manager's approval when points are used. Shops already using rewards keep their package percentages without limits or approval.
+- Points history on the customer form; points earned, used and the balance on receipts and invoices. Points now follow refunds, deleted sales and edited sales.
+- Fixes: customers added without a balance never collected points; suspended sales could move points twice; adding a payment without a reference code to a completed sale always failed; Reward Points payments could be changed on a completed sale without moving points.
+- The manager approval dialog no longer accepts a login filled in by the browser. Asset versions raised: `pos_modern.js` v=6, `customer_display.js` v=4, `customer_display.css` v=3, `customer_display_link.js` v=4.
+
 ## 1.12.1 (patch) - 2026-12-24 (CloudPOS hosted register, branch fix/csv-import-zero-flags)
 
 Base 5c94d306a (custom build 1.12.0). No migrations.
