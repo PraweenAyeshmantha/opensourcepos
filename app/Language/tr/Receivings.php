@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Tarih zorunlu bir alandır.',
     'delete_entire_sale'           => 'Satışın tamamını sil',
     'discount'                     => 'İndirim %',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Düzenle',
     'edit_sale'                    => 'Alımı Düzenle',
     'employee'                     => 'Personel',

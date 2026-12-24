@@ -19,6 +19,7 @@ return [
     'date_type'                    => '',
     'delete_entire_sale'           => '',
     'discount'                     => '',
+    'due_needs_supplier'           => '',
     'edit'                         => '',
     'edit_sale'                    => '',
     'employee'                     => '',

@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Datum is vereist veld.',
     'delete_entire_sale'           => 'Volledige verkoop verwijderen',
     'discount'                     => 'Korting',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Bewerken',
     'edit_sale'                    => 'Levering bewerken',
     'employee'                     => 'Werknemer',

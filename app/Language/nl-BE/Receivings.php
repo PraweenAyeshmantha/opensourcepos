@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Datum is een verplicht veld.',
     'delete_entire_sale'           => 'Verwijder',
     'discount'                     => 'Korting %',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Bewerk',
     'edit_sale'                    => 'Bewerk',
     'employee'                     => 'Werknemer',

@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Dátum mező kötelező',
     'delete_entire_sale'           => 'Teljes értékesités törlése',
     'discount'                     => 'Kedv. %',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Szerkeszt',
     'edit_sale'                    => 'Átvétel szerk.',
     'employee'                     => 'Dolgozó',

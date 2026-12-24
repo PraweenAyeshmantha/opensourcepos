@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Date is a required field.',
     'delete_entire_sale'           => 'Delete Entire Sale',
     'discount'                     => 'Discount',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Edit',
     'edit_sale'                    => 'Edit Receiving',
     'employee'                     => 'Employee',

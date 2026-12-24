@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Kolom tanggal harus diisi.',
     'delete_entire_sale'           => 'Hapus Semua Penjualan',
     'discount'                     => 'Diskon',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Ubah',
     'edit_sale'                    => 'Ubah Pembelian',
     'employee'                     => 'Karyawan',

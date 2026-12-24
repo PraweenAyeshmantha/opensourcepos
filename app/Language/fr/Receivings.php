@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Le champ date est requis.',
     'delete_entire_sale'           => 'Supprimer entièrement la vente',
     'discount'                     => 'Rabais',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Éditer',
     'edit_sale'                    => 'Éditer la réception',
     'employee'                     => 'Employé(e)',

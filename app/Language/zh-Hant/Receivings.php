@@ -19,6 +19,7 @@ return [
     'date_type'                    => '日期必須填寫.',
     'delete_entire_sale'           => '刪除整個銷售',
     'discount'                     => '折扣%',
+    'due_needs_supplier'           => '',
     'edit'                         => '編輯',
     'edit_sale'                    => '編輯入庫',
     'employee'                     => '僱員',

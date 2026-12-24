@@ -2,6 +2,7 @@
 
 use App\Models\Attribute;
 use App\Models\Employee;
+use App\Models\SupplierAccount;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\Session\Session;
@@ -340,11 +341,20 @@ function get_suppliers_manage_table_headers(): string
     $employee = model(Employee::class);
     $session = session();
 
+    if (can_manage_supplier_accounts()) {
+        $headers[] = ['account_balance' => lang('Supplier_accounts.you_owe'), 'sortable' => false, 'escape' => false];
+    }
+
     if ($employee->has_grant('messages', $session->get('person_id'))) {
         $headers[] = ['messages' => ''];
     }
 
     return transform_headers($headers);
+}
+
+function can_manage_supplier_accounts(): bool
+{
+    return model(Employee::class)->has_grant('supplier_payables', (int) session()->get('person_id'));
 }
 
 /**
@@ -363,6 +373,9 @@ function get_supplier_data_row(object $supplier): array
         'first_name'       => $supplier->first_name,
         'email'            => empty($supplier->email) ? '' : mailto(esc($supplier->email), esc($supplier->email)),
         'phone_number'     => $supplier->phone_number,
+        'account_balance'  => can_manage_supplier_accounts()
+            ? anchor("supplier_accounts/view/$supplier->person_id", esc(to_currency(model(SupplierAccount::class)->getBalance((int) $supplier->person_id))), ['title' => lang('Supplier_accounts.account')])
+            : '',
         'messages'         => empty($supplier->phone_number)
             ? ''
             : anchor(

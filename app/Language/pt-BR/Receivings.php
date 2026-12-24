@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Campo de data é obrigatório.',
     'delete_entire_sale'           => 'Apagar toda a venda',
     'discount'                     => 'Desconto',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Editar',
     'edit_sale'                    => 'Editar Recebimento',
     'employee'                     => 'Funcionário',

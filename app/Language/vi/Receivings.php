@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Trường Ngày tháng là bắt buộc.',
     'delete_entire_sale'           => 'Xóa toàn bộ lần bán hàng',
     'discount'                     => 'Giảm giá %',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Sửa',
     'edit_sale'                    => 'Sửa đơn nhập hàng',
     'employee'                     => 'Nhân viên',

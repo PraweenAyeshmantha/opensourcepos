@@ -47,7 +47,7 @@ $error = in_array($message, ['invalid', 'unavailable', 'sendError', 'sendFailed'
     <title><?= $label('security') ?> | <?= esc($config['company']) ?></title>
     <link rel="icon" type="image/svg+xml" href="<?= base_url('images/favicon.svg?v=2') ?>">
     <link rel="icon" href="<?= base_url('images/favicon.ico?v=2') ?>" sizes="48x48">
-    <link rel="stylesheet" href="<?= base_url('css/people_lists.css?v=4') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/people_lists.css?v=5') ?>">
     <link rel="stylesheet" href="<?= base_url('css/account_security.css?v=2') ?>">
 </head>
 <body class="security-login">

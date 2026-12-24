@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Datum je obavezno polje.',
     'delete_entire_sale'           => 'Izbriši cijelu prodaju',
     'discount'                     => 'Popust',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Uredi',
     'edit_sale'                    => 'Uređivanje ulaza',
     'employee'                     => 'Zaposleni',

@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'ต้องระบุวันที่',
     'delete_entire_sale'           => 'ลบรายการขายทั้งหมด',
     'discount'                     => 'ส่วนลด %',
+    'due_needs_supplier'           => '',
     'edit'                         => 'แก้ไข',
     'edit_sale'                    => 'แก้ไขรายการรับ',
     'employee'                     => 'พนักงาน',

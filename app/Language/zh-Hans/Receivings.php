@@ -19,6 +19,7 @@ return [
     'date_type'                    => '日期是必填项。',
     'delete_entire_sale'           => '删除整个销售记录',
     'discount'                     => '折扣',
+    'due_needs_supplier'           => '',
     'edit'                         => '编辑',
     'edit_sale'                    => '编辑进货',
     'employee'                     => '员工',

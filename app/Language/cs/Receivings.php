@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Musíte zadat datum.',
     'delete_entire_sale'           => '',
     'discount'                     => 'Sleva %',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Upravit',
     'edit_sale'                    => 'Upravit příjemku',
     'employee'                     => 'Uživatel',

@@ -193,6 +193,8 @@ class Receiving extends Model
             model(PurchaseOrder::class)->refreshStatus($purchaseOrderId);
         }
 
+        model(SupplierAccount::class)->syncReceiving($receiving_id, $employee_id);
+
         $this->db->transComplete();
 
         return $this->db->transStatus() ? $receiving_id : -1;
@@ -267,6 +269,8 @@ class Receiving extends Model
         if ($purchaseOrderId !== null) {
             model(PurchaseOrder::class)->refreshStatus((int) $purchaseOrderId);
         }
+
+        model(SupplierAccount::class)->syncReceiving($receiving_id, $employee_id);
 
         // Execute transaction
         $this->db->transComplete();

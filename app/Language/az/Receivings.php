@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Tarixi tələb olunan bir sahədir.',
     'delete_entire_sale'           => 'red. etmək',
     'discount'                     => 'Endirim %',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Redaktə Et',
     'edit_sale'                    => 'malın redaktəsi səhvdir',
     'employee'                     => 'Əməkdaş',

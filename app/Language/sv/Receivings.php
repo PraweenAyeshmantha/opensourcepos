@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Datumet är ett obligatoriskt fält.',
     'delete_entire_sale'           => 'Ta bort hela försäljningen',
     'discount'                     => 'Rabatt',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Ändra',
     'edit_sale'                    => 'Ändra Inleverans',
     'employee'                     => 'Anställd',

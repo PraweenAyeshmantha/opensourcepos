@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'التاريخ مطلوب.',
     'delete_entire_sale'           => 'حذف عملية البيع بالكامل',
     'discount'                     => 'نسبة الخصم',
+    'due_needs_supplier'           => '',
     'edit'                         => 'تحرير',
     'edit_sale'                    => 'تحرير إستلام',
     'employee'                     => 'الموظف',

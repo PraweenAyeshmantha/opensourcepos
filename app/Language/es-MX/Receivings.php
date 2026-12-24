@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Fecha es un campo obligatorio.',
     'delete_entire_sale'           => 'Borrar Venta Completa',
     'discount'                     => 'Descuento',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Editar',
     'edit_sale'                    => 'Editar Recepción',
     'employee'                     => 'Empleado',

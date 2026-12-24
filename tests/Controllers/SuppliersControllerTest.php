@@ -41,7 +41,7 @@ final class SuppliersControllerTest extends CIUnitTestCase
     {
         $body = $this->renderPage('/suppliers');
 
-        $this->assertStringContainsString('css/people_lists.css?v=4', $body);
+        $this->assertStringContainsString('css/people_lists.css?v=5', $body);
         $this->assertStringContainsString('class="pl-page"', $body);
         $this->assertStringContainsString(lang('Suppliers.list_subtitle'), $body);
         $this->assertMatchesRegularExpression('/class="btn pl-btn pl-btn-primary modal-dlg"[^>]*data-href="suppliers\/view"/', $body);

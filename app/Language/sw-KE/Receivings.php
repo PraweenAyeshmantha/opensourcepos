@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Tarehe ni kiashiria kinachohitajika.',
     'delete_entire_sale'           => 'Futa Mauzo Yote',
     'discount'                     => 'Punguzo',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Hariri',
     'edit_sale'                    => 'Hariri Manunuzi',
     'employee'                     => 'Mfanyakazi',

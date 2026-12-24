@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Дата - обов\'язкове поле.',
     'delete_entire_sale'           => 'Видалити всі продажі',
     'discount'                     => 'Знижка %',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Редагувати',
     'edit_sale'                    => 'Редагувати надходження',
     'employee'                     => 'Працівник',

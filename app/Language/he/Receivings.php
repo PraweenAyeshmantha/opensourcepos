@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'תאריך הוא שדה חובה.',
     'delete_entire_sale'           => 'מחק את כל המכירה',
     'discount'                     => 'הנחה',
+    'due_needs_supplier'           => '',
     'edit'                         => 'ערוך',
     'edit_sale'                    => 'ערוך החזרה',
     'employee'                     => 'עובד',

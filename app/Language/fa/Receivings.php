@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'تاریخ یک زمینه ضروری است.',
     'delete_entire_sale'           => 'حذف فروش کل',
     'discount'                     => 'تخفیف',
+    'due_needs_supplier'           => '',
     'edit'                         => 'ویرایش',
     'edit_sale'                    => 'ویرایش دریافت',
     'employee'                     => 'کارمند',

@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\Module;
 use App\Models\PurchaseOrder;
 use App\Models\Stock_location;
+use App\Models\SupplierCheque;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Model;
@@ -98,6 +99,18 @@ class Secure_Controller extends BaseController
         $locations = model(Stock_location::class)->get_allowed_locations('purchase_orders');
 
         return model(PurchaseOrder::class)->countLowStock(array_keys($locations));
+    }
+
+    /**
+     * Supplier cheques to deal with, for the badge on the Suppliers tile, or null when the employee may not see them.
+     */
+    protected function chequeCount(): ?int
+    {
+        if (! $this->employee->has_grant('supplier_payables', (int) $this->session->get('person_id'))) {
+            return null;
+        }
+
+        return model(SupplierCheque::class)->countNeedingAttention();
     }
 
     /**

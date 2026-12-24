@@ -22,8 +22,8 @@ $autoCollapse = $activeModule === 'sales';
 ?>
 <link rel="stylesheet" href="<?= base_url('css/app_rail.css?v=3') ?>">
 <link rel="stylesheet" href="<?= base_url('css/app_shell.css?v=4') ?>">
-<?php if (in_array($activeModule, ['home', 'employees', 'attributes', 'expenses_categories', 'customers', 'suppliers', 'items', 'item_kits', 'purchase_orders', 'security'], true)) : ?>
-    <link rel="stylesheet" href="<?= base_url('css/people_lists.css?v=4') ?>">
+<?php if (in_array($activeModule, ['home', 'employees', 'attributes', 'expenses_categories', 'customers', 'suppliers', 'supplier_accounts', 'items', 'item_kits', 'purchase_orders', 'security'], true)) : ?>
+    <link rel="stylesheet" href="<?= base_url('css/people_lists.css?v=5') ?>">
 <?php endif; ?>
 <?php if ($activeModule === 'sales' && CustomerDisplay::enabled(config(OSPOS::class)->settings)) : ?>
     <script src="<?= base_url('js/customer_display_link.js?v=4') ?>" defer
@@ -44,7 +44,7 @@ $autoCollapse = $activeModule === 'sales';
         html:not(.config-ready) .tab-content > .tab-pane:not(#system_tab) { display: none !important; }
     </style>
 <?php endif; ?>
-<template id="app-shell-rail"><?= view('partial/app_rail', ['activeModule' => $activeModule, 'allowed_modules' => $allowed_modules, 'user_info' => $user_info]) ?></template>
+<template id="app-shell-rail"><?= view('partial/app_rail', ['activeModule' => $activeModule === 'supplier_accounts' ? 'suppliers' : $activeModule, 'allowed_modules' => $allowed_modules, 'user_info' => $user_info]) ?></template>
 <script>
     (function() {
         const html = document.documentElement;

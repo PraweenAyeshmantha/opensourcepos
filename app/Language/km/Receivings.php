@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'តម្រូវអោយបំពេញថ្ងៃខែែ។',
     'delete_entire_sale'           => 'លប់ការលក់ទាំងអស់',
     'discount'                     => 'បញ្ចុះតំលៃជា %',
+    'due_needs_supplier'           => '',
     'edit'                         => 'កែតម្រូវ',
     'edit_sale'                    => 'កែតម្រូវការទទួល',
     'employee'                     => 'បុគ្គលិក',

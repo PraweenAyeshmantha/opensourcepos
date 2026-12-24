@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'بەروار خانەیەکی پێویستە.',
     'delete_entire_sale'           => 'هەموو فرۆشتنەکە بسڕەوە',
     'discount'                     => 'داشکاندن',
+    'due_needs_supplier'           => '',
     'edit'                         => 'دەستکاری',
     'edit_sale'                    => 'دەستکاری وەرگرتن',
     'employee'                     => 'فەرمانبەر',

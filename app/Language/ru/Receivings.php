@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Дата - обязательное поле для заполнения.',
     'delete_entire_sale'           => 'Удалить все продажи',
     'discount'                     => 'Скидка',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Правка',
     'edit_sale'                    => 'Изменить закупку',
     'employee'                     => 'Сотрудник',

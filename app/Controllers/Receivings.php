@@ -13,6 +13,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Receiving;
 use App\Models\Stock_location;
 use App\Models\Supplier;
+use App\Models\SupplierAccount;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
 use Config\OSPOS;
@@ -403,6 +404,9 @@ class Receivings extends Secure_Controller
         $data['employee'] = $employee_info->first_name . ' ' . $employee_info->last_name;
 
         $supplier_id = $this->receiving_lib->get_supplier();
+        if ($supplier_id == -1 && SupplierAccount::isDue($data['payment_type'])) {
+            return $this->_reload(['error' => lang('Receivings.due_needs_supplier')]);
+        }
         if ($supplier_id != -1) {
             $supplier_info = $this->supplier->get_info($supplier_id);
             $data['supplier'] = $supplier_info->company_name;    // TODO: duplicated code
@@ -653,7 +657,13 @@ class Receivings extends Secure_Controller
         ];
 
         $this->inventory->update('RECV ' . $receiving_id, ['trans_date' => $receiving_time]);
-        if ($this->receiving->update($receiving_id, $receiving_data)) {
+
+        $db = Database::connect();
+        $db->transStart();
+        $this->receiving->update($receiving_id, $receiving_data);
+        model(SupplierAccount::class)->syncReceiving($receiving_id, $current_employee_id);
+
+        if ($db->transComplete()) {
             return $this->response->setJSON([
                 'success' => true,
                 'message' => lang('Receivings.successfully_updated'),

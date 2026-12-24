@@ -22,7 +22,7 @@ class Office extends Secure_Controller
      */
     public function getIndex(): string
     {
-        return view('home/office', ['lowStockCount' => $this->lowStockCount()]);
+        return view('home/office', ['lowStockCount' => $this->lowStockCount(), 'chequeCount' => $this->chequeCount()]);
     }
 
     /**

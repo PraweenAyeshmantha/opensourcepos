@@ -131,6 +131,9 @@ $module = ucfirst($controller_name);
             <p class="pl-sub"><?= lang("$module.list_subtitle") ?></p>
         </div>
         <div class="pl-head-actions">
+            <?php if ($controller_name === 'suppliers' && can_manage_supplier_accounts()) { ?>
+                <a class="btn pl-btn" href="<?= site_url('supplier_accounts') ?>" id="supplier_accounts_link"><?= lang('Supplier_accounts.title') ?></a>
+            <?php } ?>
             <?php if ($isCustomers) { ?>
                 <button class="btn pl-btn modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= "$controller_name/csvImport" ?>" title="<?= lang('Customers.import_items_csv') ?>">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>

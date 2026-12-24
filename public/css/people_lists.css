@@ -1751,3 +1751,62 @@
         border: 0;
     }
 }
+
+/* ---------- Customer accounts ---------- */
+
+.pl-tag-danger {
+    background: #FDF3F2;
+    color: var(--pl-danger);
+}
+
+.pl-card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.pl-account-forms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 0 16px;
+}
+
+.pl-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    align-items: end;
+}
+
+.pl-form-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--pl-muted);
+}
+
+.pl-page .pl-form-grid .form-control {
+    height: 44px;
+    border: 1px solid var(--pl-line);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--pl-ink);
+    box-shadow: none;
+}
+
+.pl-page .pl-form-grid .form-control:focus {
+    border-color: var(--pl-navy);
+    box-shadow: var(--pl-focus);
+}
+
+.pl-page .pl-add-line input[type="date"].form-control {
+    width: auto;
+}
+
+/* ---------- Supplier accounts ---------- */
+
+.pl-page .pl-reminder input.form-control {
+    width: 80px;
+}

@@ -19,6 +19,7 @@ return [
     'date_type'                    => 'Datum ist erforderlich',
     'delete_entire_sale'           => 'Wareneingang löschen',
     'discount'                     => 'Rabatt %',
+    'due_needs_supplier'           => '',
     'edit'                         => 'Ändern',
     'edit_sale'                    => 'Wareneingang ändern',
     'employee'                     => 'Mitarbeiter',

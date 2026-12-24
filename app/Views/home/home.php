@@ -2,6 +2,7 @@
 /**
  * @var array $allowed_modules
  * @var int|null $lowStockCount
+ * @var int|null $chequeCount
  */
 ?>
 
@@ -17,6 +18,10 @@
     <?php foreach($allowed_modules as $module) { ?>
         <?php if ($module->module_id === 'purchase_orders') { ?>
             <?= view('purchase_orders/module_tile', ['lowStockCount' => $lowStockCount]) ?>
+            <?php continue; ?>
+        <?php } ?>
+        <?php if ($module->module_id === 'suppliers') { ?>
+            <?= view('supplier_accounts/module_tile', ['chequeCount' => $chequeCount]) ?>
             <?php continue; ?>
         <?php } ?>
         <div class="module_item" title="<?= lang("Module.$module->module_id" . '_desc') ?>">
