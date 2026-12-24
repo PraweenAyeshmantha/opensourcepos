@@ -186,6 +186,7 @@ return [
     'pos_display_discount'              => 'Discount',
     'pos_display_fullscreen'            => 'Full screen',
     'pos_display_fullscreen_hint'       => 'Move this window to the customer screen, then click here to fill it.',
+    'pos_display_fullscreen_tap'        => 'Click or tap anywhere to fill the screen.',
     'pos_display_open_hint'             => 'Open the customer display in a new window',
     'pos_display_paid'                  => 'Paid',
     'pos_display_points'                => '{0} points',

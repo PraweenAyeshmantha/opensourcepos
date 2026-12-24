@@ -3041,11 +3041,26 @@ class SalesControllerTest extends CIUnitTestCase
             $body = $response->getBody();
             $this->assertStringContainsString('id="customer-display" data-phase="idle"', $body);
             $this->assertStringContainsString('Hello &lt;b&gt;friends&lt;/b&gt;', $body);
-            $this->assertStringContainsString(base_url('css/customer_display.css?v=1'), $body);
-            $this->assertStringContainsString(base_url('js/customer_display.js?v=1'), $body);
+            $this->assertStringContainsString(base_url('css/customer_display.css?v=2'), $body);
+            $this->assertStringContainsString(base_url('js/customer_display.js?v=2'), $body);
             $this->assertStringContainsString(site_url('sales/customerDisplayState'), $body);
             $this->assertStringNotContainsString('app-shell-rail', $body);
             $this->assertStringNotContainsString('customer_display_link.js', $body);
+        });
+    }
+
+    public function testGetCustomerDisplay_AcceptsFullscreenSetting(): void
+    {
+        $this->loginAs($this->createCashierEmployee());
+
+        $this->withSettings(['customer_display_enabled' => '1', 'customer_display_fullscreen' => '1'], function (): void {
+            $body = $this->get('/sales/customerDisplay')->getBody();
+
+            $this->assertStringContainsString('"fullscreen":true', $body);
+            $this->assertStringContainsString(lang('Sales.pos_display_fullscreen_tap'), $body);
+        });
+        $this->withSettings(['customer_display_enabled' => '1', 'customer_display_fullscreen' => '0'], function (): void {
+            $this->assertStringContainsString('"fullscreen":false', $this->get('/sales/customerDisplay')->getBody());
         });
     }
 
@@ -3124,7 +3139,7 @@ class SalesControllerTest extends CIUnitTestCase
         $this->withSettings(['customer_display_enabled' => '1'], function (): void {
             $body = $this->get('/sales')->getBody();
 
-            $this->assertStringContainsString(base_url('js/customer_display_link.js?v=1'), $body);
+            $this->assertStringContainsString(base_url('js/customer_display_link.js?v=2'), $body);
             $this->assertStringContainsString('data-url="' . site_url('sales/customerDisplay') . '"', $body);
         });
         $this->withSettings(['customer_display_enabled' => '0'], function (): void {

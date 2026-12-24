@@ -186,6 +186,7 @@ return [
     'pos_display_discount'              => '',
     'pos_display_fullscreen'            => '',
     'pos_display_fullscreen_hint'       => '',
+    'pos_display_fullscreen_tap'        => '',
     'pos_display_open_hint'             => '',
     'pos_display_paid'                  => '',
     'pos_display_points'                => '',

@@ -2,6 +2,13 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.11.0 (minor) - 2026-12-24 (CloudPOS hosted register, branch feature/customer-display)
+
+Base e70bc460e (custom build 1.10.0). No migrations; the new setting `customer_display_fullscreen` is written on the first save and reads as off until then.
+
+- Customer display option **Open in full screen** (off by default). Browsers allow full screen only after a click or tap in the display window, so the display tries once on load and otherwise covers the screen with "Click or tap anywhere to fill the screen"; leaving full screen (Esc) brings the prompt back.
+- With the option off, the display now opens maximized (sized to the work area of the screen it opens on, the other monitor when window management is allowed) instead of 1024 x 768. Asset versions raised to v=2.
+
 ## 1.10.0 (minor) - 2026-12-23 (CloudPOS hosted register, branch feature/customer-display)
 
 Base d0ec019dc (custom build 1.9.1). No migrations; the three settings `customer_display_enabled`, `customer_display_message` and `customer_display_images` are written on the first save and read as off until then.

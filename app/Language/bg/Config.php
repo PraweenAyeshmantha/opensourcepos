@@ -108,6 +108,8 @@ return [
     'customer_display_add_images'               => '',
     'customer_display_enable'                   => '',
     'customer_display_enable_help'              => '',
+    'customer_display_fullscreen'               => '',
+    'customer_display_fullscreen_help'          => '',
     'customer_display_how_help'                 => '',
     'customer_display_how_title'                => '',
     'customer_display_image_invalid'            => '',

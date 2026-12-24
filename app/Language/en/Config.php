@@ -108,6 +108,8 @@ return [
     'customer_display_add_images'               => 'Add pictures',
     'customer_display_enable'                   => 'Show a customer display',
     'customer_display_enable_help'              => 'Adds Customer display to the register top bar. It opens a window for a second screen facing the customer, showing the items, the total and the change.',
+    'customer_display_fullscreen'               => 'Open in full screen',
+    'customer_display_fullscreen_help'          => 'Fills the whole customer screen, without the browser bar. Browsers allow that only after a click or tap on the display, so it asks for one when it opens. When this is off, the display opens maximized.',
     'customer_display_how_help'                 => 'On the register, click Customer display in the top bar. Chrome and Edge can open it straight on the second monitor once you allow window management; other browsers open a window you drag there once. Click Full screen on the display to fill the screen. The display never shows costs, approvals or account balances.',
     'customer_display_how_title'                => 'Using it',
     'customer_display_image_invalid'            => '{0} is not a PNG, JPG, GIF or WebP picture of 2 MB or less.',

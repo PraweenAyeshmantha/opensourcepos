@@ -28,9 +28,10 @@
                 }
             }
         } catch (error) {
-            // Refused or unsupported: open a normal window the cashier drags across once.
+            // Refused or unsupported: open it maximized on this screen; the cashier drags it across once.
         }
-        return 'popup,width=1024,height=768';
+        const screen = window.screen;
+        return 'popup,left=' + (screen.availLeft || 0) + ',top=' + (screen.availTop || 0) + ',width=' + screen.availWidth + ',height=' + screen.availHeight;
     }
 
     async function open(event) {

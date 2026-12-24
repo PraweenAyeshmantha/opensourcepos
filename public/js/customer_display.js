@@ -167,9 +167,47 @@
         }, SLIDE_MS);
     }
 
+    // Browsers only let a script size a window that a script opened, which is how the register opens this one.
+    function maximize() {
+        try {
+            window.moveTo(window.screen.availLeft || 0, window.screen.availTop || 0);
+            window.resizeTo(window.screen.availWidth, window.screen.availHeight);
+        } catch (error) {
+            // Not ours to size: leave it as it is.
+        }
+    }
+
+    function goFullscreen() {
+        if (document.fullscreenElement === null) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        }
+    }
+
+    // Full screen needs a click or tap in this window, so with the setting on the whole screen asks for one,
+    // and asks again whenever full screen is left (Esc).
+    function initFullscreenSetting(button) {
+        root.classList.add('wants-fullscreen');
+        button.querySelector('small').textContent = cfg.lang.fullscreenTap;
+        const update = () => {
+            button.hidden = document.fullscreenElement !== null;
+        };
+        document.addEventListener('pointerdown', goFullscreen);
+        document.addEventListener('keydown', goFullscreen);
+        document.addEventListener('fullscreenchange', update);
+        goFullscreen();
+        update();
+    }
+
     function initFullscreen() {
         const button = byId('cd-fullscreen');
+        if (!cfg.fullscreen) {
+            maximize();
+        }
         if (!document.fullscreenEnabled) {
+            return;
+        }
+        if (cfg.fullscreen) {
+            initFullscreenSetting(button);
             return;
         }
         let restTimer = null;
@@ -188,9 +226,7 @@
         document.addEventListener('pointermove', wake);
         document.addEventListener('pointerdown', wake);
         wake();
-        button.addEventListener('click', () => {
-            document.documentElement.requestFullscreen().catch(() => {});
-        });
+        button.addEventListener('click', goFullscreen);
         document.addEventListener('fullscreenchange', update);
         update();
     }

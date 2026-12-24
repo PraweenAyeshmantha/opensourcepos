@@ -48,6 +48,13 @@ class CustomerDisplayTest extends CIUnitTestCase
         $this->assertFalse(CustomerDisplay::enabled([]));
     }
 
+    public function testFullscreen_RequiresSettingOn(): void
+    {
+        $this->assertTrue(CustomerDisplay::fullscreen(['customer_display_fullscreen' => '1']));
+        $this->assertFalse(CustomerDisplay::fullscreen(['customer_display_fullscreen' => '0']));
+        $this->assertFalse(CustomerDisplay::fullscreen([]));
+    }
+
     public function testIsImageName_RejectsNamesWeDidNotCreate(): void
     {
         $this->assertTrue(CustomerDisplay::isImageName('0123456789abcdef.webp'));

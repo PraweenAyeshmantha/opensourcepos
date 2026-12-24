@@ -15,9 +15,11 @@ $logo    = empty($config['company_logo']) ? '' : base_url('uploads/' . $config['
 $display = [
     'stateUrl'      => site_url('sales/customerDisplayState'),
     'thanksSeconds' => CustomerDisplay::THANKS_SECONDS,
+    'fullscreen'    => CustomerDisplay::fullscreen($config),
     'images'        => array_map(static fn (string $name): string => base_url('uploads/' . CustomerDisplay::IMAGE_DIR . '/' . $name), $images),
     'lang'          => [
-        'points' => lang('Sales.pos_display_points'),
+        'points'        => lang('Sales.pos_display_points'),
+        'fullscreenTap' => lang('Sales.pos_display_fullscreen_tap'),
     ],
 ];
 ?>
@@ -29,7 +31,7 @@ $display = [
     <meta name="robots" content="noindex, nofollow">
     <title><?= esc(lang('Sales.pos_display_title') . ' | ' . $company) ?></title>
     <link rel="icon" type="image/svg+xml" href="<?= base_url('images/favicon.svg?v=2') ?>">
-    <link rel="stylesheet" href="<?= base_url('css/customer_display.css?v=1') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/customer_display.css?v=2') ?>">
 </head>
 <body>
 <main class="cd" id="customer-display" data-phase="idle">
@@ -90,6 +92,6 @@ $display = [
     </button>
 </main>
 <script type="application/json" id="cd-config"><?= json_encode($display, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) ?></script>
-<script src="<?= base_url('js/customer_display.js?v=1') ?>"></script>
+<script src="<?= base_url('js/customer_display.js?v=2') ?>"></script>
 </body>
 </html>

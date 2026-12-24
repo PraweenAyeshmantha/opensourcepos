@@ -399,6 +399,29 @@ body {
     cursor: none;
 }
 
+/* "Open in full screen" setting: the whole screen asks for the one click full screen needs. */
+.cd.wants-fullscreen .cd-fullscreen {
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    background: rgba(44, 62, 80, 0.97);
+    color: var(--cd-on-navy);
+    text-align: center;
+}
+
+.cd.wants-fullscreen .cd-fullscreen b {
+    font-size: calc(var(--cd-unit) * 4);
+}
+
+.cd.wants-fullscreen .cd-fullscreen small {
+    color: var(--cd-on-navy-muted);
+    font-size: calc(var(--cd-unit) * 2.4);
+}
+
 .cd-fullscreen b {
     font-size: 16px;
 }

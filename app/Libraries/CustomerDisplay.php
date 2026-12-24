@@ -36,6 +36,14 @@ class CustomerDisplay
     }
 
     /**
+     * Whether the display should fill the whole screen; otherwise it opens maximized.
+     */
+    public static function fullscreen(array $config): bool
+    {
+        return ! empty($config['customer_display_fullscreen']);
+    }
+
+    /**
      * Saved picture file names, oldest first; names that do not look like ours or whose file is gone are skipped.
      */
     public static function images(array $config): array

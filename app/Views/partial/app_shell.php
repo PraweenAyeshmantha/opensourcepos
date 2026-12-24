@@ -26,7 +26,7 @@ $autoCollapse = $activeModule === 'sales';
     <link rel="stylesheet" href="<?= base_url('css/people_lists.css?v=4') ?>">
 <?php endif; ?>
 <?php if ($activeModule === 'sales' && CustomerDisplay::enabled(config(OSPOS::class)->settings)) : ?>
-    <script src="<?= base_url('js/customer_display_link.js?v=1') ?>" defer
+    <script src="<?= base_url('js/customer_display_link.js?v=2') ?>" defer
         data-url="<?= esc(site_url('sales/customerDisplay'), 'attr') ?>"
         data-label="<?= esc(lang('Sales.pos_display_title'), 'attr') ?>"
         data-hint="<?= esc(lang('Sales.pos_display_open_hint'), 'attr') ?>"

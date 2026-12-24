@@ -385,7 +385,11 @@ class Config extends Secure_Controller
                         ($config['approval_returns'] ?? ManagerApproval::RETURNS_OFF) === ManagerApproval::RETURNS_OFF ? '' : lang('Approvals.returns'),
                     ]],
                 'customer_display' => [['customer_display_tab'], CustomerDisplay::enabled($config)
-                    ? [$on, lang('Config.customer_display_images_count', [count(CustomerDisplay::images($config)), CustomerDisplay::MAX_IMAGES])]
+                    ? [
+                        $on,
+                        CustomerDisplay::fullscreen($config) ? lang('Config.customer_display_fullscreen') : '',
+                        lang('Config.customer_display_images_count', [count(CustomerDisplay::images($config)), CustomerDisplay::MAX_IMAGES]),
+                    ]
                     : [$off]],
             ],
             'documents' => [
@@ -1794,9 +1798,10 @@ class Config extends Secure_Controller
 
         $images  = array_merge($kept, $added);
         $success = $this->appconfig->batch_save([
-            'customer_display_enabled' => $this->request->getPost('customer_display_enabled') === null ? '0' : '1',
-            'customer_display_message' => $message,
-            'customer_display_images'  => implode(',', $images),
+            'customer_display_enabled'    => $this->request->getPost('customer_display_enabled') === null ? '0' : '1',
+            'customer_display_fullscreen' => $this->request->getPost('customer_display_fullscreen') === null ? '0' : '1',
+            'customer_display_message'    => $message,
+            'customer_display_images'     => implode(',', $images),
         ]);
         foreach ($success ? $remove : $added as $name) {
             if (CustomerDisplay::isImageName($name) && is_file(CustomerDisplay::imagePath($name))) {
