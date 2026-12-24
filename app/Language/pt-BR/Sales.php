@@ -265,6 +265,7 @@ return [
     'return'                            => 'Devolução',
     'rewards'                           => 'Pontos de recompensa',
     'rewards_balance'                   => 'Saldo de pontos de recompensa',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

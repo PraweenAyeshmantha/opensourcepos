@@ -265,6 +265,7 @@ return [
     'return'                            => 'گەڕانەوە',
     'rewards'                           => 'خاڵەکانی پاداشت',
     'rewards_balance'                   => 'باڵانسی خاڵەکانی پاداشت',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

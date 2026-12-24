@@ -265,6 +265,7 @@ return [
     'return'                            => 'برگشت',
     'rewards'                           => 'امتیاز پاداش',
     'rewards_balance'                   => 'تعادل امتیاز پاداش',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

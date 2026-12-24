@@ -2354,16 +2354,28 @@ class Sales extends Secure_Controller
     }
 
     /**
-     * Editing a sale does not move points, so what was paid with them has to stay as it was.
+     * Editing a sale does not take or return points, so what was paid with them has to stay as it was.
      */
     private function changesRewardsPayment(int $saleId, array $payments): bool
     {
-        $paidWithPoints = static fn (array $rows): float => round(array_sum(array_map(
-            static fn (array $row): float => html_entity_decode((string) $row['payment_type'], ENT_QUOTES) === lang('Sales.rewards') ? (float) $row['payment_amount'] : 0.0,
-            $rows
-        )), totals_decimals());
+        return $this->paidWithPoints($payments) !== $this->paidWithPoints($this->sale->get_sale_payments($saleId)->getResultArray());
+    }
 
-        return $paidWithPoints($payments) !== $paidWithPoints($this->sale->get_sale_payments($saleId)->getResultArray());
+    /**
+     * The points used to pay belong to the customer the sale was completed with.
+     */
+    private function changesRewardsCustomer(int $saleId, int $customerId): bool
+    {
+        return $customerId !== (int) $this->sale->get_info($saleId)->getRow()?->customer_id
+            && $this->paidWithPoints($this->sale->get_sale_payments($saleId)->getResultArray()) !== 0.0;
+    }
+
+    private function paidWithPoints(array $payments): float
+    {
+        return round(array_sum(array_map(
+            static fn (array $row): float => html_entity_decode((string) $row['payment_type'], ENT_QUOTES) === lang('Sales.rewards') ? (float) $row['payment_amount'] : 0.0,
+            $payments
+        )), totals_decimals());
     }
 
     /**
@@ -2490,8 +2502,12 @@ class Sales extends Secure_Controller
             return $this->response->setJSON(['success' => false, 'message' => lang('Sales.rewards_edit_blocked'), 'id' => $saleId]);
         }
 
+        if ($this->changesRewardsCustomer($saleId, (int) $saleData['customer_id'])) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Sales.rewards_customer_blocked'), 'id' => $saleId]);
+        }
+
         $inventory->update('POS ' . $saleId, ['trans_date' => $saleTime]);    // TODO: Reflection Exception
-        if ($this->sale->update($saleId, $saleData)) {
+        if ($this->sale->update($saleId, $saleData, (int) $employeeId)) {
             return $this->response->setJSON(['success' => true, 'message' => lang('Sales.successfully_updated'), 'id' => $saleId]);
         } else {
             return $this->response->setJSON(['success' => false, 'message' => lang('Sales.unsuccessfully_updated'), 'id' => $saleId]);

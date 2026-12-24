@@ -31,6 +31,8 @@ Each shop sets these in Settings > Reward. `App\Libraries\LoyaltyRules` does all
 | Paid with Reward Points | Takes the points; refused when the balance is too low |
 | Sale suspended, quote, work order | Nothing. Points move once, when the sale is completed |
 | Refund | Takes back points on the refunded amount, never below zero |
+| Customer changed on a completed sale | Moves the points it earned to the new customer. A customer added to a sale without one earns on it by today's rules |
+| Payment added to a completed sale | Earns points on it |
 | Sale deleted | Returns the points spent and takes back the points earned, never below zero |
 
 `customers.points` holds the balance and `loyalty_transactions` holds every change to it, with the balance after
@@ -41,8 +43,8 @@ The customer form shows the latest 50 changes on the Points History tab.
 
 A completed sale prints the points earned and used, and the balance after it (`partial/loyalty_points`, in every receipt
 and invoice template, printed and emailed). A refund prints points taken back or refunded. The figures come from the
-history (`LoyaltyTransaction::getSaleSummary()`), so a reprint shows the balance as it was then, not today's. Nothing is
-printed when the sale moved no points, or after the sale was given to another customer.
+history (`LoyaltyTransaction::getSaleSummary()`), so a reprint shows the balance as it was then, not today's. After
+the sale is given to another customer it shows theirs. Nothing is printed when the sale moved no points.
 
 ## Members and mobile numbers
 
@@ -65,15 +67,13 @@ printed when the sale moved no points, or after the sale was given to another cu
 
 - Sales completed before the upgrade have no history, so deleting one does not change points.
 - A sale suspended with a payment before the upgrade already moved its points, and moves them again when completed.
-- Editing a completed sale does not move points. A points payment therefore cannot be added, changed or removed there;
-  changing the customer still leaves the points with the first one.
+- Editing a completed sale does not take or return points spent. A points payment therefore cannot be added, changed or
+  removed there, and a sale paid with points keeps its customer.
+- When the customer of a sale is changed and the first one has already spent the points, only what is left moves.
+- While rewards are off, editing a sale moves nothing.
 - Points taken for a sale are returned as they were taken, even if the value of a point changed since.
 
 ## Plan
-
-**Phase 2, still to do**
-
-- Editing a completed sale moves its points.
 
 **Phase 3:** automatic tiers, expiry, promotions, manual adjustments and a report of outstanding points.
 

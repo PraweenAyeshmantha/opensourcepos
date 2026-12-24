@@ -265,6 +265,7 @@ return [
     'return'                            => 'qaytarmaq',
     'rewards'                           => 'Mükafat Balları',
     'rewards_balance'                   => 'Mükafat Balları Balansı',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

@@ -265,6 +265,7 @@ return [
     'return'                            => 'Retour',
     'rewards'                           => 'Punten',
     'rewards_balance'                   => 'Punten Balans',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

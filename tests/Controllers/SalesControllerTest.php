@@ -3823,9 +3823,9 @@ class SalesControllerTest extends CIUnitTestCase
         $db->table('sales_payments')->insert(['payment_type' => lang('Sales.cash'), 'payment_amount' => 70] + $payment);
         $cashId = $db->insertID();
 
-        $save = function (string $first, string $second) use ($saleId, $supervisorId, $pointsId, $cashId): bool {
+        $save = function (string $first, string $second, string $customer = '') use ($saleId, $supervisorId, $pointsId, $cashId): bool {
             $response = $this->post('/sales/save/' . $saleId, [
-                'date' => date('m/d/Y H:i:s'), 'customer_id' => '', 'employee_id' => $supervisorId, 'comment' => '', 'invoice_number' => '',
+                'date' => date('m/d/Y H:i:s'), 'customer_id' => $customer, 'employee_id' => $supervisorId, 'comment' => '', 'invoice_number' => '',
                 'number_of_payments' => 2, 'payment_type_new' => PAYMENT_TYPE_UNASSIGNED, 'payment_amount_new' => '',
                 'payment_id_0' => $pointsId, 'payment_type_0' => $first, 'payment_amount_0' => '30.00', 'refund_type_0' => lang('Sales.cash'), 'refund_amount_0' => '0.00', 'reference_code_0' => '',
                 'payment_id_1' => $cashId, 'payment_type_1' => $second, 'payment_amount_1' => '70.00', 'refund_type_1' => lang('Sales.cash'), 'refund_amount_1' => '0.00', 'reference_code_1' => '',
@@ -3837,6 +3837,7 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertFalse($save(lang('Sales.cash'), lang('Sales.cash')));
         $this->assertFalse($save(lang('Sales.rewards'), lang('Sales.rewards')));
         $this->assertTrue($save(lang('Sales.rewards'), lang('Sales.debit')));
+        $this->assertFalse($save(lang('Sales.rewards'), lang('Sales.debit'), (string) $this->createRewardCustomer(100, 2)));
     }
 
     /**

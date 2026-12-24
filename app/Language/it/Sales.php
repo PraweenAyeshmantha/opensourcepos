@@ -265,6 +265,7 @@ return [
     'return'                            => 'Reso',
     'rewards'                           => 'Punti Raccolta',
     'rewards_balance'                   => 'Bilancio Punti Raccolta',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

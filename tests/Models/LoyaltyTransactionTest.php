@@ -57,6 +57,19 @@ final class LoyaltyTransactionTest extends CIUnitTestCase
         $this->assertNull($loyalty->getSaleSummary(900103, $customerId));
     }
 
+    public function testGetSaleSummary_IgnoresPointsGivenBeforeReversal(): void
+    {
+        $customerId = $this->createRewardCustomer(100);
+        $loyalty    = model(LoyaltyTransaction::class);
+        $loyalty->record($customerId, LoyaltyTransaction::EARN, 5, 900201, 1);
+        $loyalty->reverseSale(900201, 1);
+        $loyalty->record($customerId, LoyaltyTransaction::EARN, 5, 900201, 1);
+
+        $this->assertSame(['earned' => 5.0, 'used' => 0.0, 'balance' => 105.0], $loyalty->getSaleSummary(900201, $customerId));
+        $this->assertSame(5.0, $loyalty->getSalePoints(900201));
+        $this->assertNull($loyalty->getSalePoints(900202));
+    }
+
     public function testRecord_RejectsSpendingMoreThanBalance(): void
     {
         $customerId = $this->createRewardCustomer(20);

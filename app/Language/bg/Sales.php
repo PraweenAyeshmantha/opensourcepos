@@ -265,6 +265,7 @@ return [
     'return'                            => 'Връщане',
     'rewards'                           => 'Наградни точки',
     'rewards_balance'                   => 'Reward Points Баланс',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

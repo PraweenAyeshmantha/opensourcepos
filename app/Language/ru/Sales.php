@@ -265,6 +265,7 @@ return [
     'return'                            => 'Возврат',
     'rewards'                           => 'Бонусные баллы',
     'rewards_balance'                   => 'Баланс бонусных баллов',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

@@ -265,6 +265,7 @@ return [
     'return'                            => 'Retur',
     'rewards'                           => 'Belöningspoäng',
     'rewards_balance'                   => 'Belöningspoäng Balans',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

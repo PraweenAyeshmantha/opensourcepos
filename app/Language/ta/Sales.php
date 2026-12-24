@@ -265,6 +265,7 @@ return [
     'return'                            => 'Return',
     'rewards'                           => 'வெகுமதி புள்ளிகள்',
     'rewards_balance'                   => 'வெகுமதி புள்ளிகள் இருப்பு',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

@@ -265,6 +265,7 @@ return [
     'return'                            => '退貨',
     'rewards'                           => '積分',
     'rewards_balance'                   => '積分總數',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

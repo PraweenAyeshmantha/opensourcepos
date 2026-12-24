@@ -265,6 +265,7 @@ return [
     'return'                            => 'Inapoiere',
     'rewards'                           => 'Puncte fidelizare',
     'rewards_balance'                   => 'Sold Puncte fidelizare',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

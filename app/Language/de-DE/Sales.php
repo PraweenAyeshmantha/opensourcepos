@@ -265,6 +265,7 @@ return [
     'return'                            => 'Retoure',
     'rewards'                           => 'Prämienpunkte',
     'rewards_balance'                   => 'Prämienpunkte Stand',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

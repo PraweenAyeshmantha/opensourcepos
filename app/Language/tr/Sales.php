@@ -265,6 +265,7 @@ return [
     'return'                            => 'İade',
     'rewards'                           => 'Ödül Puanları',
     'rewards_balance'                   => 'Ödül Puanı Bakiyesi',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

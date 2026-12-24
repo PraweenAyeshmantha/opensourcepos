@@ -265,6 +265,7 @@ return [
     'return'                            => 'Επιστροφή',
     'rewards'                           => 'Πόντοι Ανταμοιβής',
     'rewards_balance'                   => 'Υπόλοιπο Πόντων Ανταμοιβής',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

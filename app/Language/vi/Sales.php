@@ -265,6 +265,7 @@ return [
     'return'                            => 'Trả hàng',
     'rewards'                           => 'Điểm thưởng',
     'rewards_balance'                   => 'Số Điểm thưởng còn lại',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

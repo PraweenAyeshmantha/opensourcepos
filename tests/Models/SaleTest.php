@@ -2,6 +2,7 @@
 
 namespace Tests\Models;
 
+use App\Models\LoyaltyTransaction;
 use App\Models\Sale;
 use CodeIgniter\Database\Config;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -855,6 +856,96 @@ class SaleTest extends CIUnitTestCase
         $refused = $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.rewards') => 11.00, lang('Sales.cash') => 89.00], rules: $rules);
         $this->assertSame(INSUFFICIENT_REWARD_POINTS, $refused);
         $this->assertSame(20.6, $this->rewardBalance($customerId));
+    }
+
+    private const AMOUNT_RULE = ['loyalty_earn_mode' => 'amount'];
+
+    private function earnedOnSale(int $saleId): float
+    {
+        return (float) Database::connect()->table('sales_reward_points')->where('sale_id', $saleId)->get()->getRow()->earned;
+    }
+
+    public function testUpdate_MovesEarnedPointsToNewCustomer(): void
+    {
+        $first  = $this->createRewardCustomer(10, self::BRONZE_TEN_PERCENT);
+        $second = $this->createRewardCustomer(0, self::BRONZE_TEN_PERCENT);
+        $saleId = $this->saveRewardSale($first, COMPLETED, [lang('Sales.cash') => 500.00], rules: self::AMOUNT_RULE);
+        config(OSPOS::class)->settings['loyalty_spend_per_point'] = '50';
+
+        $this->assertTrue(model(Sale::class)->update($saleId, ['customer_id' => $second], 1));
+        $this->assertSame([10.0, 5.0, 5.0], [$this->rewardBalance($first), $this->rewardBalance($second), $this->earnedOnSale($saleId)]);
+
+        model(Sale::class)->update($saleId, ['customer_id' => $second, 'comment' => 'same customer'], 1);
+        $this->assertSame(5.0, $this->rewardBalance($second));
+
+        model(Sale::class)->update($saleId, ['customer_id' => $first], 1);
+        model(Sale::class)->delete($saleId, false, true, 1);
+        $this->assertSame([10.0, 0.0], [$this->rewardBalance($first), $this->rewardBalance($second)]);
+    }
+
+    public function testUpdate_AddsPointsForCustomerAddedLater(): void
+    {
+        $customerId = $this->createRewardCustomer(0, self::BRONZE_TEN_PERCENT);
+        $saleId     = $this->saveRewardSale(NEW_ENTRY, COMPLETED, [lang('Sales.cash') => 500.00], rules: self::AMOUNT_RULE);
+
+        model(Sale::class)->update($saleId, ['customer_id' => $customerId], 1);
+        $this->assertSame(5.0, $this->rewardBalance($customerId));
+
+        model(Sale::class)->update($saleId, ['customer_id' => null], 1);
+        $this->assertSame(0.0, $this->rewardBalance($customerId));
+    }
+
+    public function testUpdate_NeverGivesSpentPointsTwice(): void
+    {
+        $first  = $this->createRewardCustomer(0, self::BRONZE_TEN_PERCENT);
+        $second = $this->createRewardCustomer(0, self::BRONZE_TEN_PERCENT);
+        $saleId = $this->saveRewardSale($first, COMPLETED, [lang('Sales.cash') => 500.00], rules: self::AMOUNT_RULE);
+        model(LoyaltyTransaction::class)->record($first, LoyaltyTransaction::REDEEM, -3, null, 1);
+
+        model(Sale::class)->update($saleId, ['customer_id' => null], 1);
+        model(Sale::class)->update($saleId, ['customer_id' => $second], 1);
+
+        $this->assertSame([0.0, 2.0], [$this->rewardBalance($first), $this->rewardBalance($second)]);
+    }
+
+    public function testUpdate_EarnsOnPaymentAddedLater(): void
+    {
+        $customerId = $this->createRewardCustomer(0, self::BRONZE_TEN_PERCENT);
+        $saleId     = $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => 100.00], rules: self::AMOUNT_RULE);
+        $payment    = ['payment_id' => NEW_ENTRY, 'payment_type' => lang('Sales.debit'), 'payment_amount' => 300, 'cash_refund' => 0, 'cash_adjustment' => 0, 'employee_id' => 1];
+
+        model(Sale::class)->update($saleId, ['customer_id' => $customerId, 'payments' => [$payment]], 1);
+
+        $this->assertSame([4.0, 4.0], [$this->rewardBalance($customerId), $this->earnedOnSale($saleId)]);
+    }
+
+    public function testUpdate_KeepsPointsWhileRewardsOffOrWithoutHistory(): void
+    {
+        $first  = $this->createRewardCustomer(0, self::BRONZE_TEN_PERCENT);
+        $second = $this->createRewardCustomer(0, self::BRONZE_TEN_PERCENT);
+        $saleId = $this->saveRewardSale($first, COMPLETED, [lang('Sales.cash') => 500.00], rules: self::AMOUNT_RULE);
+
+        config(OSPOS::class)->settings['customer_reward_enable'] = 0;
+        model(Sale::class)->update($saleId, ['customer_id' => $second], 1);
+        config(OSPOS::class)->settings['customer_reward_enable'] = 1;
+        $this->assertSame([5.0, 0.0], [$this->rewardBalance($first), $this->rewardBalance($second)]);
+
+        Database::connect()->table('loyalty_transactions')->where('sale_id', $saleId)->delete();
+        model(Sale::class)->update($saleId, ['customer_id' => $first], 1);
+        model(Sale::class)->update($saleId, ['customer_id' => $second], 1);
+        $this->assertSame([5.0, 0.0], [$this->rewardBalance($first), $this->rewardBalance($second)]);
+    }
+
+    public function testUpdate_MovesRefundToNewCustomer(): void
+    {
+        $first  = $this->createRewardCustomer(20, self::BRONZE_TEN_PERCENT);
+        $second = $this->createRewardCustomer(20, self::BRONZE_TEN_PERCENT);
+        $saleId = $this->saveRewardSale($first, COMPLETED, [lang('Sales.cash') => -500.00], rules: self::AMOUNT_RULE);
+        $this->assertSame(15.0, $this->rewardBalance($first));
+
+        model(Sale::class)->update($saleId, ['customer_id' => $second], 1);
+
+        $this->assertSame([20.0, 15.0], [$this->rewardBalance($first), $this->rewardBalance($second)]);
     }
 
     public function testSaveValue_EarnsNothingOnPointsSpent(): void

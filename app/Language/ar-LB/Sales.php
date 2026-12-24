@@ -265,6 +265,7 @@ return [
     'return'                            => 'إسترجاع',
     'rewards'                           => 'نقاط المكافئة',
     'rewards_balance'                   => 'رصيد نقاط المكافئة',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

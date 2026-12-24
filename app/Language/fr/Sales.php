@@ -265,6 +265,7 @@ return [
     'return'                            => 'Reprise',
     'rewards'                           => 'Points de fidélité',
     'rewards_balance'                   => 'Compte de points de fidélité',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

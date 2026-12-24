@@ -265,6 +265,7 @@ return [
     'return'                            => 'Povrat',
     'rewards'                           => 'Nagradni bodovi',
     'rewards_balance'                   => 'Bilans nagradnih bodova',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

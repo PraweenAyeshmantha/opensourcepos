@@ -452,9 +452,16 @@ class Sale extends Model
 
     /**
      * Update sale
+     *
+     * @param int|null $editedBy the employee making the change, for the points history
      */
-    public function update($sale_id = null, $sale_data = null): bool
+    public function update($sale_id = null, $sale_data = null, ?int $editedBy = null): bool
     {
+        $this->db->transStart();
+        $completed = $this->lockSaleStatus((int) $sale_id) === COMPLETED;
+        $oldCustomer = $this->saleCustomer((int) $sale_id);
+        $oldTotal = $this->paidTotal((int) $sale_id);
+
         $builder = $this->db->table('sales');
         $builder->where('sale_id', $sale_id);
         $update_data = $sale_data;
@@ -486,7 +493,7 @@ class Sale extends Model
                         'cash_refund'     => $cash_refund,
                         'cash_adjustment' => $cash_adjustment,
                         'employee_id'     => $employee_id,
-                        'reference_code'  => $payment['reference_code'] ?? null,
+                        'reference_code'  => $payment['reference_code'] ?? '',
                     ];
                     $success = $builder->insert($sales_payments_data);
                 } elseif ($payment_id != NEW_ENTRY) {
@@ -512,7 +519,13 @@ class Sale extends Model
             $success &= $this->db->transStatus();
         }
 
-        return $success;
+        if ($success && $completed) {
+            $this->moveCustomerRewards((int) $sale_id, $oldCustomer, $oldTotal, $editedBy);
+        }
+
+        $this->db->transComplete();
+
+        return $success && $this->db->transStatus();
     }
 
     /**
@@ -1440,20 +1453,15 @@ class Sale extends Model
 
     private function saveCustomerRewards(int $customerId, int $saleId, int $employeeId, float $totalAmount, float $paidWithPoints, LoyaltyRules $rules): void
     {
-        if (empty($customerId) || ! config(OSPOS::class)->settings['customer_reward_enable']) {
-            return;
-        }
+        $pointsPercent = $this->rewardPercent($customerId);
 
-        $packageId = model(Customer::class)->get_info($customerId)->package_id;
-
-        if (empty($packageId)) {
+        if ($pointsPercent === null) {
             return;
         }
 
         // Points spent do not earn points. A refund takes back points on the whole amount, even when it is
         // paid out as points, or buying for cash and returning for points would leave the earned points behind.
         $earningAmount = $totalAmount > 0 ? max(0, $totalAmount - max(0, $paidWithPoints)) : $totalAmount;
-        $pointsPercent = model(Customer_rewards::class)->get_points_percent($packageId);
         $pointsEarned  = model(LoyaltyTransaction::class)
             ->record($customerId, LoyaltyTransaction::EARN, $rules->pointsEarned((float) $earningAmount, $pointsPercent), $saleId, $employeeId, true);
 
@@ -1461,6 +1469,85 @@ class Sale extends Model
 
         $this->db->table('sales_reward_points')->delete(['sale_id' => $saleId]);
         model(Rewards::class)->save_value($rewardsData);
+    }
+
+    /**
+     * The percentage of the customer's package, or null when the customer cannot earn points.
+     */
+    private function rewardPercent(?int $customerId): ?float
+    {
+        if (empty($customerId) || empty(config(OSPOS::class)->settings['customer_reward_enable'])) {
+            return null;
+        }
+
+        $packageId = model(Customer::class)->get_info($customerId)->package_id;
+
+        return empty($packageId) ? null : model(Customer_rewards::class)->get_points_percent($packageId);
+    }
+
+    private function saleCustomer(int $saleId): ?int
+    {
+        $customerId = $this->db->table('sales')->select('customer_id')->where('sale_id', $saleId)->get()->getRow()?->customer_id;
+
+        return $customerId === null ? null : (int) $customerId;
+    }
+
+    private function paidTotal(int $saleId): float
+    {
+        $row = $this->db->table('sales_payments')
+            ->select('SUM(payment_amount - cash_refund) AS paid', false)
+            ->where('sale_id', $saleId)
+            ->get()
+            ->getRow();
+
+        return (float) $row->paid;
+    }
+
+    /**
+     * Brings earned points in line with an edited sale. A sale paid with points keeps its customer, so only
+     * earned points are moved here.
+     */
+    private function moveCustomerRewards(int $saleId, ?int $oldCustomer, float $oldTotal, ?int $employeeId): void
+    {
+        $customerId = $this->saleCustomer($saleId);
+        $total      = $this->paidTotal($saleId);
+        $added      = round($total - $oldTotal, 2);
+
+        if (empty(config(OSPOS::class)->settings['customer_reward_enable']) || ($customerId === $oldCustomer && $added === 0.0)) {
+            return;
+        }
+
+        $loyalty = model(LoyaltyTransaction::class);
+        $rules   = new LoyaltyRules(config(OSPOS::class)->settings);
+        $percent = $this->rewardPercent($customerId);
+        $row     = $this->db->table('sales_reward_points')->where('sale_id', $saleId)->get()->getRow();
+        $earned  = (float) ($row->earned ?? 0);
+
+        if ($customerId === $oldCustomer) {
+            if ($percent === null) {
+                return;
+            }
+            $points = $rules->pointsEarned($added, $percent);
+        } else {
+            if ($earned !== 0.0 && $loyalty->getSalePoints($saleId) === null) {
+                return; // Completed before there was a history, so the first customer's points cannot be taken back.
+            }
+            $loyalty->reverseSale($saleId, $employeeId);
+
+            // The sale keeps the points it earned, whatever the rules are now.
+            $points = $earned !== 0.0
+                ? $earned + $rules->pointsEarned($added, (float) $percent)
+                : $rules->pointsEarned($total, (float) $percent);
+            // Points the first customer has already spent are not given a second time.
+            $points = $points > 0 ? max(0, $points - ($loyalty->getSalePoints($saleId) ?? 0)) : $points;
+            $earned = 0.0;
+        }
+
+        $moved = $percent === null ? 0.0 : $loyalty->record($customerId, LoyaltyTransaction::EARN, $points, $saleId, $employeeId, true) ?? 0.0;
+
+        $rewards = ['sale_id' => $saleId, 'earned' => round($earned + $moved, 2), 'used' => $row->used ?? 0];
+        $this->db->table('sales_reward_points')->delete(['sale_id' => $saleId]);
+        model(Rewards::class)->save_value($rewards);
     }
 
     /**

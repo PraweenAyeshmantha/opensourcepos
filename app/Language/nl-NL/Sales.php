@@ -265,6 +265,7 @@ return [
     'return'                            => 'Retourneren',
     'rewards'                           => 'Beloningspunten',
     'rewards_balance'                   => 'Beloningspunten balans',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',

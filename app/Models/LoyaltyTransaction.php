@@ -66,6 +66,16 @@ class LoyaltyTransaction extends Model
         }
     }
 
+    /**
+     * The points a sale still contributes to balances, or null when it never moved any.
+     */
+    public function getSalePoints(int $saleId): ?float
+    {
+        $points = $this->db->table($this->table)->selectSum('points')->where('sale_id', $saleId)->get()->getRow()->points;
+
+        return $points === null ? null : round((float) $points, 2);
+    }
+
     public function clearBalance(int $customerId): void
     {
         $points = (float) model(Customer::class)->get_info($customerId)->points;
@@ -74,7 +84,7 @@ class LoyaltyTransaction extends Model
     }
 
     /**
-     * What a sale moved when it was completed, so a reprinted receipt matches the first one.
+     * What a sale moved when it was completed or last edited, so a reprinted receipt matches the first one.
      *
      * @return array{earned: float, used: float, balance: float}|null null when the sale moved none of this customer's points
      */
@@ -83,25 +93,39 @@ class LoyaltyTransaction extends Model
         $rows = $this->db->table($this->table)
             ->where('sale_id', $saleId)
             ->where('customer_id', $customerId)
-            ->whereIn('type', [self::EARN, self::REDEEM])
             ->orderBy('id')
             ->get()
             ->getResultArray();
 
-        if ($rows === []) {
-            return null;
-        }
-
-        $moved = [self::EARN => 0.0, self::REDEEM => 0.0];
+        $none     = [self::EARN => 0.0, self::REDEEM => 0.0];
+        $moved    = $none;
+        $balance  = null;
+        $reversed = false;
 
         foreach ($rows as $row) {
+            if ($row['type'] === self::REVERSE) {
+                $reversed = true;
+
+                continue;
+            }
+
+            // Points given again after being taken back replace the earlier ones.
+            if ($reversed) {
+                $moved    = $none;
+                $reversed = false;
+            }
             $moved[$row['type']] += (float) $row['points'];
+            $balance = (float) $row['balance_after'];
+        }
+
+        if ($balance === null) {
+            return null;
         }
 
         return [
             'earned'  => round($moved[self::EARN], 2),
             'used'    => 0.0 - round($moved[self::REDEEM], 2),
-            'balance' => (float) end($rows)['balance_after'],
+            'balance' => $balance,
         ];
     }
 

@@ -265,6 +265,7 @@ return [
     'return'                            => 'החזרה',
     'rewards'                           => 'נקודות פרס',
     'rewards_balance'                   => 'מאזן נקודות פרס',
+    'rewards_customer_blocked'          => '',
     'rewards_earned'                    => '',
     'rewards_edit_blocked'              => '',
     'rewards_limit'                     => '',
