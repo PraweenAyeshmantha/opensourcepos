@@ -2,8 +2,10 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LoyaltyRules;
 use App\Libraries\ManagerApproval;
 use App\Models\ApprovalLog;
+use App\Models\LoyaltyTransaction;
 use App\Models\Attribute;
 use App\Models\Customer;
 use App\Models\Stock_location;
@@ -1792,6 +1794,49 @@ class Reports extends Secure_Controller
         $sale_type_options['canceled'] = lang('Reports.canceled');
         $sale_type_options['returns'] = lang('Reports.returns');
         return $sale_type_options;
+    }
+
+    /**
+     * The points members hold now and what they are worth, which the shop still owes in goods.
+     */
+    public function detailedLoyalty(): string
+    {
+        $this->clearCache();
+
+        $rules  = new LoyaltyRules($this->config);
+        $points = 0.0;
+        $value  = 0.0;
+        $rows   = [];
+
+        foreach (model(LoyaltyTransaction::class)->getOutstanding() as $member) {
+            $worth = $rules->valueOf((float) $member['points']);
+            $points += (float) $member['points'];
+            $value += $worth;
+
+            $rows[] = [
+                'name'        => $member['name'],
+                'mobile'      => (string) $member['mobile'],
+                'package'     => (string) $member['package_name'],
+                'points'      => to_decimals($member['points']),
+                'worth'       => to_currency((string) $worth),
+                'last_change' => $member['last_change'] === null ? '' : to_datetime(strtotime($member['last_change'])),
+            ];
+        }
+
+        return view('reports/tabular', [
+            'title'        => lang('Reports.loyalty'),
+            'subtitle'     => lang('Reports.loyalty_total', [count($rows), to_decimals((string) round($points, 2)), to_currency((string) $value)]),
+            'headers'      => [
+                ['name' => lang('Reports.customer')],
+                ['mobile' => lang('Reports.loyalty_mobile')],
+                ['package' => lang('Reports.loyalty_package')],
+                ['points' => lang('Reports.loyalty_points')],
+                ['worth' => lang('Reports.loyalty_worth')],
+                ['last_change' => lang('Reports.loyalty_last_change')],
+            ],
+            'data'         => $rows,
+            'summary_data' => [],
+        ]);
     }
 
     public function detailedApprovals(string $startDate, string $endDate): string

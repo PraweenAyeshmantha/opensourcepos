@@ -13,6 +13,7 @@ class LoyaltyTransaction extends Model
     public const EARN    = 'earn';
     public const REDEEM  = 'redeem';
     public const REVERSE = 'reverse';
+    public const ADJUST  = 'adjust';
 
     protected $table         = 'loyalty_transactions';
     protected $primaryKey    = 'id';
@@ -24,16 +25,18 @@ class LoyaltyTransaction extends Model
         'balance_after',
         'sale_id',
         'employee_id',
+        'note',
     ];
 
     /**
      * Adds (or, when negative, takes) points and records the change.
      *
-     * @param bool $limitToBalance take what is left instead of refusing when the balance is too low
+     * @param bool        $limitToBalance take what is left instead of refusing when the balance is too low
+     * @param string|null $note           why, for a change made by hand
      *
      * @return float|null the points actually moved, or null when refused
      */
-    public function record(int $customerId, string $type, float $points, ?int $saleId, ?int $employeeId, bool $limitToBalance = false): ?float
+    public function record(int $customerId, string $type, float $points, ?int $saleId, ?int $employeeId, bool $limitToBalance = false, ?string $note = null): ?float
     {
         $points = round($points, 2);
 
@@ -42,7 +45,7 @@ class LoyaltyTransaction extends Model
         }
 
         $this->db->transStart();
-        $moved = $this->move($customerId, $type, $points, $saleId, $employeeId, $limitToBalance);
+        $moved = $this->move($customerId, $type, $points, $saleId, $employeeId, $limitToBalance, $note);
         $this->db->transComplete();
 
         return $moved;
@@ -134,7 +137,10 @@ class LoyaltyTransaction extends Model
      */
     public function getHistory(int $customerId, int $limit = 50): array
     {
-        return $this->db->table($this->table)
+        return $this->db->table("{$this->table} AS history")
+            ->select('history.*')
+            ->select('TRIM(CONCAT(person.first_name, " ", person.last_name)) AS employee', false)
+            ->join('people AS person', 'person.person_id = history.employee_id', 'left')
             ->where('customer_id', $customerId)
             ->orderBy('id', 'DESC')
             ->limit($limit)
@@ -142,7 +148,33 @@ class LoyaltyTransaction extends Model
             ->getResultArray();
     }
 
-    private function move(int $customerId, string $type, float $points, ?int $saleId, ?int $employeeId, bool $limitToBalance): ?float
+    /**
+     * Every customer who can still spend points, the largest balance first.
+     *
+     * @return list<array<string, string|null>>
+     */
+    public function getOutstanding(): array
+    {
+        $lastChange = $this->db->table($this->table)
+            ->select('customer_id, MAX(created_at) AS last_change')
+            ->groupBy('customer_id')
+            ->getCompiledSelect();
+
+        return $this->db->table('customers')
+            ->select('customers.person_id, customers.mobile, customers.points, packages.package_name, changes.last_change')
+            ->select('TRIM(CONCAT(person.first_name, " ", person.last_name)) AS name', false)
+            ->join('people AS person', 'person.person_id = customers.person_id')
+            ->join('customers_packages AS packages', 'packages.package_id = customers.package_id', 'left')
+            ->join("({$lastChange}) AS changes", 'changes.customer_id = customers.person_id', 'left')
+            ->where('customers.deleted', 0)
+            ->where('customers.points >', 0)
+            ->orderBy('customers.points', 'DESC')
+            ->orderBy('customers.person_id')
+            ->get()
+            ->getResultArray();
+    }
+
+    private function move(int $customerId, string $type, float $points, ?int $saleId, ?int $employeeId, bool $limitToBalance, ?string $note): ?float
     {
         $query = $this->db->query(
             'SELECT points FROM ' . $this->db->prefixTable('customers') . ' WHERE person_id = ? FOR UPDATE',
@@ -180,6 +212,7 @@ class LoyaltyTransaction extends Model
             'balance_after' => round($balance + $points, 2),
             'sale_id'       => $saleId,
             'employee_id'   => $employeeId,
+            'note'          => $note,
         ]);
 
         return $points;

@@ -789,7 +789,7 @@ foreach ($settingsGroups as $group) {
             if (field.type === 'checkbox' || field.type === 'radio') {
                 return field.checked;
             }
-            return field.multiple ? Array.from(field.selectedOptions, (option) => option.value).join('\n') : field.value;
+            return field.multiple && field.selectedOptions ? Array.from(field.selectedOptions, (option) => option.value).join('\n') : field.value;
         };
         const remember = (root) => fieldsOf(root).forEach((field) => initialValues.set(field, valueOf(field)));
         const isChanged = (field) => !initialValues.has(field) || initialValues.get(field) !== valueOf(field);

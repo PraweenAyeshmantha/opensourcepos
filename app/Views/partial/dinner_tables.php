@@ -13,7 +13,7 @@ foreach ($dinner_tables as $table_key => $table) {
     ++$i;
 ?>
 
-    <div class="form-group form-group-sm" style="<?= $table['deleted'] ? 'display: none;' : 'display: block;' ?>">
+    <div class="form-group form-group-sm"<?= $table['deleted'] ? ' style="display: none;"' : '' ?>>
         <?= form_label(lang('Config.dinner_table') . " $i", "dinner_table_$i", ['class' => 'control-label col-xs-3 col-sm-2 text-danger required']) ?>
         <div class="col-xs-7 col-sm-4 col-md-3">
             <?php $form_data = [

@@ -2,7 +2,30 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
-## 1.13.0 (minor) - prepared 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
+## 1.14.0 (minor) - prepared 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base bd431876c (custom build 1.13.1). Migration `20261225000000_AddLoyaltyAdjustments` (column `loyalty_transactions.note`, permissions `sales_adjust_points` and `reports_loyalty`, given to administrators). See `docs/loyalty.md`.
+
+- Loyalty: add or take a customer's points by hand on the Points History tab, with a required reason. Needs the new Adjust Points permission under Sales.
+- Reports: Loyalty points lists the points members hold and what they are worth today.
+
+**Rolling back to 1.13.1:** as for 1.13.0, sign-in stays locked while the migration history is ahead of the code. With the older image running, do this in every shop's database. No sales or points are lost.
+
+```sql
+CREATE TABLE ospos_migrations_1140 AS SELECT * FROM ospos_migrations WHERE version >= '20261225000000';
+DELETE FROM ospos_migrations WHERE version >= '20261225000000';
+```
+
+Before upgrading again: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1140; DROP TABLE ospos_migrations_1140;`
+
+## 1.13.1 (patch) - live 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base 946d72194 (custom build 1.13.0). No migrations, so going back to 1.13.0 only needs the older image.
+
+- Settings: reward packages, stock locations and dinner tables line up again on wide screens. Each row set its own display, which overrode the page's row layout, so rows ran into each other. The tax lists had the same leftover setting and lose it too; they looked right.
+- Settings: "Unsaved changes" and Discard work again in every section. The picture upload added in 1.10.0 stopped the page from noticing changes.
+
+## 1.13.0 (minor) - live 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
 
 Base 6cfb01f36 (custom build 1.12.1). Migrations `20261224000000_CreateLoyaltyTransactions` (new table `loyalty_transactions`, `customers.points` becomes DECIMAL(15,2), empty balances become 0), `20261224010000_AddCustomerMobile` (unique `customers.mobile`, filled from existing phone numbers) and `20261224020000_AddLoyaltyRules` (six settings). See `docs/loyalty.md`.
 
