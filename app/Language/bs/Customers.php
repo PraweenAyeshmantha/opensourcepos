@@ -66,6 +66,7 @@ return [
     'points_type_opening'           => '',
     'points_type_redeem'            => '',
     'points_type_reverse'           => '',
+    'points_type_tier'              => '',
     'quantity'                      => 'Količina',
     'section_account'               => '',
     'stats_info'                    => 'Statistika',

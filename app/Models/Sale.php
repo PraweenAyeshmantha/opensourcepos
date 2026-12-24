@@ -521,6 +521,10 @@ class Sale extends Model
 
         if ($success && $completed) {
             $this->moveCustomerRewards((int) $sale_id, $oldCustomer, $oldTotal, $editedBy);
+
+            foreach (array_unique([$oldCustomer, $this->saleCustomer((int) $sale_id)]) as $customerId) {
+                model(LoyaltyTier::class)->review($customerId, $editedBy);
+            }
         }
 
         $this->db->transComplete();
@@ -643,6 +647,7 @@ class Sale extends Model
 
         if ($saleStatus == COMPLETED) {
             $this->saveCustomerRewards($customerId, $saleId, $employeeId, $totalAmount, $totalAmountUsed, $loyaltyRules);
+            model(LoyaltyTier::class)->review($customerId, $employeeId);
         }
 
         $customer = $customer->get_info($customerId);
@@ -897,6 +902,7 @@ class Sale extends Model
 
         $this->update_sale_status($sale_id, CANCELED);
         model(LoyaltyTransaction::class)->reverseSale((int) $sale_id, $employee_id === null ? null : (int) $employee_id);
+        model(LoyaltyTier::class)->review($this->saleCustomer((int) $sale_id), $employee_id === null ? null : (int) $employee_id);
 
         // Execute transaction
         $this->db->transComplete();

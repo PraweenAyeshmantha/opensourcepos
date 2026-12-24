@@ -64,6 +64,22 @@ the sale is given to another customer it shows theirs. Nothing is printed when t
   display then shortens names (Nimal P.), because anyone can type a number. It takes Sri Lankan numbers only.
 - The traditional register finds members in its customer search but cannot add one by number alone.
 
+## Automatic tiers
+
+Settings → Reward → Move Members Between Packages Automatically (`loyalty_tiers`, off by default). A package with an amount
+in Spending to reach (`customers_packages.tier_spend`) is a tier; one without is only given by hand, and its members are
+never moved. `App\Models\LoyaltyTier::review()` runs after a sale is completed, edited or deleted:
+
+- Spending is what the member paid in the last 12 months, counted as for earning: without the part paid with points and
+  less refunds. Sales from before the shop turned tiers on count too.
+- The member gets the highest tier reached, or the lowest when none is, so they can also move down. This happens at
+  their next sale, not on the day old spending drops out.
+- The sale that reaches a tier earns at the old rate; the next one earns at the new rate.
+- With Earning Points by amount, Points (%) is a bonus: 20 earns 20% more. By package, it is the rate itself, as before.
+- Each change is a `tier` row in the points history. It moves no points.
+- Settings need at least two different amounts, and the package for new members must be a tier.
+- Choosing a tier by hand on the customer form lasts until the next sale. A refund takes back points at today's rate.
+
 ## Correcting points
 
 With rewards on, an employee with the **Adjust Points** permission (`sales_adjust_points`, under Sales) can add or take
@@ -89,8 +105,8 @@ Deleted customers are left out. Both permissions are given to administrators whe
 
 ## Plan
 
-**Phase 3:** corrections by hand and the report of outstanding points are done (1.14.0). Next: automatic tiers, expiry
-and promotions.
+**Phase 3:** corrections by hand and the report of outstanding points are done (1.14.0), and automatic
+tiers (1.15.0). Next: expiry 12 months after the last purchase, off by default, then double points between two dates.
 
 **Later: one-time code when redeeming.** Needs an SMS gateway. Redeeming should go through one check that can
 later ask for the code. Until then a mobile number alone is enough to spend points, which is why using them needs a

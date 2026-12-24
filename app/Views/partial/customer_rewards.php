@@ -4,6 +4,13 @@
  */
 ?>
 
+<div class="form-group customer_reward_head">
+    <span class="control-label col-xs-3 col-sm-2"></span>
+    <div class="col-xs-4 col-md-3"><small><?= lang('Config.loyalty_package_name') ?></small></div>
+    <div class="col-xs-3 col-md-2"><small><?= lang('Config.loyalty_package_percent') ?></small></div>
+    <div class="col-xs-3 col-md-2 tier_spend"><small><?= lang('Config.loyalty_tier_spend') ?></small></div>
+</div>
+
 <?php
 $i = 0;
 
@@ -37,6 +44,17 @@ foreach ($customer_rewards as $reward_key => $reward_category) {
             $reward_category['deleted'] && $form_data['disabled'] = 'disabled';
             echo form_input($form_data);
             ?>
+        </div>
+        <div class="col-xs-3 col-md-2 tier_spend">
+            <?= form_input([
+                'name'         => 'tier_spend_' . $customer_reward_id,
+                'id'           => 'tier_spend_' . $customer_reward_id,
+                'class'        => 'form-control input-sm',
+                'inputmode'    => 'decimal',
+                'autocomplete' => 'off',
+                'aria-label'   => lang('Config.loyalty_tier_spend') . " $i",
+                'value'        => to_decimals($reward_category['tier_spend'] ?? null)
+            ] + ($reward_category['deleted'] ? ['disabled' => 'disabled'] : [])) ?>
         </div>
         <span class="add_customer_reward glyphicon glyphicon-plus" style="padding-top: 0.5em;"></span>
         <span>&nbsp;&nbsp;</span>

@@ -2,7 +2,23 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
-## 1.14.0 (minor) - prepared 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
+## 1.15.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base d3572083d (custom build 1.14.0). Migration `20261225010000_AddLoyaltyTiers` (column `customers_packages.tier_spend`, setting `loyalty_tiers`, off). See `docs/loyalty.md`.
+
+- Loyalty: members can move between reward packages by what they spent in the last 12 months. Each shop enters its own amounts.
+- Settings: reward packages have column headings. Adding a package no longer takes the number of the row below, which overwrote it, and a new package is no longer lost when one was deleted before.
+
+**Rolling back to 1.14.0:** with the older image running, do this in every shop's database, or nobody can sign in. No sales or points are lost; members keep the package they have.
+
+```sql
+CREATE TABLE ospos_migrations_1150 AS SELECT * FROM ospos_migrations WHERE version >= '20261225010000';
+DELETE FROM ospos_migrations WHERE version >= '20261225010000';
+```
+
+Before upgrading again: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1150; DROP TABLE ospos_migrations_1150;`
+
+## 1.14.0 (minor) - live 2026-12-24 (CloudPOS hosted register, branch feature/customer-loyalty)
 
 Base bd431876c (custom build 1.13.1). Migration `20261225000000_AddLoyaltyAdjustments` (column `loyalty_transactions.note`, permissions `sales_adjust_points` and `reports_loyalty`, given to administrators). See `docs/loyalty.md`.
 

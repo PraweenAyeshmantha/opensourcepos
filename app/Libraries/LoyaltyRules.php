@@ -27,7 +27,7 @@ class LoyaltyRules
     public function pointsEarned(float $amount, float $packagePercent): float
     {
         $points = $this->earnMode() === self::EARN_AMOUNT
-            ? $amount / $this->positive('loyalty_spend_per_point', 100)
+            ? $amount / $this->positive('loyalty_spend_per_point', 100) * (1 + $this->tierBonus($packagePercent) / 100)
             : $amount * $packagePercent / 100;
 
         return round($points, 2);
@@ -77,6 +77,14 @@ class LoyaltyRules
     public function approvalRequired(): bool
     {
         return ! empty($this->config['loyalty_redeem_approval']);
+    }
+
+    /**
+     * With tiers on, the package percentage is what a member earns on top of the shop's usual points.
+     */
+    private function tierBonus(float $packagePercent): float
+    {
+        return empty($this->config['loyalty_tiers']) ? 0.0 : max(0, $packagePercent);
     }
 
     private function earnMode(): string

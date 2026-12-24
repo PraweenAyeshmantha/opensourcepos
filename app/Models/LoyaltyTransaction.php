@@ -14,6 +14,7 @@ class LoyaltyTransaction extends Model
     public const REDEEM  = 'redeem';
     public const REVERSE = 'reverse';
     public const ADJUST  = 'adjust';
+    public const TIER    = 'tier';
 
     protected $table         = 'loyalty_transactions';
     protected $primaryKey    = 'id';
@@ -49,6 +50,22 @@ class LoyaltyTransaction extends Model
         $this->db->transComplete();
 
         return $moved;
+    }
+
+    /**
+     * Notes a change of package. It moves no points and belongs to no sale, so receipts and reversals ignore it.
+     */
+    public function recordTier(int $customerId, string $note, ?int $employeeId): void
+    {
+        $this->db->table($this->table)->insert([
+            'created_at'    => date('Y-m-d H:i:s'),
+            'customer_id'   => $customerId,
+            'type'          => self::TIER,
+            'points'        => 0,
+            'balance_after' => (float) model(Customer::class)->get_info($customerId)->points,
+            'employee_id'   => $employeeId,
+            'note'          => $note,
+        ]);
     }
 
     /**
@@ -157,6 +174,7 @@ class LoyaltyTransaction extends Model
     {
         $lastChange = $this->db->table($this->table)
             ->select('customer_id, MAX(created_at) AS last_change')
+            ->where('points <>', 0)
             ->groupBy('customer_id')
             ->getCompiledSelect();
 

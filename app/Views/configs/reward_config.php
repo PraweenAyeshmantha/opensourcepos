@@ -98,6 +98,19 @@ use App\Libraries\LoyaltyRules;
                 </div>
             </div>
 
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_tiers'), 'loyalty_tiers', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_checkbox([
+                        'name'    => 'loyalty_tiers',
+                        'value'   => '1',
+                        'id'      => 'loyalty_tiers',
+                        'checked' => ! empty($config['loyalty_tiers'])
+                    ]) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_tiers_help') ?></span>
+                </div>
+            </div>
+
             <div id="customer_rewards">
                 <?= view('partial/customer_rewards', ['customer_rewards' => $customer_rewards]) ?>
             </div>
@@ -121,6 +134,7 @@ use App\Libraries\LoyaltyRules;
             const customer_reward_enable = $("#customer_reward_enable").is(":checked");
             $("input[name*='customer_reward']:not(input[name=customer_reward_enable])").prop("disabled", !customer_reward_enable);
             $("input[name*='reward_points_']:not(input[name=customer_reward_enable])").prop("disabled", !customer_reward_enable);
+            $("input[name^='tier_spend_']").prop("disabled", !customer_reward_enable);
             if (customer_reward_enable) {
                 $(".add_customer_reward, .remove_customer_reward").show();
             } else {
@@ -134,6 +148,9 @@ use App\Libraries\LoyaltyRules;
         const toggleSpendPerPoint = () => $('#loyalty_spend_per_point_group').toggle($('#loyalty_earn_mode').val() === '<?= LoyaltyRules::EARN_AMOUNT ?>');
         $('#loyalty_earn_mode').on('change', toggleSpendPerPoint);
         toggleSpendPerPoint();
+
+        const toggleTiers = () => $('#customer_rewards .tier_spend').toggle($('#loyalty_tiers').is(':checked'));
+        $('#loyalty_tiers').on('change', toggleTiers);
 
         let table_count = <?= sizeof($customer_rewards) ?>;
 
@@ -152,11 +169,16 @@ use App\Libraries\LoyaltyRules;
             const previous_id_next = 'reward_points_' + id;
             const block = $(this).parent().clone(true);
             const new_block = block.insertAfter($(this).parent());
-            const new_block_id = 'customer_reward_' + ++id;
+            const previous_id_tier = 'tier_spend_' + id;
+            // One more than the highest, because the next number may belong to the row below.
+            id = 1 + Math.max(...$("input[name^='customer_reward_']:not([name=customer_reward_enable])").get().map((input) => parseInt(input.name.replace('customer_reward_', ''), 10)));
+            const new_block_id = 'customer_reward_' + id;
             const new_block_id_next = 'reward_points_' + id;
+            const new_block_id_tier = 'tier_spend_' + id;
             $(new_block).find('label').html("<?= lang('Config.customer_reward') ?> " + ++table_count).attr('for', new_block_id).attr('class', 'control-label col-xs-3 col-sm-2 text-danger required');
             $(new_block).find("input[id='" + previous_id + "']").attr('id', new_block_id).removeAttr('disabled').attr('name', new_block_id).attr('class', 'form-control input-sm required').val('');
             $(new_block).find("input[id='" + previous_id_next + "']").attr('id', new_block_id_next).removeAttr('disabled').attr('name', new_block_id_next).attr('class', 'form-control input-sm required').val('');
+            $(new_block).find("input[id='" + previous_id_tier + "']").attr('id', new_block_id_tier).attr('name', new_block_id_tier).val('');
             hide_show_remove();
         };
 
@@ -171,6 +193,7 @@ use App\Libraries\LoyaltyRules;
             hide_show_remove();
             // Set back disabled state
             enable_disable_customer_reward_enable();
+            toggleTiers();
         };
         init_add_remove_tables();
 

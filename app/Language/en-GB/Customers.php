@@ -66,6 +66,7 @@ return [
     'points_type_opening'           => 'Opening balance',
     'points_type_redeem'            => 'Redeemed',
     'points_type_reverse'           => 'Reversed',
+    'points_type_tier'              => '',
     'quantity'                      => 'Quantity',
     'section_account'               => 'Account',
     'stats_info'                    => 'Stats',

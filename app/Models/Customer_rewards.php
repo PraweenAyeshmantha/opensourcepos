@@ -18,6 +18,7 @@ class Customer_rewards extends Model
     protected $allowedFields = [
         'package_name',
         'points_percent',
+        'tier_spend',
         'deleted'
     ];
 
@@ -45,6 +46,10 @@ class Customer_rewards extends Model
             'deleted'        => 0,
             'points_percent' => $package_data['points_percent']
         ];
+
+        if (array_key_exists('tier_spend', $package_data)) {
+            $package_data_to_save['tier_spend'] = $package_data['tier_spend'];
+        }
 
         if (!$this->exists($package_id)) {
             $builder = $this->db->table('customers_packages');
