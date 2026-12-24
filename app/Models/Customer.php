@@ -234,16 +234,7 @@ class Customer extends Person
     }
 
     /**
-     * Updates reward points value
-     */
-    public function update_reward_points_value(int $customer_id, int $value): void
-    {
-        $builder = $this->db->table('customers');
-        $builder->where('person_id', $customer_id);
-        $builder->update(['points' => $value]);
-    }
-
-    /**
+     * Call LoyaltyTransaction::record() instead, which also keeps the points history.
      * Atomically adjusts a customer's reward points by a signed delta, failing if a
      * negative delta would take the balance below zero
      */

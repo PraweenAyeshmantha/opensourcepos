@@ -2,12 +2,14 @@
 
 namespace Tests\Controllers;
 
+use App\Models\LoyaltyTransaction;
 use CodeIgniter\Database\Config;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use Config\OSPOS;
 use Tests\Support\PageRenderTrait;
+use Tests\Support\RewardCustomerFixtureTrait;
 
 /**
  * @internal
@@ -17,6 +19,7 @@ final class CustomersControllerTest extends CIUnitTestCase
     use DatabaseTestTrait;
     use FeatureTestTrait;
     use PageRenderTrait;
+    use RewardCustomerFixtureTrait;
 
     protected $migrate     = true;
     protected $migrateOnce = true;
@@ -68,5 +71,23 @@ final class CustomersControllerTest extends CIUnitTestCase
         foreach (['first_name', 'last_name', 'email', 'phone_number', 'discount_type', 'discount', 'company_name', 'account_number', 'tax_id'] as $field) {
             $this->assertStringContainsString('name="' . $field . '"', $body, $field);
         }
+    }
+
+    public function testGetView_ShowsPointsHistoryWhenRewardsAreOn(): void
+    {
+        $customerId = $this->createRewardCustomer(null, 2);
+        model(LoyaltyTransaction::class)->record($customerId, LoyaltyTransaction::EARN, 15.5, 321, 1);
+
+        config(OSPOS::class)->settings['customer_reward_enable'] = 1;
+        $body = $this->get("/customers/view/{$customerId}")->response()->getBody();
+
+        $this->assertStringContainsString('id="customer_points_history"', $body);
+        $this->assertStringContainsString('POS 321', $body);
+        $this->assertStringContainsString('+15.5<', $body);
+
+        config(OSPOS::class)->settings['customer_reward_enable'] = 0;
+        $body = $this->get("/customers/view/{$customerId}")->response()->getBody();
+
+        $this->assertStringNotContainsString('id="customer_points_history"', $body);
     }
 }

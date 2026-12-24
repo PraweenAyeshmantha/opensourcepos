@@ -1656,7 +1656,7 @@ class Sales extends Secure_Controller
                 $package_name = $this->customer_rewards->get_name($package_id);
                 $points = $this->customer->get_info($customer_id)->points;
                 $data['customer_rewards']['package_id'] = $package_id;
-                $data['customer_rewards']['points'] = empty($points) ? 0 : $points;
+                $data['customer_rewards']['points'] = (float) $points;
                 $data['customer_rewards']['package_name'] = $package_name;
             }
 

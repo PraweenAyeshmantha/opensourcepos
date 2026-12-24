@@ -8,6 +8,7 @@
  * @var string $sales_tax_code_label
  * @var string $employee
  * @var array $config
+ * @var array $points_history
  */
 ?>
 
@@ -23,6 +24,11 @@
         <?php if (!empty($stats)) { ?>
             <li role="presentation">
                 <a data-toggle="tab" href="#customer_stats_info"><?= lang('Customers.stats_info') ?></a>
+            </li>
+        <?php } ?>
+        <?php if (!empty($points_history)) { ?>
+            <li role="presentation">
+                <a data-toggle="tab" href="#customer_points_history"><?= lang('Customers.points_history') ?></a>
             </li>
         <?php } ?>
         <?php if (!empty($mailchimp_info) && !empty($mailchimp_activity)) { ?>
@@ -141,7 +147,7 @@
                                 'name'     => 'available_points',
                                 'id'       => 'available_points',
                                 'class'    => 'form-control input-sm',
-                                'value'    => $person_info->points,
+                                'value'    => (float) $person_info->points,
                                 'disabled' => ''
                             ]) ?>
                         </div>
@@ -326,6 +332,34 @@
                         </div>
                     </div>
                 </fieldset>
+            </div>
+        <?php } ?>
+
+        <?php if (!empty($points_history)) { ?>
+            <div class="tab-pane" id="customer_points_history">
+                <table class="table table-condensed table-striped">
+                    <thead>
+                        <tr>
+                            <th><?= lang('Customers.date') ?></th>
+                            <th><?= lang('Customers.points_history') ?></th>
+                            <th class="text-right"><?= lang('Customers.points_change') ?></th>
+                            <th class="text-right"><?= lang('Customers.points_balance') ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($points_history as $entry) { ?>
+                            <tr>
+                                <td><?= esc(to_datetime(strtotime($entry['created_at']))) ?></td>
+                                <td>
+                                    <?= esc(lang('Customers.points_type_' . $entry['type'])) ?>
+                                    <?= $entry['sale_id'] === null ? '' : 'POS ' . esc($entry['sale_id']) ?>
+                                </td>
+                                <td class="text-right"><?= ($entry['points'] > 0 ? '+' : '') . (float) $entry['points'] ?></td>
+                                <td class="text-right"><?= (float) $entry['balance_after'] ?></td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
             </div>
         <?php } ?>
 

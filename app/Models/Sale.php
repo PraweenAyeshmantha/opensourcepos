@@ -599,7 +599,9 @@ class Sale extends Model
                     return INSUFFICIENT_GIFTCARD_BALANCE;
                 }
             } elseif ($paymentPrefix === lang('Sales.rewards')) {
-                if (! $customer->adjustRewardPoints($customerId, -(float) $payment['payment_amount'])) {
+                // A suspended sale keeps the payment line only; the points move once, when the sale is completed.
+                if ($saleStatus == COMPLETED && model(LoyaltyTransaction::class)
+                    ->record($customerId, LoyaltyTransaction::REDEEM, -(float) $payment['payment_amount'], $saleId, $employeeId) === null) {
                     $this->db->transRollback();
 
                     return INSUFFICIENT_REWARD_POINTS;
@@ -624,7 +626,9 @@ class Sale extends Model
             $totalAmount = floatval($totalAmount) + floatval($payment['payment_amount']) - floatval($payment['cash_refund']);
         }
 
-        $this->save_customer_rewards($customerId, $saleId, $totalAmount, $totalAmountUsed);
+        if ($saleStatus == COMPLETED) {
+            $this->saveCustomerRewards($customerId, $saleId, $employeeId, $totalAmount, $totalAmountUsed);
+        }
 
         $customer = $customer->get_info($customerId);
 
@@ -713,18 +717,23 @@ class Sale extends Model
      */
     private function lockSuspendedSale(int $saleId): bool
     {
+        return $this->lockSaleStatus($saleId) === SUSPENDED;
+    }
+
+    private function lockSaleStatus(int $saleId): ?int
+    {
         $query = $this->db->query(
             'SELECT sale_status FROM ' . $this->db->prefixTable('sales') . ' WHERE sale_id = ? FOR UPDATE',
             [$saleId]
         );
 
         if ($query === false) {
-            return false;
+            return null;
         }
 
         $sale = $query->getRow();
 
-        return $sale !== null && (int) $sale->sale_status === SUSPENDED;
+        return $sale === null ? null : (int) $sale->sale_status;
     }
 
     /**
@@ -837,9 +846,10 @@ class Sale extends Model
         // Start a transaction to assure data integrity
         $this->db->transStart();
 
-        $sale_status = $this->getSaleStatus($sale_id);
+        // Locked, so deleting the same sale twice at once cannot return its stock or points twice.
+        $saleStatus = $this->lockSaleStatus((int) $sale_id);
 
-        if ($update_inventory && $sale_status == COMPLETED) {
+        if ($update_inventory && $saleStatus === COMPLETED) {
             // Defect, not all item deletions will be undone?
             // Get array with all the items involved in the sale to update the inventory tracking
             $inventory = model('Inventory');
@@ -871,6 +881,7 @@ class Sale extends Model
         }
 
         $this->update_sale_status($sale_id, CANCELED);
+        model(LoyaltyTransaction::class)->reverseSale((int) $sale_id, $employee_id === null ? null : (int) $employee_id);
 
         // Execute transaction
         $this->db->transComplete();
@@ -1425,35 +1436,29 @@ class Sale extends Model
         return $builder->get();
     }
 
-    /**
-     * @param int $customer_id
-     * @param int $sale_id
-     * @param float $total_amount
-     * @param float $total_amount_used
-     */
-    private function save_customer_rewards(int $customer_id, int $sale_id, float $total_amount, float $total_amount_used): void
+    private function saveCustomerRewards(int $customerId, int $saleId, int $employeeId, float $totalAmount, float $pointsUsed): void
     {
-        $config = config(OSPOS::class)->settings;
-
-        if (!empty($customer_id) && $config['customer_reward_enable']) {
-            $customer = model(Customer::class);
-            $customerRewards = model(Customer_rewards::class);
-            $rewards = model(Rewards::class);
-
-            $packageId = $customer->get_info($customer_id)->package_id;
-
-            if (! empty($packageId)) {
-                $pointsPercent     = $customerRewards->get_points_percent($packageId);
-                $pointsPercent     = ($pointsPercent === null ? 0 : $pointsPercent);
-                $totalAmountEarned = ($total_amount * $pointsPercent / 100);
-
-                $customer->adjustRewardPoints($customer_id, $totalAmountEarned);
-
-                $rewardsData = ['sale_id' => $sale_id, 'earned' => $totalAmountEarned, 'used' => $total_amount_used];
-
-                $rewards->save_value($rewardsData);
-            }
+        if (empty($customerId) || ! config(OSPOS::class)->settings['customer_reward_enable']) {
+            return;
         }
+
+        $packageId = model(Customer::class)->get_info($customerId)->package_id;
+
+        if (empty($packageId)) {
+            return;
+        }
+
+        // Points spent do not earn points. A refund takes back points on the whole amount, even when it is
+        // paid out as points, or buying for cash and returning for points would leave the earned points behind.
+        $earningAmount = $totalAmount > 0 ? max(0, $totalAmount - max(0, $pointsUsed)) : $totalAmount;
+        $pointsPercent = model(Customer_rewards::class)->get_points_percent($packageId);
+        $pointsEarned  = model(LoyaltyTransaction::class)
+            ->record($customerId, LoyaltyTransaction::EARN, $earningAmount * $pointsPercent / 100, $saleId, $employeeId, true);
+
+        $rewardsData = ['sale_id' => $saleId, 'earned' => $pointsEarned ?? 0, 'used' => $pointsUsed];
+
+        $this->db->table('sales_reward_points')->delete(['sale_id' => $saleId]);
+        model(Rewards::class)->save_value($rewardsData);
     }
 
     /**

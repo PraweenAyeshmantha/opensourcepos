@@ -7,9 +7,11 @@ use CodeIgniter\Database\Config;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Config\Database;
+use Config\OSPOS;
 use Tests\Support\EmployeeFixtureTrait;
 use Tests\Support\FailedQueryConnectionTrait;
 use Tests\Support\ItemFixtureTrait;
+use Tests\Support\RewardCustomerFixtureTrait;
 
 /**
  * Regression tests: Sale::save_value() must reject
@@ -22,6 +24,7 @@ class SaleTest extends CIUnitTestCase
     use EmployeeFixtureTrait;
     use FailedQueryConnectionTrait;
     use ItemFixtureTrait;
+    use RewardCustomerFixtureTrait;
 
     protected $migrate     = true;
     protected $migrateOnce = true;
@@ -792,5 +795,82 @@ class SaleTest extends CIUnitTestCase
             $otherConnection->transRollback();
             $otherConnection->close();
         }
+    }
+
+    private const BRONZE_TEN_PERCENT = 2;
+
+    /**
+     * @param array<string, float> $payments amount by payment type
+     */
+    private function saveRewardSale(int $customerId, int $status, array $payments, int $saleId = NEW_ENTRY): int
+    {
+        config(OSPOS::class)->settings['customer_reward_enable'] = 1;
+
+        $saleStatus = (string) $status;
+        $items      = $this->buildCartLine($this->createTestItem(HAS_NO_STOCK), array_sum($payments) < 0 ? -1 : 1, 100.00);
+        $salesTaxes = [[], []];
+        $lines      = [];
+
+        foreach ($payments as $type => $amount) {
+            $lines[] = ['payment_type' => $type, 'payment_amount' => $amount, 'cash_refund' => 0, 'cash_adjustment' => 0, 'reference_code' => null];
+        }
+
+        return model(Sale::class)->save_value(
+            $saleId, $saleStatus, $items, $customerId, $this->createEmployee(), 'reward sale',
+            null, null, null, SALE_TYPE_POS, $lines, null, $salesTaxes
+        );
+    }
+
+    public function testSaveValue_AddsPointsForNewCustomer(): void
+    {
+        $customerId = $this->createRewardCustomer(null, self::BRONZE_TEN_PERCENT);
+
+        $saleId = $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => 155.00]);
+
+        $this->assertGreaterThan(0, $saleId);
+        $this->assertSame(15.5, $this->rewardBalance($customerId));
+    }
+
+    public function testSaveValue_EarnsNothingOnPointsSpent(): void
+    {
+        $customerId = $this->createRewardCustomer(40, self::BRONZE_TEN_PERCENT);
+
+        $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.rewards') => 40.00, lang('Sales.cash') => 60.00]);
+
+        $this->assertSame(6.0, $this->rewardBalance($customerId));
+    }
+
+    public function testSaveValue_MovesPointsOnceForSuspendedSale(): void
+    {
+        $customerId = $this->createRewardCustomer(40, self::BRONZE_TEN_PERCENT);
+        $payments   = [lang('Sales.rewards') => 40.00, lang('Sales.cash') => 60.00];
+
+        $saleId = $this->saveRewardSale($customerId, SUSPENDED, $payments);
+        $this->assertSame(40.0, $this->rewardBalance($customerId));
+
+        $this->assertSame($saleId, $this->saveRewardSale($customerId, COMPLETED, $payments, $saleId));
+        $this->assertSame(6.0, $this->rewardBalance($customerId));
+        $this->assertSame(1, Database::connect()->table('sales_reward_points')->where('sale_id', $saleId)->countAllResults());
+    }
+
+    public function testSaveValue_TakesPointsBackOnRefundWithoutGoingBelowZero(): void
+    {
+        $customerId = $this->createRewardCustomer(4, self::BRONZE_TEN_PERCENT);
+
+        $saleId = $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.cash') => -100.00]);
+
+        $this->assertGreaterThan(0, $saleId);
+        $this->assertSame(0.0, $this->rewardBalance($customerId));
+    }
+
+    public function testDelete_ReturnsSpentPointsAndTakesBackEarnedPoints(): void
+    {
+        $customerId = $this->createRewardCustomer(40, self::BRONZE_TEN_PERCENT);
+        $saleId     = $this->saveRewardSale($customerId, COMPLETED, [lang('Sales.rewards') => 40.00, lang('Sales.cash') => 60.00]);
+
+        $this->assertTrue(model(Sale::class)->delete($saleId, false, true, 1));
+        $this->assertTrue(model(Sale::class)->delete($saleId, false, true, 1));
+
+        $this->assertSame(40.0, $this->rewardBalance($customerId));
     }
 }

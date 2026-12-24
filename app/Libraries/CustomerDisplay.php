@@ -169,7 +169,7 @@ class CustomerDisplay
             : trim($info->first_name . ' ' . $info->last_name);
         $points = null;
         if (! empty($this->config['customer_reward_enable']) && ! empty($info->package_id)) {
-            $points = to_quantity_decimals((string) ($info->points ?? '0'));
+            $points = (string) (float) $info->points;
         }
 
         return ['name' => $name, 'points' => $points];

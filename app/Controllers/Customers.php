@@ -6,6 +6,7 @@ use App\Libraries\Mailchimp_lib;
 
 use App\Models\Customer;
 use App\Models\Customer_rewards;
+use App\Models\LoyaltyTransaction;
 use App\Models\Tax_code;
 use CodeIgniter\HTTP\DownloadResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -176,6 +177,9 @@ class Customers extends Persons
         }
         $data['packages'] = $packages;
         $data['selected_package'] = $info->package_id;
+        $data['points_history'] = $this->config['customer_reward_enable']
+            ? model(LoyaltyTransaction::class)->getHistory((int) $customer_id)
+            : [];
 
         $data['use_destination_based_tax'] = $this->config['use_destination_based_tax'];
 
