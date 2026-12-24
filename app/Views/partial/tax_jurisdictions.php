@@ -19,7 +19,7 @@ foreach ($tax_jurisdictions as $tax_jurisdiction => $jurisdiction) {
     ++$i;
 ?>
 
-    <div class="form-group form-group-sm" style="display: block;">
+    <div class="form-group form-group-sm">
         <?= form_label(lang('Taxes.tax_jurisdiction') . " $i", "jurisdiction_name_$i", ['class' => 'control-label col-xs-2']) ?>
         <div class="col-xs-2">
             <?php $form_data = [

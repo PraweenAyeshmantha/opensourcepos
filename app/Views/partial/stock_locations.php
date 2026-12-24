@@ -13,7 +13,7 @@ foreach ($stock_locations as $location => $location_data) {
     ++$i;
 ?>
 
-    <div class="form-group form-group-sm" style="<?= $location_data['deleted'] ? 'display: none;' : 'display: block;' ?>">
+    <div class="form-group form-group-sm"<?= $location_data['deleted'] ? ' style="display: none;"' : '' ?>>
         <?= form_label(lang('Config.stock_location') . " $i", "stock_location_$i", ['class' => 'control-label col-xs-3 col-sm-2 text-danger required']) ?>
         <div class="col-xs-7 col-sm-4 col-md-3">
             <?php $form_data = [
