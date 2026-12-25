@@ -13,7 +13,15 @@
             <ul id="message_error_message_box" class="error_message_box"></ul>
 
             <div class="form-group form-group-sm">
-                <?= form_label(lang('Config.msg_uid'), 'msg_uid', ['class' => 'control-label col-xs-3 col-sm-2 text-danger required']) ?>
+                <?= form_label(lang('Config.msg_gateway'), 'msg_gateway', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
+                    <?= form_dropdown('msg_gateway', ['' => lang('Items.none')] + \App\Libraries\Sms_lib::GATEWAYS, $config['msg_gateway'] ?? '', 'id="msg_gateway" class="form-control input-sm"') ?>
+                    <span class="help-block"><?= lang('Config.msg_gateway_help') ?></span>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.msg_uid'), 'msg_uid', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
                 <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
                     <div class="input-group">
                         <span class="input-group-addon input-sm">
@@ -22,7 +30,7 @@
                         <?= form_input([
                             'name'  => 'msg_uid',
                             'id'    => 'msg_uid',
-                            'class' => 'form-control input-sm required',
+                            'class' => 'form-control input-sm',
                             'value' => $config['msg_uid']
                         ]) ?>
                     </div>
@@ -96,7 +104,7 @@
             errorLabelContainer: "#message_error_message_box",
 
             rules: {
-                msg_uid: "required",
+                msg_uid: { required: () => $('#msg_gateway').val() === '<?= \App\Libraries\Sms_lib::NOTIFY_LK ?>' },
                 msg_src: "required"
             },
 

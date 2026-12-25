@@ -99,6 +99,19 @@ use App\Libraries\LoyaltyRules;
             </div>
 
             <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.loyalty_redeem_code'), 'loyalty_redeem_code', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-md-5">
+                    <?= form_checkbox([
+                        'name'    => 'loyalty_redeem_code',
+                        'value'   => '1',
+                        'id'      => 'loyalty_redeem_code',
+                        'checked' => ! empty($config['loyalty_redeem_code'])
+                    ]) ?>
+                    <span class="help-block"><?= lang('Config.loyalty_redeem_code_help') ?></span>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.loyalty_double_from'), 'loyalty_double_from', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
                 <div class="col-xs-9 col-md-5">
                     <?= form_input(['type' => 'date', 'name' => 'loyalty_double_from', 'id' => 'loyalty_double_from', 'value' => $config['loyalty_double_from'] ?? '', 'class' => 'form-control input-sm']) ?>

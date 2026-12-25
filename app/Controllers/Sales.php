@@ -9,6 +9,7 @@ use App\Libraries\Email_lib;
 use App\Libraries\LoyaltyRules;
 use App\Libraries\ManagerApproval;
 use App\Libraries\PromotionDiscount;
+use App\Libraries\RedeemCode;
 use App\Libraries\MobileNumber;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
@@ -62,6 +63,7 @@ class Sales extends Secure_Controller
     private Stock_location $stock_location;
     private array $config;
     private ?array $pendingApproval = null;
+    private ?string $redeemNote = null;
 
     public function __construct()
     {
@@ -1437,6 +1439,11 @@ class Sales extends Secure_Controller
                 return $this->reload($data);
             }
 
+            $codeBlock = $this->requireRedeemCode($employeeId, is_object($customerInfo) ? $customerInfo : null);
+            if ($codeBlock !== null) {
+                return $codeBlock;
+            }
+
             $approvalBlock = $this->requireApproval($employeeId, (int) $customerId, $data['cart']);
             if ($approvalBlock !== null) {
                 return $approvalBlock;
@@ -1985,6 +1992,55 @@ class Sales extends Secure_Controller
         return $data;
     }
 
+    private function redeemCode(): RedeemCode
+    {
+        $points = (new LoyaltyRules($this->config))->pointsFor($this->rewardsPaid());
+
+        return new RedeemCode($this->sale_lib->getSaleUuid(), (int) $this->sale_lib->get_customer(), $points);
+    }
+
+    /**
+     * Stops a sale paid with points until the customer gives the code sent to them. A manager can approve instead, and
+     * has to when no code can be sent.
+     */
+    private function requireRedeemCode(int $employeeId, ?object $customer): ResponseInterface|string|null
+    {
+        $this->redeemNote = null;
+        if ($customer === null || $this->rewardsPaid() <= 0 || !(new LoyaltyRules($this->config))->codeRequired()) {
+            return null;
+        }
+
+        $code = $this->redeemCode();
+        $askManager = $this->request->getPost('loyalty_code_manager') === '1' || $this->request->getPost('approval_username') !== null;
+        if ($code->isVerified() || $askManager) {
+            return null;
+        }
+
+        $error = null;
+        $posted = trim((string) $this->request->getPost('loyalty_code'));
+        if ($posted !== '') {
+            $error = $code->check($posted);
+            if ($error === null) {
+                return null;
+            }
+        } elseif ($code->sentTo() === [] || $this->request->getPost('loyalty_code_resend') === '1') {
+            $error = $code->send($customer, $employeeId);
+        }
+
+        if ($code->sentTo() === [] && $posted === '') {
+            $this->redeemNote = lang($error);
+
+            return null;
+        }
+
+        return $this->reload(['approval' => ['code' => [
+            'points' => (new LoyaltyRules($this->config))->pointsFor($this->rewardsPaid()),
+            'amount' => to_currency((string) $this->rewardsPaid()),
+            'to'     => $code->sentTo(),
+            'error'  => $error === null ? null : lang($error),
+        ]]]);
+    }
+
     /**
      * Stops the sale with the manager approval dialog when the cart needs approval and none was given.
      * On success the approvals are kept until recordApprovals() links them to the saved sale.
@@ -2002,7 +2058,7 @@ class Sales extends Secure_Controller
         // Has its own switch in the reward settings, because a mobile number alone identifies the customer.
         $rules = new LoyaltyRules($this->config);
         $rewardsPaid = $this->rewardsPaid();
-        if ($rewardsPaid > 0 && $rules->approvalRequired()) {
+        if ($rewardsPaid > 0 && ($rules->codeRequired() ? !$this->redeemCode()->isVerified() : $rules->approvalRequired())) {
             $requests[] = [
                 'action' => ManagerApproval::ACTION_REDEEM,
                 'amount' => (string) $rewardsPaid,
@@ -2053,11 +2109,16 @@ class Sales extends Secure_Controller
 
     private function recordApprovals(int $saleId): void
     {
+        $employeeId = $this->employee->get_logged_in_employee_info()->person_id;
+        $rules = new LoyaltyRules($this->config);
+        if ($this->rewardsPaid() > 0 && $rules->codeRequired() && $this->redeemCode()->isVerified()) {
+            model(ApprovalLog::class)->record(ManagerApproval::ACTION_REDEEM, ManagerApproval::OUTCOME_CODE, $employeeId, null, (string) $this->rewardsPaid(), ['points' => $rules->pointsFor($this->rewardsPaid())], null, $this->request->getIPAddress(), $saleId);
+            $this->redeemCode()->forget();
+        }
         if ($this->pendingApproval === null) {
             return;
         }
         $log = model(ApprovalLog::class);
-        $employeeId = $this->employee->get_logged_in_employee_info()->person_id;
         foreach ($this->pendingApproval['requests'] as $request) {
             $log->record($request['action'], $this->pendingApproval['outcome'], $employeeId, $this->pendingApproval['approver'], $request['amount'], $request['detail'], $this->pendingApproval['reason'], $this->request->getIPAddress(), $saleId);
         }
@@ -2113,7 +2174,7 @@ class Sales extends Secure_Controller
             }
         }
 
-        return ['lines' => $lines, 'reason' => $reason, 'error' => $error];
+        return ['lines' => $lines, 'reason' => $reason, 'error' => $error ?? $this->redeemNote];
     }
 
     /**
@@ -2151,6 +2212,9 @@ class Sales extends Secure_Controller
             $this->session->remove('bill_discount_cleared');
             $data['warning'] = trim(($data['warning'] ?? '') . ' ' . lang('Sales.bill_discount_cleared'));
         }
+        $data['item_points'] = $data['cart'] === [] || empty($this->config['customer_reward_enable']) || $this->sale_lib->get_mode() === 'return'
+            ? []
+            : model(Promotion::class)->bonusPoints(array_values(array_unique(array_map(intval(...), array_column($data['cart'], 'item_id')))), date('Y-m-d'));
         $billDiscountBlock = $data['cart'] === [] ? null : $this->sale_lib->getBillDiscountBlock();
         $data['bill_discount_block'] = $billDiscountBlock === null ? null : lang($billDiscountBlock);
         $data['bill_discount_confirm'] = $this->sale_lib->billDiscountClearsOnEdit();

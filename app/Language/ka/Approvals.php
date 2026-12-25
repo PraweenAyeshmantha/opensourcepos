@@ -31,6 +31,7 @@ return [
     'not_allowed'               => '',
     'outcome'                   => '',
     'outcome_approved'          => '',
+    'outcome_code'              => '',
     'outcome_failed_auth'       => '',
     'outcome_self'              => '',
     'own_sale'                  => '',

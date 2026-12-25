@@ -1,7 +1,7 @@
 <?= view('partial/header') ?>
 <div class="container-fluid">
     <h2><?= esc($promotion['name']) ?></h2>
-    <p><strong><?= esc(rtrim(rtrim($promotion['percent'], '0'), '.')) ?>%</strong> &middot; <?= esc(lang($promotion['active'] ? 'Promotions.active' : 'Promotions.inactive')) ?></p>
+    <p><strong><?= esc(\App\Models\Promotion::offer($promotion['percent'], $promotion['bonus_points'])) ?></strong> &middot; <?= esc(lang($promotion['active'] ? 'Promotions.active' : 'Promotions.inactive')) ?></p>
     <p><?= esc(lang('Promotions.starts_on')) ?>: <?= esc($promotion['starts_on'] ?: '—') ?> &nbsp; | &nbsp; <?= esc(lang('Promotions.ends_on')) ?>: <?= esc($promotion['ends_on'] ?: '—') ?></p>
     <?php if ($targets['categories'] !== []): ?>
         <div class="panel panel-default"><div class="panel-heading"><strong><?= esc(lang('Promotions.categories')) ?></strong></div><div class="panel-body"><?= esc(implode(', ', $targets['categories'])) ?></div></div>

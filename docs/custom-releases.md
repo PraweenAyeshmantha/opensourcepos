@@ -2,7 +2,24 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
-## 1.20.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/offline-register)
+## 1.21.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/customer-loyalty)
+
+Base 5049200ab (custom build 1.20.0). Migration `20261226000000_AddLoyaltyCodesAndItemPoints` (columns `promotions.bonus_points` and `sales_items.bonus_points`, settings `loyalty_redeem_code` off and `msg_gateway` empty). See `docs/loyalty.md`.
+
+- Loyalty: a customer can be sent a 6-digit code by SMS or the shop's own email when points are used. Off by default. A manager is asked when no code can be sent.
+- SMS: Settings > Email & SMS has an SMS Company (Text.lk or Notify.lk), used with the shop's own account. Before this version no SMS was ever sent, although the software reported success.
+- Promotions: a promotion can give extra loyalty points for each unit, with or without a discount.
+
+**Rolling back to 1.20.0:** with the older image running, do this in every shop's database, or nobody can sign in. Points already given stay. Points-only promotions show as 0% and do nothing.
+
+```sql
+CREATE TABLE ospos_migrations_1210 AS SELECT * FROM ospos_migrations WHERE version >= '20261226000000';
+DELETE FROM ospos_migrations WHERE version >= '20261226000000';
+```
+
+Before upgrading again, put the rows back, or the migration fails on columns that exist: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1210; DROP TABLE ospos_migrations_1210;`
+
+## 1.20.0 (minor) - live 2026-12-25 (CloudPOS hosted register, branch feature/offline-register)
 
 Base f0a7af938 (custom build 1.19.0). Migration `20261225120000_CreateOfflineSales` (column `sales.sale_uuid`, unique; tables `offline_devices` and `offline_sales`, empty). No new settings or permissions. See `docs/offline-register-design.md`.
 

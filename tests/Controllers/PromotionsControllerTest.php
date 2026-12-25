@@ -78,6 +78,24 @@ class PromotionsControllerTest extends CIUnitTestCase
         $this->assertSame(0, Database::connect()->table('promotions')->countAllResults());
     }
 
+    public function testPostCreate_AcceptsPointsWithoutDiscount(): void
+    {
+        $itemId = $this->createTestItem();
+        $post   = ['name' => 'Points', 'percent' => '', 'bonus_points' => '20', 'target_type' => 'items', 'targets' => [(string) $itemId]];
+        $preview = (string) $this->post('/promotions/create', $post)->getBody();
+        $this->assertStringContainsString('+20 points', $preview);
+        $this->assertStringContainsString('name="bonus_points" value="20"', $preview);
+
+        foreach (['0', '-1', '1.234', 'many', '100000'] as $points) {
+            $this->post('/promotions/create', ['bonus_points' => $points, 'confirmed' => '1'] + $post);
+        }
+        $this->assertSame(0, Database::connect()->table('promotions')->countAllResults());
+
+        $this->post('/promotions/create', $post + ['confirmed' => '1']);
+        $this->assertEquals([$itemId => 20.0], model(Promotion::class)->bonusPoints([$itemId], date('Y-m-d')));
+        $this->assertStringContainsString('+20 points', (string) $this->get('/promotions')->getBody());
+    }
+
     public function testPostCreate_RejectsUnrecognisedItem(): void
     {
         $this->post('/promotions/create', ['name' => 'Batch', 'percent' => '10', 'target_type' => 'items', 'targets' => ['999999999']]);

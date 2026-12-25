@@ -32,6 +32,7 @@ use DOMXPath;
 use ReflectionClass;
 use Tests\Support\ItemFixtureTrait;
 use Tests\Support\EmployeeFixtureTrait;
+use Tests\Support\FakeSmsClient;
 use Tests\Support\RewardCustomerFixtureTrait;
 use Tests\Support\SaleFixtureTrait;
 
@@ -3818,6 +3819,122 @@ class SalesControllerTest extends CIUnitTestCase
             $this->assertSame($cashierId, (int) $row['requested_by']);
             $this->assertSame($managerId, (int) $row['approved_by']);
             $this->assertSame(500.0, (float) $row['amount']);
+        });
+    }
+
+    /**
+     * @return array<string, string> settings for codes by SMS
+     */
+    private function codeRules(): array
+    {
+        return ['loyalty_redeem_code' => '1', 'msg_gateway' => 'textlk', 'msg_src' => 'MyShop', 'msg_pwd' => Services::encrypter()->encrypt('key'), 'protocol' => 'mail', 'company' => 'Nimal Stores'] + self::REWARD_RULES;
+    }
+
+    private function setMobile(int $customerId): string
+    {
+        $mobile = $this->uniqueMobile();
+        Database::connect()->table('customers')->where('person_id', $customerId)->update(['mobile' => '+94' . substr($mobile, 1)]);
+
+        return $mobile;
+    }
+
+    public function testPostComplete_AsksForCodeSentToCustomer(): void
+    {
+        $this->withSettings($this->codeRules(), function (): void {
+            $client = FakeSmsClient::inject();
+            [$cashierId, $customerId] = $this->buildRewardCart(800);
+            $mobile = $this->setMobile($customerId);
+
+            [$response, $saleId] = $this->completeWithPoints(500, 500);
+            $this->assertNull($saleId);
+            $response->assertSee('••• ' . substr($mobile, -3));
+            $response->assertDontSee('approval_username');
+            $code = $client->lastCode();
+            $response->assertDontSee($code);
+            $message = $client->sent[0]['options']['json'];
+            $this->assertSame('94' . substr($mobile, 1), $message['recipient']);
+            $this->assertStringContainsString('500 points at Nimal Stores', $message['message']);
+
+            // Pressing Complete again shows the same code instead of paying for another message.
+            $this->completeWithPoints(500, 500);
+            [$response] = $this->completeWithPoints(500, 500, ['loyalty_code_resend' => '1']);
+            $response->assertSee('Wait a minute');
+            $this->assertCount(1, $client->sent);
+
+            [$response, $saleId] = $this->completeWithPoints(500, 500, ['loyalty_code' => $code === '000000' ? '000001' : '000000']);
+            $this->assertNull($saleId);
+            $response->assertSee('not right');
+            $this->assertSame(800.0, $this->rewardBalance($customerId));
+
+            [, $saleId] = $this->completeWithPoints(500, 500, ['loyalty_code' => substr($code, 0, 3) . ' ' . substr($code, 3)]);
+            $this->assertNotNull($saleId);
+            $this->assertSame(305.0, $this->rewardBalance($customerId));
+            $row = Database::connect()->table('approval_log')->where('sale_id', $saleId)->get()->getRowArray();
+            $this->assertSame(['redeem', 'code', $cashierId, null], [$row['action'], $row['outcome'], (int) $row['requested_by'], $row['approved_by']]);
+            $this->assertNull(session('loyalty_redeem_code'));
+        });
+    }
+
+    public function testPostComplete_RejectsCodeForMorePointsOrAnotherSale(): void
+    {
+        $this->withSettings($this->codeRules(), function (): void {
+            $client = FakeSmsClient::inject();
+            [, $customerId] = $this->buildRewardCart(800);
+            $this->setMobile($customerId);
+            $this->completeWithPoints(200, 800);
+            $code = $client->lastCode();
+
+            [$response, $saleId] = $this->completeWithPoints(500, 500, ['loyalty_code' => $code]);
+            $this->assertNull($saleId);
+            $response->assertSee('expired');
+
+            // Fewer points than the customer agreed to need no new code.
+            [, $saleId] = $this->completeWithPoints(150, 850, ['loyalty_code' => $code]);
+            $this->assertNotNull($saleId);
+
+            $this->buildBillCart($this->createBillDiscountEmployee(), 'sale', [[$this->createPricedItem(), '1000.00', '1']]);
+            $this->withSession(array_merge($this->session, ['sales_customer' => $customerId]));
+            [, $saleId] = $this->completeWithPoints(150, 850, ['loyalty_code' => $code]);
+            $this->assertNull($saleId);
+        });
+    }
+
+    public function testPostComplete_AsksManagerWhenNoCodeCanBeSent(): void
+    {
+        $this->withSettings($this->codeRules(), function (): void {
+            $client = FakeSmsClient::inject(null);
+            [, $customerId] = $this->buildRewardCart(800);
+            [, $managerName] = $this->createApprover();
+
+            [$response, $saleId] = $this->completeWithPoints(500, 500);
+            $this->assertNull($saleId);
+            $response->assertSee('approval_username');
+            $response->assertSee('No code can be sent');
+            $this->assertSame([], $client->sent);
+
+            $this->setMobile($customerId);
+            [$response] = $this->completeWithPoints(500, 500);
+            $response->assertSee('approval_username');
+            $response->assertSee('could not be sent');
+
+            [, $saleId] = $this->completeWithPoints(500, 500, ['approval_username' => $managerName, 'approval_password' => 'password123']);
+            $this->assertNotNull($saleId);
+            $this->assertSame('approved', Database::connect()->table('approval_log')->where('sale_id', $saleId)->get()->getRow()->outcome);
+        });
+    }
+
+    public function testPostComplete_AcceptsManagerInsteadOfCode(): void
+    {
+        $this->withSettings($this->codeRules(), function (): void {
+            FakeSmsClient::inject();
+            [, $customerId] = $this->buildRewardCart(800);
+            $this->setMobile($customerId);
+            $this->completeWithPoints(500, 500);
+
+            [$response, $saleId] = $this->completeWithPoints(500, 500, ['loyalty_code_manager' => '1']);
+
+            $this->assertNull($saleId);
+            $response->assertSee('approval_username');
         });
     }
 

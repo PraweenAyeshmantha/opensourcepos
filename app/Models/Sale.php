@@ -664,9 +664,11 @@ class Sale extends Model
             $totalAmount = floatval($totalAmount) + floatval($payment['payment_amount']) - floatval($payment['cash_refund']);
         }
 
+        $itemPoints = $this->itemPoints($items, $salesData['sale_time']);
+
         if ($saleStatus == COMPLETED) {
             $multiplier = $this->rewardMultiplier($items, (float) $totalAmount, $salesData['sale_time'], $loyaltyRules);
-            $this->saveCustomerRewards($customerId, $saleId, $employeeId, $totalAmount, $totalAmountUsed, $loyaltyRules, $multiplier);
+            $this->saveCustomerRewards($customerId, $saleId, $employeeId, $totalAmount, $totalAmountUsed, $loyaltyRules, $multiplier, $itemPoints);
             model(LoyaltyTier::class)->review($customerId, $employeeId);
         }
 
@@ -693,7 +695,8 @@ class Sale extends Model
                 'item_cost_price'    => $itemData['cost_price'],
                 'item_unit_price'    => $itemData['price'],
                 'item_location'      => $itemData['item_location'],
-                'print_option'       => $itemData['print_option']
+                'print_option'       => $itemData['print_option'],
+                'bonus_points'       => $itemPoints[$line]['each'] ?? 0
             ];
 
             $builder = $this->db->table('sales_items');
@@ -1506,7 +1509,7 @@ class Sale extends Model
         return $builder->get();
     }
 
-    private function saveCustomerRewards(int $customerId, int $saleId, int $employeeId, float $totalAmount, float $paidWithPoints, LoyaltyRules $rules, int $multiplier): void
+    private function saveCustomerRewards(int $customerId, int $saleId, int $employeeId, float $totalAmount, float $paidWithPoints, LoyaltyRules $rules, int $multiplier, array $itemPoints): void
     {
         $pointsPercent = $this->rewardPercent($customerId);
 
@@ -1517,13 +1520,59 @@ class Sale extends Model
         // Points spent do not earn points. A refund takes back points on the whole amount, even when it is
         // paid out as points, or buying for cash and returning for points would leave the earned points behind.
         $earningAmount = $totalAmount > 0 ? max(0, $totalAmount - max(0, $paidWithPoints)) : $totalAmount;
+        $points        = $rules->pointsEarned((float) $earningAmount, $pointsPercent, $multiplier) + array_sum(array_column($itemPoints, 'total'));
         $pointsEarned  = model(LoyaltyTransaction::class)
-            ->record($customerId, LoyaltyTransaction::EARN, $rules->pointsEarned((float) $earningAmount, $pointsPercent, $multiplier), $saleId, $employeeId, true);
+            ->record($customerId, LoyaltyTransaction::EARN, round($points, 2), $saleId, $employeeId, true);
 
         $rewardsData = ['sale_id' => $saleId, 'earned' => $pointsEarned ?? 0, 'used' => $rules->pointsFor($paidWithPoints), 'multiplier' => $multiplier];
 
         $this->db->table('sales_reward_points')->delete(['sale_id' => $saleId]);
         model(Rewards::class)->save_value($rewardsData);
+    }
+
+    /**
+     * Extra points of each cart line from promotions. A return by receipt takes back what that sale gave.
+     *
+     * @return array<int|string, array{each: float, total: float}> by cart line
+     */
+    private function itemPoints(array $items, string $saleTime): array
+    {
+        if (empty(config(OSPOS::class)->settings['customer_reward_enable'])) {
+            return [];
+        }
+
+        $today    = model(Promotion::class)->bonusPoints(array_values(array_unique(array_map(intval(...), array_column($items, 'item_id')))), substr($saleTime, 0, 10));
+        $receipts = [];
+        $points   = [];
+
+        foreach ($items as $line => $item) {
+            $itemId  = (int) $item['item_id'];
+            $receipt = (float) $item['quantity'] < 0 ? (int) ($item['return_receipt']['sale_id'] ?? 0) : 0;
+
+            if ($receipt > 0) {
+                $receipts[$receipt] ??= array_column($this->db->table('sales_items')->select('item_id')->selectMax('bonus_points', 'points')
+                    ->where('sale_id', $receipt)->groupBy('item_id')->get()->getResultArray(), 'points', 'item_id');
+                $each = (float) ($receipts[$receipt][$itemId] ?? 0);
+            } else {
+                $each = $today[$itemId] ?? 0.0;
+            }
+
+            if ($each > 0) {
+                $points[$line] = ['each' => $each, 'total' => $each * (float) $item['quantity']];
+            }
+        }
+
+        return $points;
+    }
+
+    /**
+     * The extra points the items of a saved sale gave or took back.
+     */
+    public function extraPoints(int $saleId): float
+    {
+        $row = $this->db->table('sales_items')->select('SUM(quantity_purchased * bonus_points) AS points', false)->where('sale_id', $saleId)->get()->getRow();
+
+        return round((float) ($row->points ?? 0), 2);
     }
 
     /**
@@ -1615,7 +1664,7 @@ class Sale extends Model
             // The sale keeps the points it earned, whatever the rules are now.
             $points = $earned !== 0.0
                 ? $earned + $rules->pointsEarned($added, (float) $percent, $multiplier)
-                : $rules->pointsEarned($total, (float) $percent, $multiplier);
+                : $rules->pointsEarned($total, (float) $percent, $multiplier) + $this->extraPoints($saleId);
             // Points the first customer has already spent are not given a second time.
             $points = $points > 0 ? max(0, $points - ($loyalty->getSalePoints($saleId) ?? 0)) : $points;
             $earned = 0.0;

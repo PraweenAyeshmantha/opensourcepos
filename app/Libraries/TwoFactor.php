@@ -266,11 +266,7 @@ class TwoFactor
 
     private function storeSmtpConfigured(): bool
     {
-        $settings = config(OSPOS::class)->settings;
-
-        return ($settings['protocol'] ?? '') === 'smtp'
-            && trim((string) ($settings['smtp_host'] ?? '')) !== ''
-            && filter_var($settings['email'] ?? '', FILTER_VALIDATE_EMAIL) !== false;
+        return Email_lib::storeSmtpConfigured(config(OSPOS::class)->settings);
     }
 
     private function deliverCode(string $email, string $code): bool

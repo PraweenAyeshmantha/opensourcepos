@@ -8,6 +8,8 @@ use App\Libraries\Barcode_lib;
 use App\Libraries\CustomerDisplay;
 use App\Libraries\Mailchimp_lib;
 use App\Libraries\LoyaltyRules;
+use App\Libraries\RedeemCode;
+use App\Libraries\Sms_lib;
 use App\Libraries\ManagerApproval;
 use App\Libraries\Receiving_lib;
 use App\Libraries\Sale_lib;
@@ -347,7 +349,7 @@ class Config extends Secure_Controller
         ));
         $email   = $this->emailDeliveryReady();
         $ai      = new AiChatSettings($config);
-        $sms     = trim((string) ($config['msg_uid'] ?? '')) !== '';
+        $sms     = Sms_lib::isConfigured($config);
         $dateTip = strtr((string) ($config['dateformat'] ?? ''), ['d' => 'dd', 'j' => 'd', 'm' => 'mm', 'n' => 'm', 'M' => 'mmm', 'F' => 'mmmm', 'Y' => 'yyyy', 'y' => 'yy']);
 
         $groups = [
@@ -927,6 +929,14 @@ class Config extends Secure_Controller
             'msg_src' => $this->request->getPost('msg_src')
         ];
 
+        $gateway = $this->request->getPost('msg_gateway');
+        if ($gateway !== null) {
+            if ($gateway !== '' && !isset(Sms_lib::GATEWAYS[$gateway])) {
+                return $this->response->setJSON(['success' => false, 'message' => lang('Config.saved_unsuccessfully')]);
+            }
+            $batch_save_data['msg_gateway'] = $gateway;
+        }
+
         $success = $this->appconfig->batch_save($batch_save_data);
 
         return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
@@ -1406,6 +1416,9 @@ class Config extends Secure_Controller
         if ($loyaltyRules === null) {
             return $this->response->setJSON(['success' => false, 'message' => lang('Config.loyalty_rules_invalid')]);
         }
+        if (!empty($loyaltyRules['loyalty_redeem_code']) && empty($this->config['loyalty_redeem_code']) && !RedeemCode::canSend($this->config)) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Config.loyalty_redeem_code_setup')]);
+        }
         $tierSpend = $this->postedTierSpend($defaultPackage, !empty($loyaltyRules['loyalty_tiers']));
         if ($tierSpend === null) {
             return $this->response->setJSON(['success' => false, 'message' => lang('Config.loyalty_tiers_invalid')]);
@@ -1519,6 +1532,7 @@ class Config extends Secure_Controller
         $rules = [
             'loyalty_earn_mode'       => $earnMode,
             'loyalty_redeem_approval' => $this->request->getPost('loyalty_redeem_approval') === null ? '0' : '1',
+            'loyalty_redeem_code'     => $this->request->getPost('loyalty_redeem_code') === null ? '0' : '1',
             'loyalty_tiers'           => $this->request->getPost('loyalty_tiers') === null ? '0' : '1',
         ];
         $lowest = [
