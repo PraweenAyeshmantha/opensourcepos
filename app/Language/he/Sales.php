@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'חשבון מס #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'הוסף תשלום',
     'amount_due'                        => 'סכום לתשלום',
     'amount_due_not_covered'            => 'התשלומים אינם מכסים את הסכום לתשלום.',

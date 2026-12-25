@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Montante º',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Pagar',
     'amount_due'                        => 'Diferença',
     'amount_due_not_covered'            => 'Os pagamentos não cobrem o valor devido.',

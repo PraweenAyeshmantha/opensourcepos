@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Счет #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Добавить оплату',
     'amount_due'                        => 'Сумма задолженности',
     'amount_due_not_covered'            => 'Платежи не покрывают причитающуюся сумму.',

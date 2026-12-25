@@ -7,6 +7,15 @@
 ?>
 
 <script type="text/javascript">
+    <?php if ($selected_printer !== 'takings_printer'): ?>
+        // The receipt arrived, so the register need not ask whether the sale was saved (js/sale_check.js).
+        try {
+            localStorage.removeItem(<?= json_encode('pendingSale:' . base_url(), JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>);
+        } catch (error) {
+            // Storage is blocked, so nothing was remembered.
+        }
+    <?php endif; ?>
+
     function printdoc() {
         // Install Firefox addon in order to use this plugin
         if (window.jsPrintSetup) {

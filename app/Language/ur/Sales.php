@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'اکاوٗنٹ',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => '',
     'amount_due'                        => '',
     'amount_due_not_covered'            => 'ادائیگیاں واجب الادا رقم کو پورا نہیں کرتیں۔',

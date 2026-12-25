@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'حساب',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'إضافة دفع',
     'amount_due'                        => 'المبلغ المطلوب',
     'amount_due_not_covered'            => 'المدفوعات لا تغطي المبلغ المستحق.',

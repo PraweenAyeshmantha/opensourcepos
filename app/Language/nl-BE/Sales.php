@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Btw-nummer',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Betaal',
     'amount_due'                        => 'Te betalen',
     'amount_due_not_covered'            => 'De betalingen dekken het verschuldigde bedrag niet.',

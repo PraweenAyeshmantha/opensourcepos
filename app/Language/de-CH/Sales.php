@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => '',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Zahlung',
     'amount_due'                        => 'fälliger Betrag',
     'amount_due_not_covered'            => 'Die Zahlungen decken den fälligen Betrag nicht.',

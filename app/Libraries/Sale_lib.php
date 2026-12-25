@@ -1531,6 +1531,7 @@ class Sale_lib
     public function clear_all(): void
     {
         $this->session->set('sale_id', -1);    // TODO: Replace -1 with constant
+        $this->session->remove('sale_uuid');
         $this->clear_mode();
         $this->clear_table();
         $this->empty_cart();
@@ -1544,6 +1545,22 @@ class Sale_lib
         $this->empty_payments();
         $this->remove_customer();
         $this->clear_cash_flags();
+    }
+
+    /**
+     * The ID of the open sale. It stays the same until the sale is completed or cancelled, so completing it again
+     * after a lost answer finds the sale instead of saving a second one.
+     */
+    public function getSaleUuid(): string
+    {
+        $uuid = $this->session->get('sale_uuid');
+
+        if ($uuid === null) {
+            $uuid = Sale::newUuid();
+            $this->session->set('sale_uuid', $uuid);
+        }
+
+        return $uuid;
     }
 
     /**

@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => '# Compte',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Ajout Paiement',
     'amount_due'                        => 'Montant à Payer',
     'amount_due_not_covered'            => 'Les paiements ne couvrent pas le montant dû.',

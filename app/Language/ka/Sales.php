@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => '',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => '',
     'amount_due'                        => '',
     'amount_due_not_covered'            => 'გადახდები არ ფარავს გადასახდელ თანხას.',

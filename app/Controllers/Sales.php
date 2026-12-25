@@ -1348,6 +1348,12 @@ class Sales extends Secure_Controller
      */
     public function postComplete(): string    // TODO: this function is huge.  Probably should be refactored.
     {
+        // The page the cashier pressed Complete on may be older than the open sale, so its own ID is looked up first.
+        $savedSale = $this->sale->findByUuid((string) $this->request->getPost('sale_uuid')) ?? $this->sale->findByUuid($this->sale_lib->getSaleUuid());
+        if ($savedSale !== null) {
+            return $this->showSavedSale($savedSale);
+        }
+
         $saleId = $this->sale_lib->get_sale_id();
         $data = [];
         $data['dinner_table'] = $this->sale_lib->get_dinner_table();
@@ -1490,7 +1496,7 @@ class Sales extends Secure_Controller
                 $invoiceView = $invoiceType;
 
                 // Save the data to the sales table
-                $data['sale_id_num'] = $this->sale->save_value($saleId, $data['sale_status'], $data['cart'], $customerId, $employeeId, $data['comments'], $invoiceNumber, $workOrderNumber, $quoteNumber, $saleType, $data['payments'], $data['dinner_table'], $taxDetails, $this->sale_lib->getBillDiscountSettings());
+                $data['sale_id_num'] = $this->sale->save_value($saleId, $data['sale_status'], $data['cart'], $customerId, $employeeId, $data['comments'], $invoiceNumber, $workOrderNumber, $quoteNumber, $saleType, $data['payments'], $data['dinner_table'], $taxDetails, $this->sale_lib->getBillDiscountSettings(), $this->sale_lib->getSaleUuid());
                 $data['sale_id'] = 'POS ' . $data['sale_id_num'];
 
                 // Resort and filter cart lines for printing
@@ -1607,7 +1613,7 @@ class Sales extends Secure_Controller
                 $saleType = SALE_TYPE_POS;
             }
 
-            $data['sale_id_num'] = $this->sale->save_value($saleId, $data['sale_status'], $data['cart'], $customerId, $employeeId, $data['comments'], $invoiceNumber, $workOrderNumber, $quoteNumber, $saleType, $data['payments'], $data['dinner_table'], $taxDetails, $this->sale_lib->getBillDiscountSettings());
+            $data['sale_id_num'] = $this->sale->save_value($saleId, $data['sale_status'], $data['cart'], $customerId, $employeeId, $data['comments'], $invoiceNumber, $workOrderNumber, $quoteNumber, $saleType, $data['payments'], $data['dinner_table'], $taxDetails, $this->sale_lib->getBillDiscountSettings(), $this->sale_lib->getSaleUuid());
 
             $data['sale_id'] = 'POS ' . $data['sale_id_num'];
 
@@ -1639,6 +1645,70 @@ class Sales extends Secure_Controller
                 return view('sales/receipt', $data);
             }
         }
+    }
+
+    /**
+     * Tells a register that lost the answer to its last sale whether that sale was saved.
+     *
+     * @noinspection PhpUnused
+     */
+    public function getSaleStatus(string $uuid = ''): ResponseInterface
+    {
+        $sale = $this->sale->findByUuid($uuid);
+
+        if ($sale === null) {
+            return $this->response->setJSON(['saved' => false]);
+        }
+
+        return $this->response->setJSON([
+            'saved'   => true,
+            'message' => lang('Sales.already_saved', ['POS ' . $sale->sale_id]),
+            'receipt' => $this->mayOpenSavedSale($sale) ? site_url('sales/savedReceipt/' . $sale->sale_uuid) : null,
+        ]);
+    }
+
+    /**
+     * The receipt of a sale the cashier just made, for when the page that should have shown it never arrived.
+     *
+     * @noinspection PhpUnused
+     */
+    public function getSavedReceipt(string $uuid = ''): ResponseInterface|string
+    {
+        $sale = $this->sale->findByUuid($uuid);
+
+        if ($sale === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $this->showSavedSale($sale);
+    }
+
+    private function mayOpenSavedSale(object $sale): bool
+    {
+        $personId = (int) $this->session->get('person_id');
+
+        return (int) $sale->employee_id === $personId || $this->employee->has_grant('reports_sales', $personId);
+    }
+
+    private function showSavedSale(object $sale): ResponseInterface|string
+    {
+        if ($sale->sale_uuid === $this->sale_lib->getSaleUuid()) {
+            $this->sale_lib->clear_all();
+        }
+
+        if (!$this->mayOpenSavedSale($sale)) {
+            return $this->reload(['warning' => lang('Sales.already_saved', ['POS ' . $sale->sale_id])]);
+        }
+
+        // Loading a receipt uses the open sale's place in the session, and the cashier may have started the next one.
+        $openSale = $this->session->get();
+        $data = $this->_load_sale_data((int) $sale->sale_id);
+        $this->session->remove(array_keys(array_diff_key($this->session->get(), $openSale)));
+        $this->session->set($openSale);
+
+        $data['print_after_sale'] = $this->sale_lib->is_print_after_sale();
+
+        return view($sale->invoice_number === null ? 'sales/receipt' : 'sales/' . $data['invoice_view'], $data);
     }
 
     /**
@@ -2052,6 +2122,14 @@ class Sales extends Secure_Controller
      */
     private function reload(array $data = []): ResponseInterface|string
     {
+        // Saved, but the server stopped before it could empty the cart. Selling it again would count it twice.
+        $savedSale = $this->sale_lib->get_cart() === [] ? null : $this->sale->findByUuid($this->sale_lib->getSaleUuid());
+        if ($savedSale !== null) {
+            $this->sale_lib->clear_all();
+            $data['warning'] = lang('Sales.already_saved', ['POS ' . $savedSale->sale_id]);
+        }
+        $data['sale_uuid'] = $this->sale_lib->getSaleUuid();
+
         $sale_id = $this->session->get('sale_id');    // TODO: This variable is never used
 
         if ($sale_id == '') {

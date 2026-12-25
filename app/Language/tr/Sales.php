@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Hesap Numarası',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Ödeme Ekle',
     'amount_due'                        => 'Kalan Ödeme',
     'amount_due_not_covered'            => 'Ödemeler, ödenmesi gereken tutarı karşılamıyor.',

@@ -434,6 +434,14 @@ class Sale extends Model
                     return true;
                 }
             }
+
+            $offlineSaleId = model(OfflineSale::class)->findSaleId($receiptSaleId);
+
+            if ($offlineSaleId !== null) {
+                $receiptSaleId = 'POS ' . $offlineSaleId;
+
+                return true;
+            }
         }
 
         return false;
@@ -535,6 +543,9 @@ class Sale extends Model
     /**
      * Save the sale information after the sales is complete but before the final document is printed
      * The sales_taxes variable needs to be initialized to an empty array before calling
+     *
+     * @param string|null $saleUuid the register's ID for this sale; the database refuses a second sale with the same one
+     * @param string|null $saleTime when the sale was made, if that is not now
      * @throws ReflectionException
      */
     public function save_value(
@@ -551,7 +562,9 @@ class Sale extends Model
         ?array  $payments,
         ?int    $dinnerTableId,
         ?array  &$salesTaxes,
-        ?array  $billDiscountSettings = null
+        ?array  $billDiscountSettings = null,
+        ?string $saleUuid = null,
+        ?string $saleTime = null
     ): int {    // TODO: this method returns the sale_id but the override is expecting it to return a bool. The signature needs to be reworked.  Generally when there are more than 3 maybe 4 parameters, there's a good chance that an object needs to be passed rather than so many params.
         $config = config(OSPOS::class)->settings;
         $attribute = model(Attribute::class);
@@ -566,8 +579,10 @@ class Sale extends Model
             return -1;    // TODO: Replace -1 with a constant
         }
 
+        $saleTime ??= date('Y-m-d H:i:s');
+
         $salesData = [
-            'sale_time'         => date('Y-m-d H:i:s'),
+            'sale_time'         => $saleTime,
             'customer_id'       => $customer->exists($customerId) ? $customerId : null,
             'employee_id'       => $employeeId,
             'comment'           => $comment,
@@ -580,6 +595,10 @@ class Sale extends Model
             'bill_discount_type' => $billDiscountSettings['type'] ?? null,
             'bill_discount_value' => $billDiscountSettings['value'] ?? null
         ];
+
+        if ($saleUuid !== null && $saleStatus == COMPLETED) {
+            $salesData['sale_uuid'] = $saleUuid;
+        }
 
         // Run these queries as a transaction, we want to make sure we do all or nothing
         $this->db->transStart();
@@ -700,7 +719,7 @@ class Sale extends Model
                 // Inventory Count Details
                 $saleRemarks = 'POS ' . $saleId;    // TODO: Use string interpolation here.
                 $invData = [
-                    'trans_date'      => date('Y-m-d H:i:s'),
+                    'trans_date'      => $saleTime,
                     'trans_items'     => $itemData['item_id'],
                     'trans_user'      => $employeeId,
                     'trans_location'  => $itemData['item_location'],
@@ -719,7 +738,7 @@ class Sale extends Model
             $this->save_sales_items_taxes($saleId, $salesTaxes[1]);
         }
 
-        if ($config['dinner_table_enable']) {
+        if ($config['dinner_table_enable'] && $dinnerTableId !== null) {
             $dinnerTable = model(Dinner_table::class);
             if ($saleStatus == COMPLETED) {    // TODO: === ?
                 $dinnerTable->release($dinnerTableId);
@@ -728,9 +747,38 @@ class Sale extends Model
             }
         }
 
-        $this->db->transComplete();
+        // A connection lost while committing does not change the status, so ask whether the commit itself worked.
+        return $this->db->transComplete() && $this->db->transStatus() ? $saleId : -1;
+    }
 
-        return $this->db->transStatus() ? $saleId : -1;
+    public static function newUuid(): string
+    {
+        $bytes    = random_bytes(16);
+        $bytes[6] = chr(ord($bytes[6]) & 0x0F | 0x40);
+        $bytes[8] = chr(ord($bytes[8]) & 0x3F | 0x80);
+
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
+    }
+
+    public static function isUuid(string $value): bool
+    {
+        return preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D', $value) === 1;
+    }
+
+    /**
+     * The sale saved with a register's ID, or null when nothing was saved with it.
+     */
+    public function findByUuid(string $uuid): ?object
+    {
+        if (!self::isUuid($uuid)) {
+            return null;
+        }
+
+        return $this->db->table('sales')
+            ->select('sale_id, sale_uuid, employee_id, invoice_number')
+            ->where('sale_uuid', $uuid)
+            ->get()
+            ->getRow();
     }
 
     /**

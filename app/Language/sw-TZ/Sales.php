@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Nambari ya Akaunti',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Ongeza Malipo',
     'amount_due'                        => 'Kiasi Kinachodaiwa',
     'amount_due_not_covered'            => 'Malipo hayafikii kiwango kinachodaiwa.',

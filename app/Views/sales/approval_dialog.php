@@ -5,11 +5,13 @@
  *
  * @var array  $approval     lines, reason and error from Sales::approvalDialog()
  * @var string $dialogClass  Extra class for the modal, such as pm-modal on the modern register
+ * @var string $sale_uuid    The ID of the open sale
  */
 ?>
 <div id="approval-dialog" class="modal fade <?= esc($dialogClass ?? '', 'attr') ?>" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="approval-dialog-title">
     <div class="modal-dialog" role="document"><div class="modal-content">
         <?= form_open('sales/complete', ['id' => 'approval-form', 'autocomplete' => 'off']) ?>
+            <input type="hidden" name="sale_uuid" value="<?= esc($sale_uuid, 'attr') ?>">
             <div class="modal-header"><h4 class="modal-title" id="approval-dialog-title"><?= lang('Approvals.title') ?></h4></div>
             <div class="modal-body">
                 <p><?= lang('Approvals.intro') ?></p>

@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => '',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Přidat platbu',
     'amount_due'                        => 'K úhradě',
     'amount_due_not_covered'            => 'Platby nepokrývají splatnou částku.',

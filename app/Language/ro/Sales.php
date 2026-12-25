@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Cont #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Adauga Plata',
     'amount_due'                        => 'Suma datorata',
     'amount_due_not_covered'            => 'Plățile nu acoperă suma datorată.',

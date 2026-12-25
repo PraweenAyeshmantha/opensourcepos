@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Λογαριασμός #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Προσθήκη Πληρωμής',
     'amount_due'                        => 'Ποσό επιστροφής',
     'amount_due_not_covered'            => 'Οι πληρωμές δεν καλύπτουν το οφειλόμενο ποσό.',

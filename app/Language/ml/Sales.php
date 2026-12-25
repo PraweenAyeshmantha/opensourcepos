@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => '',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => '',
     'amount_due'                        => '',
     'amount_due_not_covered'            => 'പേയ്‌മെന്റുകൾ അടയ്‌ക്കേണ്ട തുക ഉൾക്കൊള്ളുന്നില്ല.',

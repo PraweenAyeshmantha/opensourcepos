@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Номер рахунку',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Додати платіж',
     'amount_due'                        => 'Сума заборгованості',
     'amount_due_not_covered'            => 'Платежі не покривають суму до сплати.',

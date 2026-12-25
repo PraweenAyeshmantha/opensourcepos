@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Номер на акаунт',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Добавяне на плащане',
     'amount_due'                        => 'Дължима сума',
     'amount_due_not_covered'            => 'Плащанията не покриват дължимата сума.',

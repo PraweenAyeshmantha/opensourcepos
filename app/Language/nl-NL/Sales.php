@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Account #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Betaling toevoegen',
     'amount_due'                        => 'Te betalen bedrag',
     'amount_due_not_covered'            => 'De betalingen dekken het verschuldigde bedrag niet.',

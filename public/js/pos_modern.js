@@ -175,6 +175,8 @@
         commentRequest.always(() => {
             sessionStorage.setItem(SCREEN_KEY, 'cart');
             form.action = url(path);
+            // form.submit() raises no submit event, so the sale check is told here.
+            window.saleCheck?.submitting(form);
             form.submit();
         });
     }

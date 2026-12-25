@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Account #',
+    'already_saved'                     => 'The last sale was saved as {0}. Do not ring it up again.',
+    'already_saved_open'                => 'Open receipt',
     'add_payment'                       => 'Add Payment',
     'amount_due'                        => 'Amount Due',
     'amount_due_not_covered'            => 'Payments do not cover the amount due.',

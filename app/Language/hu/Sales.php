@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => '',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Fiz. hozzáad.',
     'amount_due'                        => 'Fennmaradó',
     'amount_due_not_covered'            => 'A befizetések nem fedezik az esedékes összeget.',

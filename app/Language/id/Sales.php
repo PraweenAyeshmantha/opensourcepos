@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Akun #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Terima',
     'amount_due'                        => 'Uang Kembalian',
     'amount_due_not_covered'            => 'Pembayaran tidak menutupi jumlah yang harus dibayar.',

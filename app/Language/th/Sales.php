@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'บัญชี #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'เพิ่มบิล',
     'amount_due'                        => 'ยอดค้างชำระ',
     'amount_due_not_covered'            => 'การชำระเงินไม่ครอบคลุมจำนวนที่ต้องชำระ',

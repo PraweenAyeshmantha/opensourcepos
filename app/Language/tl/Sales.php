@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Account #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Add Payment',
     'amount_due'                        => 'Amount Due',
     'amount_due_not_covered'            => 'Hindi sapat ang mga bayad para sa kabuuang dapat bayaran.',

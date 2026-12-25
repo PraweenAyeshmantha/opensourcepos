@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Tài khoản #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Thêm thanh toán',
     'amount_due'                        => 'Số còn lại phải thanh toán',
     'amount_due_not_covered'            => 'Các khoản thanh toán không đủ để trang trải số tiền phải trả.',

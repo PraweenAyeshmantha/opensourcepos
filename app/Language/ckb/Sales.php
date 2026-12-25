@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'هەژمار #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'زیادکردنی پارەدان',
     'amount_due'                        => 'بڕی پارە کە دەبێ بدرێت',
     'amount_due_not_covered'            => 'پارەدانەکان بڕی پێویست دانپۆشین نەکردووە.',

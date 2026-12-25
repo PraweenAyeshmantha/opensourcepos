@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => '',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => '新增付款',
     'amount_due'                        => '商品金額',
     'amount_due_not_covered'            => '付款金额未覆盖应付金额。',

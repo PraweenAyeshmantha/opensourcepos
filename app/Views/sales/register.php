@@ -547,7 +547,7 @@ if (isset($success)) {
 }
 
 if (isset($approval)) {
-    echo view('sales/approval_dialog', ['approval' => $approval]);
+    echo view('sales/approval_dialog', ['approval' => $approval, 'sale_uuid' => $sale_uuid]);
 }
 
 helper('url');
@@ -1089,6 +1089,7 @@ helper('url');
             </div>
 
             <?= form_open("$controller_name/cancel", ['id' => 'buttons_form']) ?>
+            <input type="hidden" name="sale_uuid" value="<?= esc($sale_uuid, 'attr') ?>">
             <div class="form-group" id="buttons_sale">
                 <div class="btn btn-sm btn-default pull-left" id="suspend_sale_button"><span class="glyphicon glyphicon-align-justify">&nbsp;</span><?= lang(ucfirst($controller_name) . '.suspend_sale') ?></div>
                 <?php if (!$pos_mode && isset($customer)) { // Only show this part if the payment covers the total ?>
@@ -1903,5 +1904,6 @@ helper('url');
 </div>
 
 <?php if (empty($registerFragment)): ?>
+<?= view('sales/sale_check') ?>
 <?= view('partial/footer') ?>
 <?php endif; ?>

@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Cuenta #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Agregar Pago',
     'amount_due'                        => 'Monto Adeudado',
     'amount_due_not_covered'            => 'Los pagos no cubren el importe adeudado.',

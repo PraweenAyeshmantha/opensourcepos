@@ -32,6 +32,11 @@ $result = match ($method) {
         ->adjustRewardPoints((int) $args[0], (float) $args[1]),
     'itemQuantity' => model(App\Models\Item_quantity::class)
         ->changeQuantity((int) $args[0], (int) $args[1], (float) $args[2]),
+    'offlineSale' => model(App\Models\OfflineSale::class)->receive(
+        model(App\Models\OfflineDevice::class)->findByToken((string) $args[0]),
+        json_decode(base64_decode((string) $args[1], true), true),
+        1
+    )['status'] === App\Models\OfflineSale::SAVED,
     default => throw new InvalidArgumentException("Unknown race method: {$method}"),
 };
 

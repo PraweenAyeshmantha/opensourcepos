@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'حساب #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'افزودن پرداخت',
     'amount_due'                        => 'مبلغ پرداختی',
     'amount_due_not_covered'            => 'پرداخت‌ها مبلغ بدهی را پوشش نمی‌دهند.',

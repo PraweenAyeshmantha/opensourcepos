@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => '',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Dodaj plaćanje',
     'amount_due'                        => 'Iznos duga',
     'amount_due_not_covered'            => 'Uplate ne pokrivaju dospjeli iznos.',

@@ -86,7 +86,6 @@ class Tax_lib
     public function get_taxes(array &$cart, int $sale_id = -1): array    // TODO: Replace -1 with constant.
     {
         $registerMode = $this->sale_lib->get_mode();
-        $taxDecimals = tax_decimals();
         $customerId = $this->sale_lib->get_customer();
         $customerInfo = $this->customer->get_info($customerId);
         $taxes = [];
@@ -110,45 +109,7 @@ class Tax_lib
                         $taxInfo = $this->sale->get_sales_item_taxes($sale_id, $item['item_id']);
                     }
 
-                    $taxGroupSequence = 0;
-                    $cascadeLevel = 0;    // TODO: This variable is set but never used.
-                    $cascadeBasisLevel = 0;    // TODO: This variable is set but never used.
-
-                    foreach ($taxInfo as $tax) {
-                        // This computes tax for each line item and adds it to the tax type total
-                        $taxBasis = bcsub($this->sale_lib->get_item_total($item['quantity'], $item['price'], $item['discount'], $item['discount_type'], true), (string) ($item['bill_discount'] ?? '0'));
-                        $taxAmount = '0.0';
-
-                        if ($this->config['tax_included']) {
-                            $taxType = Tax_lib::TAX_TYPE_INCLUDED;
-                            $taxAmount = $this->get_included_tax($item['quantity'], $item['price'], $item['discount'], $item['discount_type'], $tax['percent'], $taxDecimals, Rounding_mode::HALF_UP, (string) ($item['bill_discount'] ?? '0'));
-                        } else {
-                            $taxType = Tax_lib::TAX_TYPE_EXCLUDED;
-                            $taxAmount = $this->get_tax_for_amount($taxBasis, $tax['percent'], Rounding_mode::HALF_UP, $taxDecimals);
-                        }
-
-                        if ($taxAmount <> 0) {
-                            $taxGroupSequence++;
-                            $this->update_taxes($taxes, $taxType, $tax['name'], $tax['percent'], $taxBasis, $taxAmount, $taxGroupSequence, Rounding_mode::HALF_UP, -1, $tax['name']);    // TODO: Replace -1 with constant.
-                            $taxGroupSequence += 1;    // TODO: $taxGroupSequence++;
-                            $taxed = true;
-                        }
-
-                        $itemsTaxesDetail = [];
-                        $itemsTaxesDetail['item_id'] = $item['item_id'];
-                        $itemsTaxesDetail['line'] = $item['line'];
-                        $itemsTaxesDetail['name'] = $tax['name'];
-                        $itemsTaxesDetail['percent'] = $tax['percent'];
-                        $itemsTaxesDetail['tax_type'] = $taxType;
-                        $itemsTaxesDetail['rounding_code'] = Rounding_mode::HALF_UP;
-                        $itemsTaxesDetail['cascade_sequence'] = 0;
-                        $itemsTaxesDetail['item_tax_amount'] = $taxAmount;
-                        $itemsTaxesDetail['sales_tax_code_id'] = null;
-                        $itemsTaxesDetail['jurisdiction_id'] = null;
-                        $itemsTaxesDetail['tax_category_id'] = null;
-
-                        $itemTaxes[] = $itemsTaxesDetail;
-                    }
+                    $taxed = $this->applyItemTaxes($item, $taxInfo, $taxes, $itemTaxes);
                 } else {
                     // Start of destination based tax calculations
                     if ($item['tax_category_id'] == null) {    // TODO: === ?
@@ -173,6 +134,71 @@ class Tax_lib
         $taxDetails[1] = $itemTaxes;
 
         return $taxDetails;
+    }
+
+    /**
+     * Taxes for lines that bring their own rates, without looking at the register's open sale or customer.
+     *
+     * @param list<array> $lines cart lines, each with 'taxes' as a list of name and percent
+     *
+     * @return array{0: array, 1: array} the same as get_taxes()
+     */
+    public function getTaxesForLines(array $lines): array
+    {
+        $taxes = [];
+        $itemTaxes = [];
+
+        foreach ($lines as $line) {
+            $this->applyItemTaxes($line, $line['taxes'], $taxes, $itemTaxes);
+        }
+        $this->round_taxes($taxes);
+
+        return [$taxes, $itemTaxes];
+    }
+
+    /**
+     * Computes the item taxes of one line and adds them to the total of each tax.
+     */
+    private function applyItemTaxes(array $item, array $taxInfo, array &$taxes, array &$itemTaxes): bool
+    {
+        $taxDecimals = tax_decimals();
+        $taxGroupSequence = 0;
+        $taxed = false;
+
+        foreach ($taxInfo as $tax) {
+            $taxBasis = bcsub($this->sale_lib->get_item_total($item['quantity'], $item['price'], $item['discount'], $item['discount_type'], true), (string) ($item['bill_discount'] ?? '0'));
+
+            if ($this->config['tax_included']) {
+                $taxType = Tax_lib::TAX_TYPE_INCLUDED;
+                $taxAmount = $this->get_included_tax($item['quantity'], $item['price'], $item['discount'], $item['discount_type'], $tax['percent'], $taxDecimals, Rounding_mode::HALF_UP, (string) ($item['bill_discount'] ?? '0'));
+            } else {
+                $taxType = Tax_lib::TAX_TYPE_EXCLUDED;
+                $taxAmount = $this->get_tax_for_amount($taxBasis, $tax['percent'], Rounding_mode::HALF_UP, $taxDecimals);
+            }
+
+            if ($taxAmount <> 0) {
+                $taxGroupSequence++;
+                $this->update_taxes($taxes, $taxType, $tax['name'], $tax['percent'], $taxBasis, $taxAmount, $taxGroupSequence, Rounding_mode::HALF_UP, -1, $tax['name']);    // TODO: Replace -1 with constant.
+                $taxGroupSequence++;
+                $taxed = true;
+            }
+
+            $itemTaxes[] = [
+                'item_id'           => $item['item_id'],
+                'line'              => $item['line'],
+                'name'              => $tax['name'],
+                'percent'           => $tax['percent'],
+                'tax_type'          => $taxType,
+                'rounding_code'     => Rounding_mode::HALF_UP,
+                'cascade_sequence'  => 0,
+                'item_tax_amount'   => $taxAmount,
+                'sales_tax_code_id' => null,
+                'jurisdiction_id'   => null,
+                'tax_category_id'   => null,
+            ];
+        }
+
+        return $taxed;
     }
 
     /**

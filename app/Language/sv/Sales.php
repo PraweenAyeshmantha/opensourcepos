@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Konto #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Lägg till betalning',
     'amount_due'                        => 'Belopp',
     'amount_due_not_covered'            => 'Betalningarna täcker inte det förfallna beloppet.',

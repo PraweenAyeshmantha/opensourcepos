@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'கணக்கு #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'கட்டணத்தைச் சேர்க்கவும்',
     'amount_due'                        => 'செலுத்த வேண்டிய தொகை',
     'amount_due_not_covered'            => 'செலுத்தப்பட்ட தொகை நிலுவைத் தொகையை ஈடுசெய்யவில்லை.',

@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'Account #',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'Aggiungi Pagamento',
     'amount_due'                        => 'Importo Dovuto',
     'amount_due_not_covered'            => 'I pagamenti non coprono l\'importo dovuto.',

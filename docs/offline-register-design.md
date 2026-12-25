@@ -1,6 +1,6 @@
-# Offline register: design for approval
+# Offline register: design
 
-Status: proposal, 2026-12-25. Nothing is built. Based on register 1.19.0 (`f0a7af938`).
+Status: approved 2026-12-25. Stage 1 is built and tested locally, not released; stages 2 to 4 are not built. Based on register 1.19.0 (`f0a7af938`).
 
 ## What it does
 
@@ -136,7 +136,19 @@ Each stage is tested and approved before the next.
 - The sign-in ended, the internet address changed, the shop was locked, or the register was updated during the outage: no sale is lost.
 - Sales made before midnight and sent after it land on the right day.
 
-## Decisions needed
+## What stage 1 contains
+
+- Migration `20261225120000_CreateOfflineSales`: column `sales.sale_uuid` (unique), tables `offline_devices` and `offline_sales`.
+- **Online sales:** both registers send the open sale's ID with Complete. Completing it again shows the receipt of the saved sale. If the answer was lost, the register says "The last sale was saved as POS 517. Do not ring it up again." the next time it opens (`js/sale_check.js`).
+- **Receiving:** `POST offline_sales/receive` with the header `X-Offline-Device` takes up to 50 sales. The format is described in `OfflineSaleReader`, and the signatures are made by `OfflineSigner`. Each computer has its own signing key.
+- Each sale is answered with `saved`, `held` or `refused`. **Held** means it arrived but cannot be a sale yet, for example because an item does not exist; everything sent is kept, and sending it again tries again. Only `refused` (unknown format, no valid ID, too large) tells the computer to keep its copy.
+- Offline receipt numbers work for returns.
+
+No computer can be registered yet, so nothing can be received until stage 2 adds the settings, the price list, the pass and the list of arrived sales.
+
+## Decisions
+
+1 to 4 were approved as recommended on 2026-12-25. 5 is open and is needed before stage 3; weighed-item barcodes would need to be known before stage 2.
 
 1. **Payments: cash only at first?** Recommended. A card machine with its own connection could be recorded offline too, but if the payment later fails nobody notices, so it is better added after cash has proved itself.
 2. **How long may a computer sell offline: 24 hours?** Recommended. Longer means older prices and more to lose if the computer breaks.

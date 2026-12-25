@@ -2,6 +2,8 @@
 
 return [
     'account_number'                    => 'លេខគណនី',
+    'already_saved'                     => '',
+    'already_saved_open'                => '',
     'add_payment'                       => 'បញ្ជូលរបៀបបង់ប្រាក់',
     'amount_due'                        => 'ទឹកប្រាក់ដែលត្រូវបង់',
     'amount_due_not_covered'            => 'ការទូទាត់មិនគ្របដណ្តប់ចំនួនទឹកប្រាក់ដែលត្រូវបង់ទេ។',

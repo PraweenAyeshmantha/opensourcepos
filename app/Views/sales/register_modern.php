@@ -225,6 +225,7 @@ $posConfig = [
         <?php endif; ?>
     <?= form_close() ?>
     <?= form_open('sales/cancel', ['class' => 'pm-hidden-form', 'id' => 'pm-buttons-form']) ?>
+        <input type="hidden" name="sale_uuid" value="<?= esc($sale_uuid, 'attr') ?>">
     <?= form_close() ?>
 
     <div class="pm-screen pm-screen-cart">
@@ -241,11 +242,12 @@ $posConfig = [
 
     <?php include __DIR__ . '/modern/dialogs.php'; ?>
     <?php if (isset($approval)): ?>
-        <?= view('sales/approval_dialog', ['approval' => $approval, 'dialogClass' => 'pm-modal']) ?>
+        <?= view('sales/approval_dialog', ['approval' => $approval, 'dialogClass' => 'pm-modal', 'sale_uuid' => $sale_uuid]) ?>
     <?php endif; ?>
 </div>
 
 <?php if (empty($registerFragment)): ?>
-<script src="<?= base_url('js/pos_modern.js?v=6') ?>"></script>
+<script src="<?= base_url('js/pos_modern.js?v=7') ?>"></script>
+<?= view('sales/sale_check') ?>
 <?= view('partial/footer') ?>
 <?php endif; ?>
