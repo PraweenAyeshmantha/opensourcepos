@@ -7,6 +7,11 @@
  * @var string $dialogClass  Extra class for the modal, such as pm-modal on the modern register
  * @var string $sale_uuid    The ID of the open sale
  */
+if (isset($approval['code'])) {
+    echo view('sales/redeem_code_dialog', ['code' => $approval['code'], 'dialogClass' => $dialogClass ?? '', 'sale_uuid' => $sale_uuid]);
+
+    return;
+}
 ?>
 <div id="approval-dialog" class="modal fade <?= esc($dialogClass ?? '', 'attr') ?>" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="approval-dialog-title">
     <div class="modal-dialog" role="document"><div class="modal-content">

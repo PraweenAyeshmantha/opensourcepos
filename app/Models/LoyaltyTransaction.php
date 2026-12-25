@@ -146,13 +146,14 @@ class LoyaltyTransaction extends Model
         }
 
         $expiry = model(LoyaltyExpiry::class);
+        $extra  = $moved[self::EARN] > 0 ? model(Sale::class)->extraPoints($saleId) : 0.0;
         $double = $moved[self::EARN] > 0 && $this->db->table('sales_reward_points')->where(['sale_id' => $saleId, 'multiplier >' => 1])->countAllResults() > 0;
 
         return [
             'earned'  => round($moved[self::EARN], 2),
             'used'    => 0.0 - round($moved[self::REDEEM], 2),
             'balance' => $balance,
-        ] + ($double ? ['double' => true] : []) + ($balance > 0 && $expiry->months() > 0 ? ['expires' => $expiry->validUntil($movedAt)] : []);
+        ] + ($double ? ['double' => true] : []) + ($extra > 0 ? ['extra' => $extra] : []) + ($balance > 0 && $expiry->months() > 0 ? ['expires' => $expiry->validUntil($movedAt)] : []);
     }
 
     /**

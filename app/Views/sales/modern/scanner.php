@@ -91,6 +91,7 @@ $functionKeys = [
                                     $details = array_filter([
                                         $item['is_serialized'] && $item['serialnumber'] !== '' ? lang('Sales.serial') . ' ' . $item['serialnumber'] : '',
                                         $item['description'] !== '' && $config['receipt_show_description'] ? $item['description'] : '',
+                                        isset($item_points[$item['item_id']]) ? lang('Promotions.points_offer', [(string) $item_points[$item['item_id']]]) : '',
                                     ]);
                             ?>
                                     <div class="pm-line-sub"><?= esc(implode(' · ', $details)) ?></div>

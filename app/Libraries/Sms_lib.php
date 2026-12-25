@@ -2,76 +2,80 @@
 
 namespace app\Libraries;
 
-use CodeIgniter\Encryption\Encryption;
-use CodeIgniter\Encryption\EncrypterInterface;
 use Config\OSPOS;
 use Config\Services;
-
+use Throwable;
 
 /**
- * SMS library
+ * Sends texts with the store's own account at an SMS company, set in Settings > Email & SMS.
  *
- * Library with utilities to send texts via SMS Gateway (requires proxy implementation)
+ * Only the companies listed here can be used. A free address would let a store make this server call its own network.
  */
-
 class Sms_lib
 {
+    public const TEXT_LK   = 'textlk';
+    public const NOTIFY_LK = 'notifylk';
+
     /**
-     * SMS sending function
-     * Example of use: $response = sendSMS('4477777777', 'My test message');
+     * Company names are not translated.
+     */
+    public const GATEWAYS = [self::TEXT_LK => 'Text.lk', self::NOTIFY_LK => 'Notify.lk'];
+
+    private const TIMEOUT = 8;
+
+    public static function isConfigured(array $settings): bool
+    {
+        $gateway = $settings['msg_gateway'] ?? '';
+
+        return isset(self::GATEWAYS[$gateway])
+            && ! empty($settings['msg_pwd'])
+            && trim((string) ($settings['msg_src'] ?? '')) !== ''
+            && ($gateway !== self::NOTIFY_LK || trim((string) ($settings['msg_uid'] ?? '')) !== '');
+    }
+
+    /**
+     * @param int $phone with the country code, such as 94771234567
+     *
+     * @return bool whether the SMS company accepted the message
      */
     public function sendSMS(int $phone, string $message): bool
     {
-        $config = config(OSPOS::class)->settings;
+        $settings = config(OSPOS::class)->settings;
 
-        $encrypter = Services::encrypter();
-
-        $password = $config['msg_pwd'];
-        if (!empty($password)) {
-            $password = $encrypter->decrypt($password);
+        if (! self::isConfigured($settings) || $phone <= 0 || $message === '') {
+            return false;
         }
 
-        $username = $config['msg_uid'];
-        $originator = $config['msg_src'];
+        try {
+            $key     = (string) Services::encrypter()->decrypt($settings['msg_pwd']);
+            $sender  = trim((string) $settings['msg_src']);
+            $unicode = preg_match('/[^\x00-\x7F]/', $message) === 1;
 
-        $response = false;
+            [$url, $options] = $settings['msg_gateway'] === self::TEXT_LK
+                ? ['https://app.text.lk/api/v3/sms/send', [
+                    'headers' => ['Authorization' => 'Bearer ' . $key, 'Accept' => 'application/json'],
+                    'json'    => ['recipient' => (string) $phone, 'sender_id' => $sender, 'type' => 'plain', 'message' => $message],
+                ]]
+                : ['https://app.notify.lk/api/v1/send', [
+                    'form_params' => ['user_id' => trim((string) $settings['msg_uid']), 'api_key' => $key, 'sender_id' => $sender, 'to' => (string) $phone, 'message' => $message]
+                        + ($unicode ? ['type' => 'unicode'] : []),
+                ]];
 
-        // If any of the parameters is empty return with a false
-        if (empty($username) || empty($password) || empty($phone) || empty($message) || empty($originator)) {    // TODO: This if/else needs to be flipped. and shortened.  No else needed in the code example below.
-            // $parameters = [$username, $password, $phone, $message, $originator];
-            // if (count(array_filter($parameters)) === 5) {
-            //     $response = true;
-            //     $message = rawurlencode($message);
-            // }
-            // echo $username . ' ' . $password . ' ' . $phone . ' ' . $message . ' ' . $originator;
-        } else {
-            $response = true;
-            // TODO: These comments should be moved to the documentation.  As is, they tend to get out of date.
-            // make sure passed string is url encoded
-            $message = rawurlencode($message);    // TODO: $message needs to be passed by reference if you want this line to actually do anything
+            $response = Services::curlrequest()->request('POST', $url, $options + ['timeout' => self::TIMEOUT, 'connect_timeout' => 4, 'http_errors' => false, 'allow_redirects' => false]);
+            $answer   = json_decode((string) $response->getBody(), true);
+        } catch (Throwable $e) {
+            // The message can hold the request, and with it the key.
+            log_message('error', 'SMS not sent: ' . $e::class);
 
-            // Add call to send a message via 3rd party API here
-            // Some examples
-
-            /*
-             * $url = "http://xxx.xxx.xxx.xxx/send_sms?username=$username&password=$password&src=$originator&dst=$phone&msg=$message&dr=1";
-             *
-             * $c = curl_init();
-             * curl_setopt($c, CURLOPT_RETURNTRANSFER, 1);
-             * curl_setopt($c, CURLOPT_URL, $url);
-             * $response = curl_exec($c);
-             * curl_close($c);
-            */
-
-            // This is a textmarketer.co.uk API call, see: http://wiki.textmarketer.co.uk/display/DevDoc/Text+Marketer+Developer+Documentation+-+Wiki+Home
-            /*
-             * $url = 'https://api.textmarketer.co.uk/gateway/'."?username=$username&password=$password&option=xml";
-             * $url .= "&to=$phone&message=".urlencode($message).'&orig='.urlencode($originator);
-             * $fp = fopen($url, 'r');
-             * $response = fread($fp, 1024);
-            */
+            return false;
         }
 
-        return $response;
+        if ($response->getStatusCode() < 300 && ($answer['status'] ?? '') === 'success') {
+            return true;
+        }
+
+        log_message('error', 'SMS refused by {gateway}: HTTP {status}', ['gateway' => $settings['msg_gateway'], 'status' => $response->getStatusCode()]);
+
+        return false;
     }
 }

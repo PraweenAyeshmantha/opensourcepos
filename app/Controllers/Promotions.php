@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Models\Promotion;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
+use Config\OSPOS;
 use DateTimeImmutable;
 
 require_once 'Secure_Controller.php';
@@ -68,6 +69,7 @@ class Promotions extends Secure_Controller
             'items'      => $items,
             'categories' => $categories,
             'editing'    => $editing,
+            'withPoints' => ! empty(config(OSPOS::class)->settings['customer_reward_enable']) || (float) ($editing['bonus_points'] ?? 0) > 0,
         ]);
     }
 
@@ -76,6 +78,9 @@ class Promotions extends Secure_Controller
         $formUrl    = $id === null ? 'promotions' : 'promotions/edit/' . $id;
         $name       = trim((string) $this->request->getPost('name'));
         $percent    = trim((string) $this->request->getPost('percent'));
+        $percent    = $percent === '' ? '0' : $percent;
+        $points     = trim((string) $this->request->getPost('bonus_points'));
+        $points     = $points === '' ? '0' : $points;
         $startsOn   = trim((string) $this->request->getPost('starts_on'));
         $endsOn     = trim((string) $this->request->getPost('ends_on'));
         $targetType = (string) $this->request->getPost('target_type');
@@ -83,7 +88,8 @@ class Promotions extends Secure_Controller
 
         if ($name === '' || mb_strlen($name) > 150
                          || ! preg_match('/^\d{1,3}(?:\.\d{1,4})?$/D', $percent)
-                         || bccomp($percent, '0', 4) <= 0 || bccomp($percent, '100', 4) > 0
+                         || ! preg_match('/^\d{1,5}(?:\.\d{1,2})?$/D', $points)
+                         || (bccomp($percent, '0', 4) <= 0 && bccomp($points, '0', 2) <= 0) || bccomp($percent, '100', 4) > 0
                          || ! $this->validDate($startsOn) || ! $this->validDate($endsOn)
                          || ($startsOn !== '' && $endsOn !== '' && $startsOn > $endsOn)
                          || ! in_array($targetType, ['items', 'categories'], true)
@@ -117,6 +123,7 @@ class Promotions extends Secure_Controller
             return view('promotions/preview', [
                 'name'       => $name,
                 'percent'    => $percent,
+                'points'     => $points,
                 'startsOn'   => $startsOn,
                 'endsOn'     => $endsOn,
                 'targetType' => $targetType,
@@ -128,8 +135,8 @@ class Promotions extends Secure_Controller
 
         $promotion = model(Promotion::class);
         $saved     = $id === null
-            ? $promotion->createWithTargets($name, $percent, $startsOn ?: null, $endsOn ?: null, $targetType, array_values($selectedTargets), (int) $this->employee->get_logged_in_employee_info()->person_id)
-            : $promotion->updateWithTargets($id, $name, $percent, $startsOn ?: null, $endsOn ?: null, $targetType, array_values($selectedTargets));
+            ? $promotion->createWithTargets($name, $percent, $startsOn ?: null, $endsOn ?: null, $targetType, array_values($selectedTargets), (int) $this->employee->get_logged_in_employee_info()->person_id, $points)
+            : $promotion->updateWithTargets($id, $name, $percent, $startsOn ?: null, $endsOn ?: null, $targetType, array_values($selectedTargets), $points);
         if (! $saved) {
             return redirect()->to($formUrl)->with('error', lang('Promotions.save_failed'));
         }

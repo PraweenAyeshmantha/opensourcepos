@@ -2,7 +2,7 @@
 /**
  * Points a sale moved, for receipts and invoices. Styled inline because it is also sent by email.
  *
- * @var array{earned: float, used: float, balance: float, double?: bool, expires?: string}|null $loyaltyPoints
+ * @var array{earned: float, used: float, balance: float, double?: bool, extra?: float, expires?: string}|null $loyaltyPoints
  */
 if (empty($loyaltyPoints)) {
     return;
@@ -11,6 +11,7 @@ if (empty($loyaltyPoints)) {
 $earned = empty($loyaltyPoints['double']) ? 'rewards_earned' : 'rewards_double_earned';
 $rows   = array_filter([
     $earned              => max(0, $loyaltyPoints['earned']),
+    'rewards_extra'      => $loyaltyPoints['extra'] ?? 0,
     'rewards_taken_back' => max(0, -$loyaltyPoints['earned']),
     'rewards_used'       => max(0, $loyaltyPoints['used']),
     'rewards_refunded'   => max(0, -$loyaltyPoints['used']),

@@ -3,6 +3,7 @@
 namespace Tests\Models;
 
 use App\Models\LoyaltyTransaction;
+use App\Models\Promotion;
 use App\Models\Sale;
 use CodeIgniter\Database\Config;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -1051,6 +1052,43 @@ class SaleTest extends CIUnitTestCase
         model(Sale::class)->update($nobody, ['customer_id' => $first], 1);
         $this->assertSame(10.0, $this->rewardBalance($first));
         $this->assertEquals(2, Database::connect()->table('sales_reward_points')->where('sale_id', $saleId)->get()->getRow()->multiplier);
+    }
+
+    public function testExtraPoints_AreGivenPerUnitAndTakenBackByReceipt(): void
+    {
+        $customerId = $this->createRewardCustomer(100, self::BRONZE_TEN_PERCENT);
+        $itemId     = $this->createTestItem(HAS_NO_STOCK);
+        $promotion  = model(Promotion::class);
+        $promotion->createWithTargets('Points', '0', null, null, 'items', [(string) $itemId], 1, '20');
+        $promotionId = $promotion->getInsertID();
+        config(OSPOS::class)->settings = $this->doubleRule() + ['loyalty_tiers' => '0', 'loyalty_spend_per_point' => '100', 'customer_reward_enable' => 1, 'loyalty_expiry_months' => '0'] + config(OSPOS::class)->settings;
+        $sell = function (int $customerId, float $quantity, array $line = []) use ($itemId): int {
+            $status     = (string) COMPLETED;
+            $items      = $this->buildCartLine($itemId, $quantity, 100.00);
+            $items[0]   = $line + $items[0];
+            $salesTaxes = [[], []];
+
+            return model(Sale::class)->save_value(NEW_ENTRY, $status, $items, $customerId, $this->createEmployee(), '', null, null, null, SALE_TYPE_POS,
+                [['payment_type' => lang('Sales.cash'), 'payment_amount' => $quantity * 100, 'cash_refund' => 0, 'cash_adjustment' => 0, 'reference_code' => null]], null, $salesTaxes);
+        };
+
+        // 300 earns 3 points, doubled to 6; the extra 60 are not doubled.
+        $saleId = $sell($customerId, 3);
+        $this->assertSame(166.0, $this->rewardBalance($customerId));
+        $this->assertSame(['earned' => 66.0, 'used' => 0.0, 'balance' => 166.0, 'double' => true, 'extra' => 60.0], model(LoyaltyTransaction::class)->getSaleSummary($saleId, $customerId));
+
+        $withoutCustomer = $sell(NEW_ENTRY, 1);
+        $promotion->update($promotionId, ['active' => 0]);
+
+        // The promotion has ended: a return by receipt still takes back 20 each, one without a receipt does not.
+        $sell($customerId, -1, ['return_receipt' => ['sale_id' => $saleId, 'quantity' => '3']]);
+        $this->assertSame(144.0, $this->rewardBalance($customerId));
+        $sell($customerId, -1);
+        $this->assertSame(142.0, $this->rewardBalance($customerId));
+
+        // A customer added later gets what the items gave on the day of the sale.
+        model(Sale::class)->update($withoutCustomer, ['customer_id' => $customerId], 1);
+        $this->assertSame(164.0, $this->rewardBalance($customerId));
     }
 
     private const TIER_RULE = ['loyalty_earn_mode' => 'amount', 'loyalty_tiers' => '1'];

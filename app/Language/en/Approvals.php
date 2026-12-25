@@ -31,6 +31,7 @@ return [
     'not_allowed'               => 'This employee cannot approve sales.',
     'outcome'                   => 'Outcome',
     'outcome_approved'          => 'Approved by a manager',
+    'outcome_code'              => 'Code from the customer',
     'outcome_failed_auth'       => 'Failed manager sign-in',
     'outcome_self'              => 'Completed by an approver',
     'own_sale'                  => 'Another employee must approve your sale.',

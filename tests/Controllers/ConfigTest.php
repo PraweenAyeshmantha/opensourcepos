@@ -1170,7 +1170,7 @@ class ConfigTest extends CIUnitTestCase
 
     public function testGetIndex_AcceptsEmailTileWithoutAttentionWhenSmsIsSetUp(): void
     {
-        $body = html_entity_decode($this->renderSettings(['protocol' => 'smtp', 'smtp_host' => '', 'msg_uid' => 'sms-user']));
+        $body = html_entity_decode($this->renderSettings(['protocol' => 'smtp', 'smtp_host' => '', 'msg_gateway' => 'notifylk', 'msg_uid' => 'sms-user', 'msg_pwd' => 'set', 'msg_src' => 'MyShop']));
 
         $this->assertMatchesRegularExpression('/<a class="cfg-tile" [^>]*data-cfg-tile="email">(?:(?!data-cfg-tile).)*?<small>SMS<\/small>/s', $body);
     }
@@ -1702,6 +1702,30 @@ class ConfigTest extends CIUnitTestCase
             }
             $this->assertSame([true, '2027-01-02', '2027-01-02'], $save('2027-01-02', '2027-01-02'));
             $this->assertSame([true, '', ''], $save('', ''));
+        } finally {
+            model(Appconfig::class)->batch_save($before);
+        }
+    }
+
+    public function testPostSaveMessage_AcceptsOnlyKnownSmsCompanies(): void
+    {
+        $this->resetSession();
+        $before = array_filter(config(OSPOS::class)->settings, static fn (string $key): bool => str_starts_with($key, 'msg_') || str_starts_with($key, 'loyalty_') || in_array($key, ['protocol', 'customer_reward_enable'], true), ARRAY_FILTER_USE_KEY);
+        $save   = fn (string $page, array $post): bool => json_decode($this->post('/config/' . $page, $post)->getJSON(), true)['success'];
+        $sms    = ['msg_uid' => '', 'msg_pwd' => 'token', 'msg_src' => 'MyShop', 'msg_msg' => ''];
+        $rules  = ['loyalty_earn_mode' => 'amount', 'loyalty_spend_per_point' => '100', 'loyalty_point_value' => '1', 'loyalty_redeem_min_points' => '0', 'loyalty_redeem_max_percent' => '50', 'loyalty_redeem_code' => '1'];
+
+        try {
+            model(Appconfig::class)->batch_save(['protocol' => 'mail', 'msg_gateway' => '', 'loyalty_redeem_code' => '0']);
+            $this->assertFalse($save('saveRewards', $rules));
+
+            $this->assertFalse($save('saveMessage', ['msg_gateway' => 'http://db'] + $sms));
+            $this->assertSame('', config(OSPOS::class)->settings['msg_gateway']);
+            $this->assertTrue($save('saveMessage', ['msg_gateway' => 'textlk'] + $sms));
+            $this->assertSame('textlk', config(OSPOS::class)->settings['msg_gateway']);
+
+            $this->assertTrue($save('saveRewards', $rules));
+            $this->assertSame('1', (string) config(OSPOS::class)->settings['loyalty_redeem_code']);
         } finally {
             model(Appconfig::class)->batch_save($before);
         }

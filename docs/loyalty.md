@@ -15,6 +15,7 @@ Each shop sets these in Settings > Reward. `App\Libraries\LoyaltyRules` does all
 | Fewest Points Used at a Time (`loyalty_redeem_min_points`) | 100 | 0 |
 | Most of a Bill Points Can Pay (`loyalty_redeem_max_percent`) | 50 | 100 |
 | Ask a Manager When Points Are Used (`loyalty_redeem_approval`) | on | off |
+| Send the Customer a Code When Points Are Used (`loyalty_redeem_code`) | off | off |
 
 - Points keep two decimals: a bill of 155 earns 1.55 points.
 - The register offers what the balance, the rules and the bill allow. The cashier can type a smaller amount. The rules
@@ -64,6 +65,23 @@ the sale is given to another customer it shows theirs. Nothing is printed when t
   display then shortens names (Nimal P.), because anyone can type a number. It takes Sri Lankan numbers only.
 - The traditional register finds members in its customer search but cannot add one by number alone.
 
+## Code when points are used
+
+Settings → Reward → Send the Customer a Code When Points Are Used (`loyalty_redeem_code`, off by default). When a sale
+paid with points is completed, the customer gets a 6-digit code and the register asks for it. `App\Libraries\RedeemCode`
+does the work.
+
+- The code goes by SMS and by email, whichever the shop set up under Email & SMS and the customer has. Email needs the
+  shop's own SMTP server; the CloudPOS mail service is not used for customers.
+- SMS uses the shop's own account at Text.lk or Notify.lk (`App\Libraries\Sms_lib`). Only those two addresses can be
+  called, because a free address would let a shop make the server call its own network.
+- A code is valid for five minutes, for one sale, one customer and at most the points it was asked for. A new one can be
+  sent after a minute. Tries and messages are limited per customer and per employee.
+- A correct code replaces the manager approval. The cashier can choose Ask a Manager Instead, and a manager is asked
+  anyway when no code can be sent. An employee with the Approve permission then counts as the manager.
+- Both ways are written to the approvals log (outcome `code` for a customer's code).
+- An employee who can edit customers can change where a code goes, so limit that permission.
+
 ## Automatic tiers
 
 Settings → Reward → Move Members Between Packages Automatically (`loyalty_tiers`, off by default). A package with an amount
@@ -107,6 +125,18 @@ earns twice the points on those days, first and last included, on top of any tie
 - A payment or customer added later uses the rate of the day of the sale.
 - The register shows Double Points next to the member, and the receipt shows Points Earned (Double).
 
+## Extra points on chosen items
+
+Items → Promotions takes **Extra loyalty points for each unit** beside the discount, for items or categories, with the
+same optional dates. The field shows while rewards are on. Leave the discount empty to give points only.
+
+- A promotion for the item itself goes before one for its category; the highest one counts, as with discounts.
+- Extra points are added to the usual ones. Double points and tier bonuses do not multiply them, and they are given
+  even when the bill is paid with points.
+- Each sale line keeps its rate in `sales_items.bonus_points`. A return by receipt takes back that rate; one without a
+  receipt uses the rate of the day.
+- The modern register shows `+20 points` on the line, and the receipt shows Including Extra Points.
+
 ## Correcting points
 
 With rewards on, an employee with the **Adjust Points** permission (`sales_adjust_points`, under Sales) can add or take
@@ -132,9 +162,5 @@ Deleted customers are left out. Both permissions are given to administrators whe
 
 ## Plan
 
-**Phase 3:** corrections by hand and the report of outstanding points are done (1.14.0), and automatic
-tiers (1.16.0), expiry (1.17.0) and double points (1.18.0). Possible later: extra points on chosen items.
-
-**Later: one-time code when redeeming.** Needs an SMS gateway. Redeeming should go through one check that can
-later ask for the code. Until then a mobile number alone is enough to spend points, which is why using them needs a
-manager's approval unless the shop turns that off.
+Phase 3 is done: corrections by hand and the report of outstanding points (1.14.0), automatic tiers (1.16.0), expiry
+(1.17.0), double points (1.18.0), codes when points are used and extra points on items (1.21.0).

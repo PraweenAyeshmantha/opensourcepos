@@ -94,6 +94,11 @@ class LoyaltyRules
         return ! empty($this->config['loyalty_redeem_approval']);
     }
 
+    public function codeRequired(): bool
+    {
+        return ! empty($this->config['loyalty_redeem_code']);
+    }
+
     /**
      * With tiers on, the package percentage is what a member earns on top of the shop's usual points.
      */

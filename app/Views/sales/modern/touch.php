@@ -127,6 +127,9 @@
                                         } else {
                                             echo esc(lang('Sales.pos_each', [to_currency($item['price'])]));
                                         }
+                                        if (isset($item_points[$item['item_id']])) {
+                                            echo ' · ' . esc(lang('Promotions.points_offer', [(string) $item_points[$item['item_id']]]));
+                                        }
                             ?></div>
                                 </td>
                                 <td class="pm-col-qty">

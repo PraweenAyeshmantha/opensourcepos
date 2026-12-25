@@ -1,6 +1,6 @@
 # Offline register: design
 
-Status: approved 2026-12-25. Stage 1 is live as custom build 1.20.0. Stage 2 is built and tested locally, not released. Stages 3 and 4 are not started. Based on register 1.19.0 (`f0a7af938`).
+Status: approved 2026-12-25. Stage 1 is live as custom build 1.20.0. Stage 2 is prepared as custom build 1.22.0, off by default. Stages 3 and 4 are not started. Based on register 1.19.0 (`f0a7af938`).
 
 ## What it does
 
@@ -146,7 +146,7 @@ Each stage is tested and approved before the next.
 
 ## What stage 2 contains
 
-- Migration `20261226000000_AddOfflineRegister`: settings `offline_enabled` and `offline_used`, permission `sales_offline` for administrators. Off by default.
+- Migration `20261226020000_AddOfflineRegister`: settings `offline_enabled` and `offline_used`, permission `sales_offline` for administrators. Off by default.
 - **Setting up a computer:** an administrator opens **Settings > Offline register** on that computer, names it and presses **Set up this computer**. That is also the approval. The computer keeps a secret that the server stores only as a hash.
 - **Browser files** are all in `public/js/offline/`. Shops link the folders of `public` when they are created, so a new file directly in `public` would be missing in existing shops. For the same reason the service worker is served by `offline_sales/worker`, a route without a controller, so that the browser's own update checks never change the session.
   - `worker.js` opens the offline screen when `sales`, `home` or `login` cannot load, answers 502-504, 520-524 or 530, or takes longer than 12 seconds. Forms are never given up on, because one may be saving a sale.

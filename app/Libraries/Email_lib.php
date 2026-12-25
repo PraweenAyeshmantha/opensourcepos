@@ -57,6 +57,16 @@ class Email_lib
     }
 
     /**
+     * Whether the store set up its own mail server, rather than relying on the one of the host.
+     */
+    public static function storeSmtpConfigured(array $settings): bool
+    {
+        return ($settings['protocol'] ?? '') === 'smtp'
+            && trim((string) ($settings['smtp_host'] ?? '')) !== ''
+            && filter_var($settings['email'] ?? '', FILTER_VALIDATE_EMAIL) !== false;
+    }
+
+    /**
      * Email sending function
      * Example of use: $response = sendEmail('john@doe.com', 'Hello', 'This is a message', $filename);
      */

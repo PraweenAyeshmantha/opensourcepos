@@ -21,6 +21,7 @@ class ManagerApproval
     public const OUTCOME_APPROVED    = 'approved';
     public const OUTCOME_SELF        = 'self';
     public const OUTCOME_FAILED_AUTH = 'failed_auth';
+    public const OUTCOME_CODE        = 'code';
     private const SCALE              = 8;
 
     private readonly int $decimals;
