@@ -1,6 +1,6 @@
 # Offline register: design
 
-Status: approved 2026-12-25. Stage 1 is built and tested locally, not released; stages 2 to 4 are not built. Based on register 1.19.0 (`f0a7af938`).
+Status: approved 2026-12-25. Stage 1 is prepared as custom build 1.20.0; stages 2 to 4 are not built. Based on register 1.19.0 (`f0a7af938`).
 
 ## What it does
 

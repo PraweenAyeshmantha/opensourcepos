@@ -2,6 +2,25 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.20.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/offline-register)
+
+Base f0a7af938 (custom build 1.19.0). Migration `20261225120000_CreateOfflineSales` (column `sales.sale_uuid`, unique; tables `offline_devices` and `offline_sales`, empty). No new settings or permissions. See `docs/offline-register-design.md`.
+
+- Register: a sale can no longer be saved twice when the connection drops while it is being completed. Completing it again shows the receipt of the saved sale, and the register says "The last sale was saved as POS 517. Do not ring it up again." the next time it opens. If the sale never arrived, the cart is still there. In both registers.
+- Groundwork for selling offline: the server can receive sales a computer made while offline. No computer can be registered yet, so shops cannot sell offline in this version.
+- Asset versions: `pos_modern.js` v=7, new `sale_check.js` v=1.
+
+**Deploying:** migrate every shop straight after switching the image; in between, sign-in asks for a migration.
+
+**Rolling back to 1.19.0:** with the older image running, do this in every shop's database, or nobody can sign in. The column and tables stay and do no harm; no sales are lost. A sale made in 1.19.0 has no ID, so the protection stops until the next upgrade.
+
+```sql
+CREATE TABLE ospos_migrations_1200 AS SELECT * FROM ospos_migrations WHERE version >= '20261225120000';
+DELETE FROM ospos_migrations WHERE version >= '20261225120000';
+```
+
+Before upgrading again, put the rows back, or the migration fails on a column that exists: `INSERT INTO ospos_migrations SELECT * FROM ospos_migrations_1200; DROP TABLE ospos_migrations_1200;`.
+
 ## 1.19.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/supplier-payables)
 
 Base 151bb85b9 (custom build 1.18.0). Migration `20261225040000_CreateSupplierAccounts` (tables `supplier_cheques` and `supplier_account_entries`; settings `supplier_accounts_after_receiving`, `cheque_reminder_days` = 3 and `cheque_reminder_email` = 1; permission `supplier_payables`, given to administrators). See `docs/supplier-accounts.md`.
