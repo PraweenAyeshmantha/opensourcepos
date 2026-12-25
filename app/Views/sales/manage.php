@@ -8,6 +8,9 @@
  * @var string|null $start_date
  * @var string|null $end_date
  */
+
+use App\Libraries\OfflinePriceList;
+use App\Models\Employee;
 ?>
 
 <?= view('partial/header') ?>
@@ -77,6 +80,9 @@
         <span class="glyphicon glyphicon-print">&nbsp;</span><?= lang('Common.print') ?>
     </button>
     <?= anchor("sales", '<span class="glyphicon glyphicon-shopping-cart">&nbsp;</span>' . lang('Sales.register'), ['class' => 'btn btn-info btn-sm pull-right', 'id' => 'show_sales_button']) ?>
+    <?php if (OfflinePriceList::used($config) && model(Employee::class)->has_grant('sales_offline', (int) session()->get('person_id'))): ?>
+        <?= anchor('offline_sales', '<span class="glyphicon glyphicon-transfer">&nbsp;</span>' . lang('Offline.title'), ['class' => 'btn btn-info btn-sm pull-right', 'id' => 'show_offline_sales_button']) ?>
+    <?php endif; ?>
 </div>
 
 <div id="toolbar">

@@ -300,6 +300,50 @@ final class OfflineSaleTest extends CIUnitTestCase
         $this->assertSame(1, $this->rowsIn('sales_payments', ['sale_id' => $answer['sale_id'], 'payment_type' => lang('Sales.cash_adjustment'), 'payment_amount' => 0.40]));
     }
 
+    /**
+     * A label from the shop's scale holds the price, so CloudPOS never signed it. Reading the label again proves it.
+     */
+    public function testReceive_AcceptsAPriceFromABarcode(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $this->db->table('items')->update(['item_number' => '54321'], ['item_id' => $itemId]);
+        $this->settings(['barcode_formats' => json_encode(['20{I:5}{P:5}'])]);
+        $signed = $this->offlineLine($this->device, $itemId, '1', '100.00', ['discount' => '10']);
+        $line   = static fn (array $changes): array => $changes + ['price' => '250', 'barcode' => '205432100250', 'listed_price' => '100.00', 'listed_discount' => '10'] + $signed;
+        $flags  = fn (array $line, string $paid): array => $this->receive($this->offlineSale($this->device, $this->cashierId, [$line], $paid))['flags'];
+
+        $this->assertSame([], $flags($line([]), '225.00'));
+        $this->assertSame(['price'], $flags($line(['price' => '25']), '22.50'));
+        $this->assertSame(['price'], $flags($line(['discount' => '50']), '125.00'));
+        $this->assertSame(['price'], $flags($line(['barcode' => '209999900250']), '225.00'));
+        $this->assertSame(['price'], $flags($line(['listed_discount' => '90', 'discount' => '90']), '25.00'));
+        $this->assertSame('held', $this->receive($this->offlineSale($this->device, $this->cashierId, [$line(['barcode' => ['x']])], '225.00'))['status']);
+    }
+
+    public function testRetryAndCheck_FinishWhatNeedsAttention(): void
+    {
+        $before = model(OfflineSale::class)->countToCheck();
+        $line   = $this->offlineLine($this->device, 4_000_001);
+        $this->assertSame('held', $this->receive($this->offlineSale($this->device, $this->cashierId, [$line], '100.00'))['status']);
+        $id = (int) model(OfflineSale::class)->latest(1)[0]->offline_sale_id;
+
+        $this->assertFalse(model(OfflineSale::class)->markChecked($id, self::SENDER));
+        $this->assertSame('held', model(OfflineSale::class)->retry($id, self::SENDER)['status']);
+
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $this->db->table('items')->update(['item_id' => 4_000_001], ['item_id' => $itemId]);
+        $this->assertSame('saved', model(OfflineSale::class)->retry($id, self::SENDER)['status']);
+        $this->assertNull(model(OfflineSale::class)->retry($id, self::SENDER));
+        $this->assertSame($before, model(OfflineSale::class)->countToCheck());
+
+        $this->receive($this->offlineSale($this->device, $this->cashierId, [$this->offlineLine($this->device, 4_000_001)], '1.00'));
+        $this->assertSame($before + 1, model(OfflineSale::class)->countToCheck());
+        $id = (int) model(OfflineSale::class)->latest(1)[0]->offline_sale_id;
+        $this->assertTrue(model(OfflineSale::class)->markChecked($id, self::SENDER));
+        $this->assertFalse(model(OfflineSale::class)->markChecked($id, self::SENDER));
+        $this->assertSame($before, model(OfflineSale::class)->countToCheck());
+    }
+
     public function testReceive_WorksWithTablesOn(): void
     {
         $this->settings(['dinner_table_enable' => '1']);

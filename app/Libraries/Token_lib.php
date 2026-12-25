@@ -185,7 +185,19 @@ class Token_lib
         }
     }
 
-    public function parse(string $string, string $pattern, array $tokens = []): array
+    /**
+     * Turns a barcode format into a regular expression whose groups are the returned tokens, in the same order.
+     *
+     * @return array{pattern: string, tokens: list<string>}
+     */
+    public function compile(string $pattern, array $tokens): array
+    {
+        [$pattern, $found] = $this->findTokens($pattern, $tokens);
+
+        return ['pattern' => $pattern, 'tokens' => array_map(static fn (Token $token): string => $token->token_id(), $found)];
+    }
+
+    private function findTokens(string $pattern, array $tokens): array
     {
         $token_tree = $this->scan($pattern);
 
@@ -201,6 +213,12 @@ class Token_lib
             }
         }
 
+        return [$pattern, $found_tokens];
+    }
+
+    public function parse(string $string, string $pattern, array $tokens = []): array
+    {
+        [$pattern, $found_tokens] = $this->findTokens($pattern, $tokens);
         $results = [];
 
         if (preg_match("/$pattern/", $string, $matches)) {

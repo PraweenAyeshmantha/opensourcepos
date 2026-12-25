@@ -1,0 +1,54 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const context = {window: {}};
+vm.runInNewContext(fs.readFileSync('public/js/offline/money.js', 'utf8'), context);
+const {createOfflineMoney, readOfflineBarcode} = context.window;
+const {carts, barcodes} = JSON.parse(fs.readFileSync('tests/JavaScript/offlineCarts.json', 'utf8'));
+
+const shop = (changes = {}) => createOfflineMoney({
+    scale: 4, currency_decimals: 2, cash_decimals: 2, tax_decimals: 2, quantity_decimals: 0, tax_included: false, cash_rounding: 1, cash_rounded: false,
+    number: {decimal: '.', group: ',', prefix: 'Rs', suffix: ''}, ...changes,
+});
+const number = (text) => Number(text).toFixed(6);
+
+test('every cart gives the total that PHP calculated', () => {
+    assert.ok(carts.length > 400);
+    carts.forEach((cart, index) => {
+        const totals = shop(cart.settings).totals(cart.lines);
+        const label = 'cart ' + index + ' ' + JSON.stringify(cart.settings);
+        assert.equal(number(totals.total), number(cart.total), label);
+        assert.equal(number(totals.cash_total), number(cart.cash_total), label);
+        assert.equal(totals.payable, cart.payable, label);
+        assert.deepEqual(Array.from(totals.taxes, (tax) => number(tax.amount)), cart.taxes.map(number), label);
+    });
+});
+
+test('every barcode is read like PHP reads it', () => {
+    assert.ok(barcodes.length > 10);
+    barcodes.forEach((expected) => {
+        const read = readOfflineBarcode(expected.barcode, expected.formats);
+        assert.equal(read.item, expected.item, expected.barcode);
+        assert.equal(Number(read.quantity), Number(expected.quantity), expected.barcode);
+        assert.equal(read.price, expected.price, expected.barcode);
+    });
+});
+
+test('writes and reads amounts the way the shop does', () => {
+    const local = shop();
+    assert.equal(local.currency('1234567.5'), 'Rs1,234,567.50');
+    assert.equal(local.currency('-0.40'), '-Rs0.40');
+    assert.equal(local.read('1,250.5'), '1250.50');
+    assert.equal(local.read(' 1000 '), '1000.00');
+    ['', 'abc', '-5', '1.234', '1e5', '.'].forEach((text) => assert.equal(local.read(text), null, text));
+
+    const german = shop({number: {decimal: ',', group: '.', prefix: '', suffix: ' €'}});
+    assert.equal(german.currency('1234.5'), '1.234,50 €');
+    assert.equal(german.read('1.234,5'), '1234.50');
+});
+
+test('an empty cart costs nothing', () => {
+    assert.equal(shop().totals([]).payable, '0.00');
+});

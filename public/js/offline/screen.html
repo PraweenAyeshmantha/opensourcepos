@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <base href="/">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Offline register</title>
+    <link rel="stylesheet" href="js/offline/screen.css">
+</head>
+<body>
+    <header class="bar" id="bar">
+        <strong data-text="offline">Offline</strong>
+        <span id="bar-prices"></span>
+        <button type="button" class="bar-waiting" id="waiting" hidden></button>
+        <span class="bar-online" id="online" hidden>
+            <span id="online-text"></span>
+            <a class="button" id="online-link"></a>
+        </span>
+    </header>
+    <div class="notices" id="notices" role="status"></div>
+
+    <main class="blocked" id="blocked">
+        <p id="blocked-text">There is no connection.</p>
+        <button type="button" class="button button-main" id="try-again" data-text="try_again">Try again</button>
+    </main>
+
+    <main class="register" id="register" hidden>
+        <section class="find">
+            <form id="search-form">
+                <input type="text" id="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+            </form>
+            <div class="matches" id="matches"></div>
+        </section>
+        <section class="sale">
+            <div class="sale-head">
+                <span id="cashier"></span>
+                <button type="button" class="link" id="clear" data-text="clear">Clear</button>
+            </div>
+            <div class="lines" id="lines"></div>
+            <div class="sums" id="sums"></div>
+            <form class="pay" id="pay-form">
+                <label for="cash" data-text="cash">Cash received</label>
+                <div class="pay-row">
+                    <input type="text" inputmode="decimal" id="cash" autocomplete="off">
+                    <button type="button" class="button" id="exact" data-text="exact">Exact</button>
+                </div>
+                <div class="change" id="change"></div>
+                <button type="submit" class="button button-main button-large" id="complete" data-text="complete">Complete sale</button>
+                <p class="note" data-text="cash_only">Cash only while offline.</p>
+            </form>
+        </section>
+    </main>
+
+    <dialog id="receipt-dialog">
+        <div class="receipt" id="receipt"></div>
+        <div class="dialog-actions">
+            <button type="button" class="button" id="print" data-text="print">Print</button>
+            <button type="button" class="button button-main" id="new-sale" data-text="new_sale">New sale</button>
+        </div>
+    </dialog>
+
+    <dialog id="waiting-dialog">
+        <h2 data-text="sales_made">Sales waiting on this computer</h2>
+        <div class="waiting-list" id="waiting-list"></div>
+        <div class="dialog-actions">
+            <button type="button" class="button" id="save-copy" data-text="save_copy">Save a copy</button>
+            <button type="button" class="button button-main" id="waiting-close">OK</button>
+        </div>
+    </dialog>
+
+    <script src="js/offline/money.js"></script>
+    <script src="js/offline/store.js"></script>
+    <script src="js/offline/screen.js"></script>
+</body>
+</html>

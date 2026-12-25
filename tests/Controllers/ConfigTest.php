@@ -7,6 +7,7 @@ use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use App\Models\Appconfig;
 use App\Models\Employee;
+use App\Models\OfflineDevice;
 use CodeIgniter\HTTP\CURLRequest;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -29,6 +30,11 @@ class ConfigTest extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+    }
+
+    private function signedIn(): static
+    {
+        return $this->withSession(['person_id' => 1, 'menu_group' => 'office']);
     }
 
     protected function resetSession(): void
@@ -125,6 +131,31 @@ class ConfigTest extends CIUnitTestCase
         $this->assertSame('0', (string) config(OSPOS::class)->settings['customer_display_auto_open']);
         $this->assertSame('0', (string) config(OSPOS::class)->settings['customer_display_fullscreen']);
         $this->assertSame('0', (string) config(OSPOS::class)->settings['customer_display_member']);
+    }
+
+    public function testOffline_RegistersAndRemovesAComputerOnlyWhileOn(): void
+    {
+        $this->signedIn()->post('/config/saveOffline', [])->assertStatus(200);
+        $refused = $this->signedIn()->post('/config/addOfflineDevice', ['name' => 'Counter 1']);
+        $this->assertFalse(json_decode($refused->getJSON(), true)['success']);
+
+        $this->signedIn()->post('/config/saveOffline', ['offline_enabled' => '1'])->assertStatus(200);
+        $this->assertFalse(json_decode($this->signedIn()->post('/config/addOfflineDevice', ['name' => ' '])->getJSON(), true)['success']);
+        $device = json_decode($this->signedIn()->post('/config/addOfflineDevice', ['name' => 'Counter 1'])->getJSON(), true)['device'];
+        $this->assertSame('T' . $device['id'], $device['code']);
+        $this->assertSame($device['id'], (int) model(OfflineDevice::class)->findByToken($device['token'])->device_id);
+
+        $page = $this->renderSettings();
+        $this->assertStringContainsString('data-device="' . $device['id'] . '"', $page);
+        $this->assertStringNotContainsString($device['token'], $page);
+
+        $this->signedIn()->post('/config/removeOfflineDevice', ['device_id' => $device['id']])->assertStatus(200);
+        $this->assertNotContains($device['id'], array_map(static fn (object $row): int => (int) $row->device_id, model(OfflineDevice::class)->active()));
+
+        // Turning it off keeps what is needed to send the sales that are still waiting.
+        $this->signedIn()->post('/config/saveOffline', [])->assertStatus(200);
+        $settings = config(OSPOS::class)->settings;
+        $this->assertSame(['0', '1'], [$settings['offline_enabled'], $settings['offline_used']]);
     }
 
     public function testSaveCustomerDisplay_RejectsLongWelcomeLine(): void
@@ -979,7 +1010,7 @@ class ConfigTest extends CIUnitTestCase
 
         $sections = [
             'store_profile' => 'info_tab', 'stock_locations' => 'stock_tab', 'tables' => 'table_tab',
-            'register'      => 'general_tab', 'tax' => 'tax_tab', 'payments' => 'locale_tab', 'rewards' => 'reward_tab', 'approvals' => 'approval_tab', 'customer_display' => 'customer_display_tab',
+            'register'      => 'general_tab', 'tax' => 'tax_tab', 'payments' => 'locale_tab', 'rewards' => 'reward_tab', 'approvals' => 'approval_tab', 'customer_display' => 'customer_display_tab', 'offline' => 'offline_tab',
             'receipt'       => 'receipt_tab', 'invoices' => 'invoice_tab', 'barcodes' => 'barcode_tab',
             'appearance'    => 'general_tab', 'regional' => 'locale_tab', 'shortcuts' => 'shortcuts_tab',
             'email'         => 'email_tabs message_tabs', 'integrations' => 'integrations_tabs', 'ai_assistant' => 'ai_tabs',
@@ -1049,11 +1080,11 @@ class ConfigTest extends CIUnitTestCase
         preg_match_all('/data-cfg-tile="([a-z_]+)">\s*<span class="cfg-tile-art"[^>]*>([^<]+)<\/span>/', $body, $matches);
         $initials = array_combine($matches[1], $matches[2]);
 
-        $this->assertCount(20, $initials);
+        $this->assertCount(21, $initials);
         $this->assertSame(array_values(array_unique($initials)), array_values($initials));
         $this->assertSame([
             'store_profile' => 'SP', 'stock_locations' => 'SL', 'tables' => 'TB',
-            'register'      => 'RG', 'tax' => 'TX', 'payments' => 'PC', 'rewards' => 'RW', 'approvals' => 'MA', 'customer_display' => 'CD',
+            'register'      => 'RG', 'tax' => 'TX', 'payments' => 'PC', 'rewards' => 'RW', 'approvals' => 'MA', 'customer_display' => 'CD', 'offline' => 'OR',
             'receipt'       => 'RC', 'invoices' => 'IQ', 'barcodes' => 'BL',
             'appearance'    => 'AP', 'regional' => 'RE', 'shortcuts' => 'KS', 'email' => 'ES', 'integrations' => 'IN', 'ai_assistant' => 'AI',
             'security' => 'SC', 'system_info'   => 'SI',

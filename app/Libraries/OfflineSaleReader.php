@@ -17,6 +17,7 @@ use Config\OSPOS;
  *     clock_offset  server clock minus computer clock, measured while online
  *     pass          the signed pass, see OfflineSigner
  *     lines         item_id, quantity, price, discount, discount_type, taxes [name, percent], listed_at, signature
+ *                   and, when the barcode held the price: barcode, listed_price, listed_discount
  *     tendered      cash handed over
  *     change        cash given back
  */
@@ -101,6 +102,10 @@ class OfflineSaleReader
         }
 
         if (! in_array($discountType, [PERCENT, FIXED], true) || bccomp($line['discount'], $discountType === PERCENT ? '100' : $line['price'], 6) > 0) {
+            return false;
+        }
+
+        if (isset($line['barcode']) && (! is_string($line['barcode']) || strlen($line['barcode']) > 255 || ! $this->isAmount($line['listed_price'] ?? null) || ! $this->isAmount($line['listed_discount'] ?? null))) {
             return false;
         }
 

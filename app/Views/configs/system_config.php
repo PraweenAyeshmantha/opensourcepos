@@ -50,6 +50,7 @@ foreach ($settingsGroups as $group) {
     <?php endif; ?>
     <div class="tab-pane" id="approval_tab"><?= view('configs/approval_config') ?></div>
     <div class="tab-pane" id="customer_display_tab"><?= view('configs/customer_display_config') ?></div>
+    <div class="tab-pane" id="offline_tab"><?= view('configs/offline_config') ?></div>
     <div class="tab-pane" id="system_tabs"><?= view('configs/system_info') ?></div>
     <div class="tab-pane" id="email_tabs"><?= view('configs/email_config') ?></div>
     <div class="tab-pane" id="message_tabs"><?= view('configs/message_config') ?></div>

@@ -1,6 +1,6 @@
 # Offline register: design
 
-Status: approved 2026-12-25. Stage 1 is prepared as custom build 1.20.0; stages 2 to 4 are not built. Based on register 1.19.0 (`f0a7af938`).
+Status: approved 2026-12-25. Stage 1 is live as custom build 1.20.0. Stage 2 is built and tested locally, not released. Stages 3 and 4 are not started. Based on register 1.19.0 (`f0a7af938`).
 
 ## What it does
 
@@ -28,7 +28,7 @@ The first version sells ordinary items for cash. Everything else waits for the c
 | Works | Waits for the connection |
 | --- | --- |
 | Items with stock, and items without stock tracking | Item kits, serialized items, gift cards, temporary items |
-| Barcode scan, search by name or number | Barcodes with a weight or price inside |
+| Barcode scan, search by name or number, barcodes with a weight or price inside | |
 | Quantity changes, removing a line | Changing a price, cashier discounts, bill discount |
 | The shop's default discount and running promotions | Customer discounts, loyalty points, customer lookup |
 | Item taxes, cash rounding | Destination-based tax (offline is unavailable in those shops) |
@@ -124,7 +124,7 @@ Each stage is tested and approved before the next.
 1. **Foundation, invisible to shops.** Sale IDs that prevent doubles, sale time, tables, receiving sales. Also fixes the "was it saved?" problem for online sales.
 2. **Offline screen** for the first version above, tried in CloudPOS Test only.
 3. **One real shop**, one computer, with the normal register as backup.
-4. **Extras by need:** weighed-item barcodes, kits, card payments on a separate machine, change of cashier with a PIN, iPads.
+4. **Extras by need:** kits, card payments on a separate machine, change of cashier with a PIN, iPads.
 
 ### It is not released until these pass
 
@@ -144,14 +144,35 @@ Each stage is tested and approved before the next.
 - Each sale is answered with `saved`, `held` or `refused`. **Held** means it arrived but cannot be a sale yet, for example because an item does not exist; everything sent is kept, and sending it again tries again. Only `refused` (unknown format, no valid ID, too large) tells the computer to keep its copy.
 - Offline receipt numbers work for returns.
 
-No computer can be registered yet, so nothing can be received until stage 2 adds the settings, the price list, the pass and the list of arrived sales.
+## What stage 2 contains
+
+- Migration `20261226000000_AddOfflineRegister`: settings `offline_enabled` and `offline_used`, permission `sales_offline` for administrators. Off by default.
+- **Setting up a computer:** an administrator opens **Settings > Offline register** on that computer, names it and presses **Set up this computer**. That is also the approval. The computer keeps a secret that the server stores only as a hash.
+- **Browser files** are all in `public/js/offline/`. Shops link the folders of `public` when they are created, so a new file directly in `public` would be missing in existing shops. For the same reason the service worker is served by `offline_sales/worker`, a route without a controller, so that the browser's own update checks never change the session.
+  - `worker.js` opens the offline screen when `sales`, `home` or `login` cannot load, answers 502-504, 520-524 or 530, or takes longer than 12 seconds. Forms are never given up on, because one may be saving a sale.
+  - `link.js` runs on normal pages: refreshes prices every 5 minutes, remembers the open sale, sends waiting sales, and warns when signing out.
+  - `screen.*` is the offline screen, `money.js` the calculation, `store.js` the storage in the browser.
+- After changing any of these files, set `OfflinePriceList::FILES_VERSION`; a test names the new value. Computers would keep the old files otherwise.
+- **`OfflinePriceList`** makes the signed price list (up to 20,000 items). It is signed again at least every hour.
+- **Totals:** `tests/JavaScript/offlineCarts.json` holds 420 carts calculated by PHP. `OfflineCartsTest` fails when PHP changes, `offlineMoney.test.cjs` when the browser differs.
+- **Sales > Offline sales** lists what arrived, with **Mark as checked**, **Try again** for held sales, and **Load a saved copy**.
+
+### Good to know
+
+- A price inside a barcode comes from the shop's scale, so it is not signed. The sale sends the barcode as well, and the server reads it again.
+- Packets with a price inside stay on separate lines, each with its own price.
+- The open sale is carried over in both registers. Lines with a changed price, their own discount or a bill discount are not; the screen names them.
+- A sale keeps its ID when it is carried over. When it arrives, the normal register empties that cart instead of offering it a second time.
+- Signing out removes the prices and the pass from the computer. After that, nobody can sell offline until somebody signs in.
+- Promotions are those of the day the prices were fetched. A promotion that starts or ends at midnight is not noticed offline.
+- The offline receipt has no logo and no barcode. Its number is printed as text and works for returns.
 
 ## Decisions
 
-1 to 4 were approved as recommended on 2026-12-25. 5 is open and is needed before stage 3; weighed-item barcodes would need to be known before stage 2.
+1 to 4 were approved as recommended on 2026-12-25. Weighed-item barcodes were added to stage 2 the same day. The rest of 5 is open and is needed before stage 3.
 
 1. **Payments: cash only at first?** Recommended. A card machine with its own connection could be recorded offline too, but if the payment later fails nobody notices, so it is better added after cash has proved itself.
 2. **How long may a computer sell offline: 24 hours?** Recommended. Longer means older prices and more to lose if the computer breaks.
 3. **Sell when the last known stock is zero?** Recommended: yes, and flag it.
 4. **One cashier for each outage at first?** Recommended. If cashiers change shift during outages, the PIN should move into stage 2.
-5. **Which shop is first, and on what?** It needs the number of registers, computer or tablet, the browser, and whether weighed-item barcodes are used. Those barcodes would move into stage 2.
+5. **Which shop is first, and on what?** It needs the number of registers, computer or tablet, and the browser.

@@ -9,6 +9,7 @@ $routes->get('/', 'Login::index');
 $routes->match(['get', 'post'], 'security', 'AccountSecurity::index');
 $routes->get('login', 'Login::index');
 $routes->post('login', 'Login::index');
+$routes->get('offline_sales/worker', static fn () => \App\Libraries\OfflineWorker::response());
 $routes->post('migrate', 'Login::migrate');
 
 $routes->get('ai_chat', 'Ai_chat::getIndex');

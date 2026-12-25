@@ -9,6 +9,7 @@ use App\Libraries\CustomerDisplay;
 use App\Libraries\Mailchimp_lib;
 use App\Libraries\LoyaltyRules;
 use App\Libraries\ManagerApproval;
+use App\Libraries\OfflinePriceList;
 use App\Libraries\Receiving_lib;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
@@ -19,6 +20,7 @@ use App\Models\Customer_rewards;
 use App\Models\Dinner_table;
 use App\Models\Item;
 use App\Models\Module;
+use App\Models\OfflineDevice;
 use App\Models\Enums\Rounding_mode;
 use App\Models\Stock_location;
 use App\Models\Tax;
@@ -392,6 +394,9 @@ class Config extends Secure_Controller
                         CustomerDisplay::fullscreen($config) ? lang('Config.customer_display_fullscreen') : '',
                         lang('Config.customer_display_images_count', [count(CustomerDisplay::images($config)), CustomerDisplay::MAX_IMAGES]),
                     ]
+                    : [$off]],
+                'offline' => [['offline_tab'], OfflinePriceList::enabled($config)
+                    ? [$on, lang('Offline.computers') . ': ' . count(model(OfflineDevice::class)->active())]
                     : [$off]],
             ],
             'documents' => [
@@ -1964,6 +1969,46 @@ class Config extends Secure_Controller
             'removeLabel' => lang('Config.customer_display_remove'),
             'countLabel'  => lang('Config.customer_display_images_count', [count($images), CustomerDisplay::MAX_IMAGES]),
         ]);
+    }
+
+    public function postSaveOffline(): ResponseInterface
+    {
+        $enabled = $this->request->getPost('offline_enabled') === null ? '0' : '1';
+        // offline_used stays on, so computers can still send their sales after the feature is turned off.
+        $success = $this->appconfig->batch_save(['offline_enabled' => $enabled] + ($enabled === '1' ? ['offline_used' => '1'] : []));
+
+        return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
+    }
+
+    /**
+     * Lets the computer that asks sell offline. It receives its secret here, once.
+     *
+     * @noinspection PhpUnused
+     */
+    public function postAddOfflineDevice(): ResponseInterface
+    {
+        $name = trim((string) $this->request->getPost('name'));
+
+        if ($name === '' || ! OfflinePriceList::enabled($this->config) || (new OfflinePriceList($this->config))->blockedReason() !== null) {
+            return $this->response->setJSON(['success' => false]);
+        }
+
+        $device = model(OfflineDevice::class)->register($name, (int) $this->employee->get_logged_in_employee_info()->person_id);
+
+        return $this->response->setHeader('Cache-Control', 'no-store')->setJSON([
+            'success' => true,
+            'device'  => ['id' => $device['device_id'], 'code' => $device['code'], 'token' => $device['token'], 'name' => mb_substr($name, 0, 100)],
+        ]);
+    }
+
+    /**
+     * @noinspection PhpUnused
+     */
+    public function postRemoveOfflineDevice(): ResponseInterface
+    {
+        model(OfflineDevice::class)->remove((int) $this->request->getPost('device_id'));
+
+        return $this->response->setJSON(['success' => true, 'message' => lang('Offline.removed')]);
     }
 
     public function postSaveSecurity(): ResponseInterface

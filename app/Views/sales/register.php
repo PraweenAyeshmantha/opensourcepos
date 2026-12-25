@@ -1904,6 +1904,7 @@ helper('url');
 </div>
 
 <?php if (empty($registerFragment)): ?>
+<?= view('sales/offline_cart', ['cart' => $cart, 'mode' => $mode, 'sale_uuid' => $sale_uuid]) ?>
 <?= view('sales/sale_check') ?>
 <?= view('partial/footer') ?>
 <?php endif; ?>

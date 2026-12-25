@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Libraries\OfflinePriceList;
 use App\Libraries\OfflineSaleReader;
 use App\Libraries\OfflineSigner;
+use App\Libraries\Token_lib;
 use CodeIgniter\Model;
 use Throwable;
 
@@ -105,6 +107,59 @@ class OfflineSale extends Model
         $sales = $this->db->table($this->table)->select('sale_id')->where('offline_number', $number)->where('sale_id IS NOT NULL')->limit(2)->get()->getResult();
 
         return count($sales) === 1 ? (int) $sales[0]->sale_id : null;
+    }
+
+    /**
+     * What arrived, newest first, with everything that still needs somebody at the top.
+     *
+     * @return list<object>
+     */
+    public function latest(int $limit): array
+    {
+        return $this->db->table($this->table . ' o')
+            ->select('o.offline_sale_id, o.offline_number, o.sale_id, o.made_at, o.received_at, o.flags, o.held_reason, o.checked_at, d.name AS device, d.code')
+            ->select("TRIM(CONCAT(p.first_name, ' ', p.last_name)) AS cashier, TRIM(CONCAT(c.first_name, ' ', c.last_name)) AS checker", false)
+            ->join('offline_devices d', 'd.device_id = o.device_id')
+            ->join('people p', 'p.person_id = o.employee_id', 'left')
+            ->join('people c', 'c.person_id = o.checked_by', 'left')
+            ->orderBy("(o.checked_at IS NULL AND (o.flags <> '' OR o.sale_id IS NULL))", 'DESC', false)
+            ->orderBy('o.offline_sale_id', 'DESC')
+            ->limit($limit)->get()->getResult();
+    }
+
+    public function countToCheck(): int
+    {
+        return $this->db->table($this->table)->where('checked_at', null)
+            ->groupStart()->where('flags <>', '')->orWhere('sale_id', null)->groupEnd()
+            ->countAllResults();
+    }
+
+    /**
+     * Notes who looked at a sale. A held sale is not a sale yet, so it stays on the list until it is.
+     */
+    public function markChecked(int $offlineSaleId, int $employeeId): bool
+    {
+        $this->db->table($this->table)->where('sale_id IS NOT NULL')->where('checked_at', null)
+            ->update(['checked_by' => $employeeId, 'checked_at' => date('Y-m-d H:i:s')], ['offline_sale_id' => $offlineSaleId]);
+
+        return $this->db->affectedRows() === 1;
+    }
+
+    /**
+     * Tries again to save a sale that was held, from the copy that was kept.
+     *
+     * @return array{status: string, sale_id: int|null, flags: list<string>, reason: string|null}|null null when it is not held
+     */
+    public function retry(int $offlineSaleId, int $senderId): ?array
+    {
+        $row = $this->db->table($this->table)->select('payload, device_id')->where('offline_sale_id', $offlineSaleId)->where('sale_id', null)->get()->getRow();
+
+        if ($row === null) {
+            return null;
+        }
+        $device = $this->db->table('offline_devices')->where('device_id', $row->device_id)->get()->getRow();
+
+        return $this->receive($device, json_decode($row->payload, true), $senderId);
     }
 
     /**
@@ -286,7 +341,7 @@ class OfflineSale extends Model
                 return null;
             }
 
-            if (! $signer->isPriceSigned($line, $line['signature']) || $madeAt - $line['listed_at'] > OfflineSigner::MAX_HOURS * 3600) {
+            if (! $this->isPriceIssued($line, $signer) || $madeAt - $line['listed_at'] > OfflineSigner::MAX_HOURS * 3600) {
                 $flags[] = self::FLAG_PRICE;
             }
 
@@ -310,6 +365,27 @@ class OfflineSale extends Model
         }
 
         return $lines;
+    }
+
+    /**
+     * Whether CloudPOS issued this price. A price inside a barcode comes from the shop's scale instead: then the
+     * barcode is read again, and the signature proves the discount and the taxes.
+     */
+    private function isPriceIssued(array $line, OfflineSigner $signer): bool
+    {
+        if (! isset($line['barcode'])) {
+            return $signer->isPriceSigned($line, $line['signature']);
+        }
+
+        $quantity = $price = null;
+        $item     = $line['barcode'];
+        (new Token_lib())->parse_barcode($quantity, $price, $item);
+        $found = $price === null ? '' : model(Item::class)->get_info_by_id_or_number((string) $item);
+
+        return $found !== '' && (int) $found->item_id === $line['item_id']
+            && bccomp((string) $price, $line['price'], 6) === 0
+            && bccomp(OfflinePriceList::cappedDiscount($line['listed_discount'], $line['discount_type'], $line['price']), $line['discount'], 6) === 0
+            && $signer->isPriceSigned(['price' => $line['listed_price'], 'discount' => $line['listed_discount']] + $line, $line['signature']);
     }
 
     private function payments(array $sale, string $rounding): array

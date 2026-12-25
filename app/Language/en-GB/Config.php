@@ -491,6 +491,7 @@ return [
     'settings_section_email'                    => 'Email & SMS',
     'settings_section_integrations'             => 'Integrations',
     'settings_section_invoices'                 => 'Invoices & quotes',
+    'settings_section_offline'                  => 'Offline register',
     'settings_section_payments'                 => 'Payments & currency',
     'settings_section_receipt'                  => 'Receipt',
     'settings_section_regional'                 => 'Regional',

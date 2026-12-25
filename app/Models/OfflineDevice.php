@@ -44,6 +44,27 @@ class OfflineDevice extends Model
         return $this->db->table($this->table)->where('token_hash', hash('sha256', $token))->get()->getRow();
     }
 
+    /**
+     * @return list<object>
+     */
+    public function active(): array
+    {
+        return $this->db->table($this->table)->select('device_id, name, code, created_at, ready_at')->where('removed_at', null)->orderBy('device_id')->get()->getResult();
+    }
+
+    public function findByCode(string $code): ?object
+    {
+        return $this->db->table($this->table)->where('code', $code)->get()->getRow();
+    }
+
+    /**
+     * Notes that the computer has just received the prices.
+     */
+    public function markReady(int $deviceId): void
+    {
+        $this->db->table($this->table)->update(['ready_at' => date('Y-m-d H:i:s')], ['device_id' => $deviceId]);
+    }
+
     public function remove(int $deviceId): void
     {
         $this->db->table($this->table)->where('removed_at', null)->update(['removed_at' => date('Y-m-d H:i:s')], ['device_id' => $deviceId]);

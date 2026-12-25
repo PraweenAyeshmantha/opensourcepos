@@ -9,6 +9,7 @@
  */
 
 use App\Libraries\CustomerDisplay;
+use App\Libraries\OfflinePriceList;
 use Config\OSPOS;
 use Config\Services;
 
@@ -22,7 +23,7 @@ $autoCollapse = $activeModule === 'sales';
 ?>
 <link rel="stylesheet" href="<?= base_url('css/app_rail.css?v=3') ?>">
 <link rel="stylesheet" href="<?= base_url('css/app_shell.css?v=4') ?>">
-<?php if (in_array($activeModule, ['home', 'employees', 'attributes', 'expenses_categories', 'customers', 'suppliers', 'supplier_accounts', 'items', 'item_kits', 'purchase_orders', 'security'], true)) : ?>
+<?php if (in_array($activeModule, ['home', 'employees', 'attributes', 'expenses_categories', 'customers', 'suppliers', 'supplier_accounts', 'items', 'item_kits', 'purchase_orders', 'offline_sales', 'security'], true)) : ?>
     <link rel="stylesheet" href="<?= base_url('css/people_lists.css?v=5') ?>">
 <?php endif; ?>
 <?php if ($activeModule === 'sales' && CustomerDisplay::enabled(config(OSPOS::class)->settings)) : ?>
@@ -44,7 +45,11 @@ $autoCollapse = $activeModule === 'sales';
         html:not(.config-ready) .tab-content > .tab-pane:not(#system_tab) { display: none !important; }
     </style>
 <?php endif; ?>
-<template id="app-shell-rail"><?= view('partial/app_rail', ['activeModule' => $activeModule === 'supplier_accounts' ? 'suppliers' : $activeModule, 'allowed_modules' => $allowed_modules, 'user_info' => $user_info]) ?></template>
+<template id="app-shell-rail"><?= view('partial/app_rail', ['activeModule' => match ($activeModule) {
+    'supplier_accounts' => 'suppliers',
+    'offline_sales'     => 'sales',
+    default             => $activeModule,
+}, 'allowed_modules' => $allowed_modules, 'user_info' => $user_info]) ?></template>
 <script>
     (function() {
         const html = document.documentElement;
@@ -128,3 +133,6 @@ $autoCollapse = $activeModule === 'sales';
     })();
 </script>
 <?= view('partial/cloudpos_plan') ?>
+<?php if (OfflinePriceList::used(config(OSPOS::class)->settings)) : ?>
+    <?= view('partial/offline_link', ['user_info' => $user_info]) ?>
+<?php endif; ?>

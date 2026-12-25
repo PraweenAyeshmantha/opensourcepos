@@ -211,6 +211,7 @@ $posConfig = [
 
 <div id="sales-register" class="pm pm-<?= esc($posLayout, 'attr') ?>">
     <script type="application/json" class="pm-config"><?= json_encode($posConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
+    <?= view('sales/offline_cart', ['cart' => $cart, 'mode' => $mode, 'sale_uuid' => $sale_uuid]) ?>
     <div class="pm-flash" hidden>
         <?php if (isset($error)): ?><span data-type="danger"><?= esc($error) ?></span><?php endif; ?>
         <?php if (! empty($warning)): ?><span data-type="warning"><?= esc($warning) ?></span><?php endif; ?>
