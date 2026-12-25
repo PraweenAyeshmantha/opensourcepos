@@ -57,11 +57,20 @@
             return element ? JSON.parse(element.textContent) : null;
         }
 
+        let remembered = null;
+
+        // A page that is being left can run this after the next page did. It must not bring back its older sale, so it
+        // only writes what changed on it.
         function rememberSale() {
             try {
                 const sale = openSale();
+                const now = JSON.stringify(sale);
+                if (now === remembered) {
+                    return;
+                }
+                remembered = now;
                 if (sale && sale.lines.length) {
-                    window.localStorage.setItem(cartKey, JSON.stringify(sale));
+                    window.localStorage.setItem(cartKey, now);
                 } else {
                     window.localStorage.removeItem(cartKey);
                 }

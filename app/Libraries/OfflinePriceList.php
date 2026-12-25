@@ -19,7 +19,7 @@ class OfflinePriceList
      * Names the files in public/js/offline that the browser keeps. tests/JavaScript/offlineFiles.test.cjs fails when
      * a file changed and this did not; without a new value, computers would keep the old files.
      */
-    public const FILES_VERSION = 'd37b051236e0';
+    public const FILES_VERSION = 'd2ea917b9923';
 
     // More would make the list too large to download every few minutes.
     private const MAX_ITEMS = 20_000;

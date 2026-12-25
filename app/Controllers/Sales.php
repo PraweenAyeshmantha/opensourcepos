@@ -1107,6 +1107,7 @@ class Sales extends Secure_Controller
         }
         $itemIdentifier = $this->request->getPost('item', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         $this->token_lib->parse_barcode($quantity, $price, $itemIdentifier);
+        $hasLabelPrice = $price !== null;
         $mode = $this->sale_lib->get_mode();
         $quantity = ($mode == 'return') ? -$quantity : $quantity;
         $itemLocation = $this->sale_lib->get_sale_location();
@@ -1182,7 +1183,7 @@ class Sales extends Secure_Controller
             $printOption = PRINT_ALL; // Always include in list of items on invoice // TODO: This variable is never used in the code
 
             if (!empty($kitItemId)) {
-                if (!$this->sale_lib->add_item($kitItemId, $itemLocation, $quantity, $discount, $discountType, PRICE_MODE_KIT, $kitPriceOption, $kitPrintOption, $price)) {
+                if (!$this->sale_lib->add_item($kitItemId, $itemLocation, $quantity, $discount, $discountType, PRICE_MODE_KIT, $kitPriceOption, $kitPrintOption, $price, hasLabelPrice: $hasLabelPrice)) {
                     $data['error'] = lang('Sales.unable_to_add_item');
                 } else {
                     $data['warning'] = $this->sale_lib->out_of_stock($itemKitId, $itemLocation);
@@ -1197,7 +1198,7 @@ class Sales extends Secure_Controller
                 $data['warning'] = $stockWarning;
             }
         } else {
-            if ($itemIdentifier == '' || !$this->sale_lib->add_item($itemIdentifier, $itemLocation, $quantity, $discount, $discountType, PRICE_MODE_STANDARD, null, null, $price, saleItemName: $editorName, preserveBillDiscount: false, selectedItemId: $selectedItem === null ? null : (int) $selectedItem->item_id)) {
+            if ($itemIdentifier == '' || !$this->sale_lib->add_item($itemIdentifier, $itemLocation, $quantity, $discount, $discountType, PRICE_MODE_STANDARD, null, null, $price, saleItemName: $editorName, preserveBillDiscount: false, selectedItemId: $selectedItem === null ? null : (int) $selectedItem->item_id, hasLabelPrice: $hasLabelPrice)) {
                 $data['error'] = lang('Sales.unable_to_add_item');
             } else {
                 $this->sale_lib->applyPromotionToItem((int) $itemIdentifier);

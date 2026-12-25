@@ -1130,7 +1130,7 @@ class Sale_lib
      * @param bool|null $line
      * @return bool
      */
-    public function add_item(string &$item_id, int $item_location, string $quantity = '1', string &$discount = '0.0', int $discount_type = 0, int $price_mode = PRICE_MODE_STANDARD, ?int $kit_price_option = null, ?int $kit_print_option = null, ?string $price_override = null, ?string $description = null, ?string $serialnumber = null, ?int $sale_id = null, bool $include_deleted = false, ?bool $print_option = null, ?bool $line = null, ?string $saleItemName = null, string $billDiscount = '0', bool $preserveBillDiscount = true, ?int $selectedItemId = null): bool
+    public function add_item(string &$item_id, int $item_location, string $quantity = '1', string &$discount = '0.0', int $discount_type = 0, int $price_mode = PRICE_MODE_STANDARD, ?int $kit_price_option = null, ?int $kit_print_option = null, ?string $price_override = null, ?string $description = null, ?string $serialnumber = null, ?int $sale_id = null, bool $include_deleted = false, ?bool $print_option = null, ?bool $line = null, ?string $saleItemName = null, string $billDiscount = '0', bool $preserveBillDiscount = true, ?int $selectedItemId = null, bool $hasLabelPrice = false): bool
     {
         $item_info = $selectedItemId === null
             ? $this->item->get_info_by_id_or_number($item_id, $include_deleted)
@@ -1204,7 +1204,8 @@ class Sale_lib
                 $maxkey = $item['line'];
             }
 
-            if (!$item_info->allow_separate_sale_lines && $saleItemName === null && !isset($item['restored_bill_discount']) && $item['item_id'] == $item_id && $item['item_location'] == $item_location) {    // TODO: === ?
+            // A packet with a price on its label stays on its own line, because its price is not the item's.
+            if (!$hasLabelPrice && empty($item['has_label_price']) && !$item_info->allow_separate_sale_lines && $saleItemName === null && !isset($item['restored_bill_discount']) && $item['item_id'] == $item_id && $item['item_location'] == $item_location) {    // TODO: === ?
                 $itemalreadyinsale = true;
                 $updatekey = $item['line'];
                 if (!$item_info->is_serialized) {
@@ -1275,6 +1276,10 @@ class Sale_lib
                     'tax_category_id'       => $item_info->tax_category_id
                 ]
             ];
+
+            if ($hasLabelPrice) {
+                $item[$insertkey]['has_label_price'] = true;
+            }
 
             // Add to existing array
             $items += $item;

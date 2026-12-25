@@ -4,6 +4,7 @@ namespace Tests\Libraries;
 
 use App\Libraries\Token_lib;
 use CodeIgniter\Test\CIUnitTestCase;
+use Config\OSPOS;
 
 class Token_libTest extends CIUnitTestCase
 {
@@ -310,5 +311,39 @@ class Token_libTest extends CIUnitTestCase
         $this->assertNotEmpty($result);
         $this->assertStringNotContainsString('%h', $result);
         $this->assertMatchesRegularExpression('/Month: [A-Za-z]{3}/', $result);
+    }
+
+    /**
+     * @dataProvider provideParseBarcode_ReadsEveryFormatWhateverTheirOrder
+     */
+    public function testParseBarcode_ReadsEveryFormatWhateverTheirOrder(string $barcode, string $item, float $quantity, ?float $price): void
+    {
+        $config   = config(OSPOS::class);
+        $previous = $config->settings;
+        $weight   = '02{I:5}{W:5}';
+        $label    = '20{I:5}{P:5}';
+
+        try {
+            foreach ([[$weight, $label], [$label, $weight]] as $formats) {
+                $config->settings['barcode_formats'] = json_encode($formats);
+                $readQuantity = $readPrice = null;
+                $readItem     = $barcode;
+                $this->tokenLib->parse_barcode($readQuantity, $readPrice, $readItem);
+                $this->assertSame($item, $readItem);
+                $this->assertEqualsWithDelta($quantity, (float) $readQuantity, 0.0001);
+                $this->assertSame($price, $readPrice === null ? null : (float) $readPrice);
+            }
+        } finally {
+            $config->settings = $previous;
+        }
+    }
+
+    public static function provideParseBarcode_ReadsEveryFormatWhateverTheirOrder(): iterable
+    {
+        yield 'weight label' => ['0212345015007', '12345', 1.5, null];
+        yield 'price label' => ['2054321004505', '54321', 1.0, 450.0];
+        // Holds "02" from its second digit on, but starts like a price label.
+        yield 'price label that contains the other prefix' => ['2021234004505', '21234', 1.0, 450.0];
+        yield 'ordinary barcode' => ['4791234567890', '4791234567890', 1.0, null];
     }
 }

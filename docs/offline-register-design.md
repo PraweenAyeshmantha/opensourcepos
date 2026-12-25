@@ -160,7 +160,8 @@ Each stage is tested and approved before the next.
 ### Good to know
 
 - A price inside a barcode comes from the shop's scale, so it is not signed. The sale sends the barcode as well, and the server reads it again.
-- Packets with a price inside stay on separate lines, each with its own price.
+- Packets with a price inside stay on separate lines, each with its own price, here and in the normal register.
+- With several barcode formats, the one found closest to the start of the barcode counts, then the first in the settings. `Token_lib::parse_barcode()` and `money.js` do the same.
 - The open sale is carried over in both registers. Lines with a changed price, their own discount or a bill discount are not; the screen names them.
 - A sale keeps its ID when it is carried over. When it arrives, the normal register empties that cart instead of offering it a second time.
 - Signing out removes the prices and the pass from the computer. After that, nobody can sell offline until somebody signs in.

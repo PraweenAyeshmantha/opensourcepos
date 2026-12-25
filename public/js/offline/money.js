@@ -199,29 +199,30 @@
     }
 
     /*
-     * Reads a barcode that holds a weight or a price, in the same steps as Token_lib::parse_barcode(). Later formats
-     * are tried on what the earlier ones left, and the last format decides the quantity and the price.
+     * Reads a barcode that holds a weight or a price, like Token_lib::parse_barcode(): the format found closest to the
+     * start of the barcode counts, then the first in the settings.
      */
     function readBarcode(barcode, formats) {
-        const result = {item: barcode, quantity: '1', price: null};
+        let best = null;
+        let tokens = [];
         formats.forEach((format) => {
             let match = null;
             try {
-                match = new RegExp(format.pattern).exec(result.item);
+                match = new RegExp(format.pattern).exec(barcode);
             } catch (error) {
                 // A format that the server cannot use either.
             }
-            const found = {};
-            if (match) {
-                format.tokens.forEach((token, index) => {
-                    found[token] = match[index + 1];
-                });
+            if (match && (best === null || match.index < best.index)) {
+                best = match;
+                tokens = format.tokens;
             }
-            result.quantity = found.W === undefined ? '1' : write(divide(parse(found.W), parse('1000'), 3));
-            result.item = found.I ?? result.item;
-            result.price = found.P === undefined ? null : String(BigInt(found.P));
         });
-        return result;
+        const found = Object.fromEntries(tokens.map((token, index) => [token, best[index + 1]]));
+        return {
+            item: found.I ?? barcode,
+            quantity: found.W === undefined ? '1' : write(divide(parse(found.W), parse('1000'), 3)),
+            price: found.P === undefined ? null : String(BigInt(found.P)),
+        };
     }
 
     window.createOfflineMoney = createOfflineMoney;

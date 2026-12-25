@@ -166,22 +166,31 @@ class Token_lib
         return $token_tree;
     }
 
+    /**
+     * Reads the weight or the price inside a scale label. When several formats fit, the one found closest to the
+     * start of the barcode counts, because a format may also fit by chance further on; then the first in the settings.
+     */
     public function parse_barcode(?string &$quantity, ?string &$price, ?string &$item_id_or_number_or_item_kit_or_receipt): void
     {
         $config = config(OSPOS::class)->settings;
         $barcode_formats = json_decode($config['barcode_formats']);
         $barcode_tokens = Token::get_barcode_tokens();
 
+        $quantity = 1;
+
         if (!empty($barcode_formats)) {
+            $best = null;
             foreach ($barcode_formats as $barcode_format) {
-                $parsed_results = $this->parse($item_id_or_number_or_item_kit_or_receipt, $barcode_format, $barcode_tokens);
-                $quantity = (isset($parsed_results['W'])) ? (int) $parsed_results['W'] / 1000 : 1;
-                $item_id_or_number_or_item_kit_or_receipt = (isset($parsed_results['I'])) ?
-                    $parsed_results['I'] : $item_id_or_number_or_item_kit_or_receipt;
-                $price = (isset($parsed_results['P'])) ? (double) $parsed_results['P'] : null;
+                $found = $this->match($item_id_or_number_or_item_kit_or_receipt, $barcode_format, $barcode_tokens);
+                if ($found !== null && ($best === null || $found['position'] < $best['position'])) {
+                    $best = $found;
+                }
             }
-        } else {
-            $quantity = 1;
+
+            $parsed_results = $best['tokens'] ?? [];
+            $quantity = (isset($parsed_results['W'])) ? (int) $parsed_results['W'] / 1000 : 1;
+            $item_id_or_number_or_item_kit_or_receipt = $parsed_results['I'] ?? $item_id_or_number_or_item_kit_or_receipt;
+            $price = (isset($parsed_results['P'])) ? (double) $parsed_results['P'] : null;
         }
     }
 
@@ -218,18 +227,26 @@ class Token_lib
 
     public function parse(string $string, string $pattern, array $tokens = []): array
     {
-        [$pattern, $found_tokens] = $this->findTokens($pattern, $tokens);
-        $results = [];
+        return $this->match($string, $pattern, $tokens)['tokens'] ?? [];
+    }
 
-        if (preg_match("/$pattern/", $string, $matches)) {
-            foreach ($found_tokens as $token) {
-                $index = array_search($token, $found_tokens);
-                $match = $matches[$index + 1];
-                $results[$token->token_id()] = $match;
-            }
+    /**
+     * @return array{position: int, tokens: array<string, string>}|null Null when the pattern does not fit.
+     */
+    private function match(string $string, string $pattern, array $tokens): ?array
+    {
+        [$pattern, $found_tokens] = $this->findTokens($pattern, $tokens);
+
+        if (!preg_match("/$pattern/", $string, $matches, PREG_OFFSET_CAPTURE)) {
+            return null;
         }
 
-        return $results;
+        $results = [];
+        foreach ($found_tokens as $index => $token) {
+            $results[$token->token_id()] = $matches[$index + 1][0];
+        }
+
+        return ['position' => $matches[0][1], 'tokens' => $results];
     }
 
     private function generate(array $used_tokens, array $tokens, array &$tokens_to_replace, array &$token_values, bool $save = true): void

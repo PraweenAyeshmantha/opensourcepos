@@ -1835,6 +1835,36 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertEqualsWithDelta(10, (float) $xpath->query('//input[@name="discount"]')->item(0)->getAttribute('value'), 0.001);
     }
 
+    public function testPostAdd_KeepsPacketsWithTheirOwnPriceApart(): void
+    {
+        $config   = config(OSPOS::class);
+        $previous = $config->settings;
+        $config->settings['barcode_formats'] = json_encode(['20{I:5}{P:5}']);
+
+        try {
+            $itemId = $this->createTestItem(HAS_NO_STOCK);
+            Database::connect()->table('items')->where('item_id', $itemId)->update(['unit_price' => '900', 'item_number' => '54321']);
+            $this->loginAs($this->createCashierEmployee());
+
+            foreach (['2054321004505', '2054321006202', '2054321004505', '54321', '54321'] as $barcode) {
+                $this->post('/sales/add', ['item' => $barcode])->assertStatus(200);
+                // Each request of a test starts a new session, so the open sale is carried over.
+                $this->withSession($_SESSION);
+            }
+
+            $lines = array_map(static fn (array $line): array => [(float) $line['quantity'], (float) $line['price'], (float) $line['total']], array_values(Services::session()->get('sales_cart')));
+            $this->assertSame([
+                [1.0, 450.0, 450.0],
+                [1.0, 620.0, 620.0],
+                [1.0, 450.0, 450.0],
+                // Pieces without a price of their own are still counted together.
+                [2.0, 900.0, 1800.0],
+            ], $lines);
+        } finally {
+            $config->settings = $previous;
+        }
+    }
+
     public function testPostAdd_UsesSelectedIdWhenBarcodeMatchesAnotherId(): void
     {
         $barcodeOwner = $this->createTestItem(HAS_NO_STOCK);
