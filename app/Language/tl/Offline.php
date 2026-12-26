@@ -71,6 +71,8 @@ return [
     'screen_back_online'    => '',
     'screen_back_button'    => '',
     'screen_finish_first'   => '',
+    'screen_still_offline'  => '',
+    'screen_leave_confirm'  => '',
     'screen_sign_in'        => '',
     'screen_sign_in_button' => '',
     'screen_search'         => '',

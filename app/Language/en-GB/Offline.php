@@ -71,6 +71,8 @@ return [
     'screen_back_online'    => 'The connection is back.',
     'screen_back_button'    => 'Go back to the register',
     'screen_finish_first'   => 'Finish or clear this sale first, then go back to the register.',
+    'screen_still_offline'  => 'There is still no connection. Try again in a moment.',
+    'screen_leave_confirm'  => 'This sale is not finished. Remove its items and go back to the register?',
     'screen_sign_in'        => 'The connection is back. Sign in to send your sales.',
     'screen_sign_in_button' => 'Sign in',
     'screen_search'         => 'Scan or search for an item',

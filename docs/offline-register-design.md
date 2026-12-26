@@ -20,7 +20,7 @@ The first version sells ordinary items for cash. Everything else waits for the c
 1. The register notices it cannot reach the server and offers **Continue offline**. If the page itself will not load, the offline screen opens instead.
 2. An orange bar says: "Offline. Prices from 10:42. 3 sales waiting to be sent." Items already in the cart are carried over.
 3. Scan or search, change quantity, take cash, see the change due, print the receipt.
-4. When the connection is back, the cashier finishes the current sale and goes back to the normal register. Waiting sales are sent in the background: "12 sales sent, 1 to check".
+4. When the connection is back, the cashier finishes the current sale and goes back to the normal register. The button for this is always there: it checks the connection first, and asks before it drops an open sale. Waiting sales are sent in the background: "12 sales sent, 1 to check".
 5. If the sign-in has ended meanwhile, the bar says "Sign in to send 12 sales". They stay on the computer until then.
 
 ### Available offline in the first version

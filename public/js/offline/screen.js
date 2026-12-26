@@ -27,6 +27,7 @@
     let lastSale = null;
     let asking = null;
     let connection = 'offline';
+    let stillOffline;
     let files;
     let fontsReady;
 
@@ -50,7 +51,7 @@
     }
 
     function notice(message, danger = false) {
-        element('notices').appendChild(make('div', danger ? 'is-danger' : '', message));
+        return element('notices').appendChild(make('div', danger ? 'is-danger' : '', message));
     }
 
     // Writes a time the way the shop does, in the shop's time zone. The format is PHP's.
@@ -113,8 +114,9 @@
     const lineTotal = (line) => soldLines(line).reduce((total, sold) => money.add(total, money.lineTotal(sold)), '0');
 
     function keepCart() {
-        store.set('cart', cart.lines.length ? cart : null).catch(() => {});
+        const kept = store.set('cart', cart.lines.length ? cart : null).catch(() => {});
         renderCart();
+        return kept;
     }
 
     function lineOf(item, quantity, extra = {}) {
@@ -648,17 +650,17 @@
             element('waiting').hidden = waiting.length === 0;
             element('waiting').textContent = text('waiting', String(waiting.length));
         }
+        const signIn = connection === 'sign_in';
+        element('go-back').classList.toggle('button-main', online);
+        element('go-back').textContent = signIn ? (text('sign_in_button') || 'Sign in') : (text('back_button') || 'Go back to the register');
         if (!online) {
             return;
         }
+        stillOffline?.remove();
         const open = Boolean(cart?.lines.length) || busy;
-        const signIn = connection === 'sign_in';
         element('online-hint').hidden = !open && !signIn;
         element('online-text').textContent = text('back_online') || 'The connection is back.';
         element('online-hint').textContent = text(open ? 'finish_first' : 'sign_in');
-        element('online-link').textContent = text(signIn ? 'sign_in_button' : 'back_button') || 'Continue';
-        element('online-link').href = root + (signIn ? 'login' : 'sales');
-        element('online-link').hidden = open;
     }
 
     async function ping() {
@@ -673,6 +675,29 @@
         if (list && !element('register').hidden) {
             maySell();
         }
+    }
+
+    // Always possible, so nobody is stuck here. The connection is checked first, because the last check may be old.
+    async function goBack() {
+        element('go-back').disabled = true;
+        await ping();
+        element('go-back').disabled = false;
+        if (connection === 'offline') {
+            stillOffline?.remove();
+            stillOffline = notice(text('still_offline') || 'There is still no connection. Try again in a moment.');
+            return;
+        }
+        if (busy) {
+            return; // The sale is being stored.
+        }
+        if (cart?.lines.length) {
+            if (!window.confirm(text('leave_confirm') || 'This sale is not finished. Remove its items and go back to the register?')) {
+                return;
+            }
+            cart = newCart();
+            await keepCart();
+        }
+        window.location.assign(root + (connection === 'sign_in' ? 'login' : 'sales'));
     }
 
     // --- Opening ----------------------------------------------------------------------------------------------------
@@ -820,6 +845,8 @@
         element('try-again').addEventListener('click', () => window.location.assign(root + 'sales'));
         setInterval(ping, PING_EVERY);
         window.addEventListener('online', ping);
+        document.addEventListener('visibilitychange', () => document.hidden || ping()); // Browsers slow down hidden tabs.
+        element('go-back').addEventListener('click', goBack);
         ping();
 
         try {
