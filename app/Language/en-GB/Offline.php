@@ -36,7 +36,7 @@ return [
     'flag_duplicate'        => 'Already completed online, so it was not counted again',
     'settings_title'        => 'Offline register',
     'enable'                => 'Allow selling without a connection',
-    'enable_help'           => 'Cash sales of ordinary items continue on computers you set up here, for up to 24 hours. They are sent when the connection is back. Turning this off still accepts sales that are waiting.',
+    'enable_help'           => 'Cash sales continue on computers you set up here, for up to 24 hours. They are sent when the connection is back. Turning this off still accepts sales that are waiting.',
     'blocked_tax'           => 'Offline selling is not available while destination-based tax is on.',
     'blocked_size'          => 'Offline selling is not available for more than 20,000 items.',
     'this_computer'         => 'This computer',
