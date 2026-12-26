@@ -138,6 +138,7 @@ class Offline_sales extends Secure_Controller
             'pass'       => $pass,
             'expires_at' => $signer->readPass($pass)['expires_at'],
             'cashier'    => trim("{$employee->first_name} {$employee->last_name}"),
+            'one_off'    => $this->employee->has_grant('items', $this->employeeId()),
             'device'     => ['code' => $device->code, 'name' => $device->name],
         ]);
     }

@@ -9,13 +9,23 @@
     <link rel="stylesheet" href="js/offline/screen.css">
 </head>
 <body>
-    <header class="bar" id="bar">
-        <strong data-text="offline">Offline</strong>
-        <span id="bar-prices"></span>
-        <button type="button" class="bar-waiting" id="waiting" hidden></button>
-        <span class="bar-online" id="online" hidden>
-            <span id="online-text"></span>
-            <a class="button" id="online-link"></a>
+    <header class="bar">
+        <strong class="bar-shop" id="shop"></strong>
+        <span class="bar-state" id="offline">
+            <span class="pill">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.7M19 13a10 10 0 0 0-2.6-1.8M2 9a15 15 0 0 1 4.6-2.8M22 9A15 15 0 0 0 11 5M12 20h.01"/></svg>
+                <span data-text="offline">Offline</span>
+            </span>
+            <span class="bar-note" id="bar-prices"></span>
+        </span>
+        <span class="bar-state" id="online" role="status" hidden>
+            <span class="pill pill-online" id="online-text"></span>
+            <span class="bar-note" id="online-hint"></span>
+            <a class="button button-main" id="online-link"></a>
+        </span>
+        <span class="bar-end">
+            <button type="button" class="button" id="waiting" hidden></button>
+            <span class="bar-note" id="cashier"></span>
         </span>
     </header>
     <div class="notices" id="notices" role="status"></div>
@@ -27,36 +37,78 @@
 
     <main class="register" id="register" hidden>
         <section class="find">
-            <form id="search-form">
-                <input type="text" id="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-            </form>
+            <div class="find-row">
+                <form class="search" id="search-form">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+                    <input type="text" id="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+                </form>
+                <button type="button" class="button button-tall" id="one-off" data-text="one_off" hidden>One-off item</button>
+            </div>
+            <div class="chips" id="categories"></div>
             <div class="matches" id="matches"></div>
         </section>
         <section class="sale">
-            <div class="sale-head">
-                <span id="cashier"></span>
-                <button type="button" class="link" id="clear" data-text="clear">Clear</button>
-            </div>
-            <div class="lines" id="lines"></div>
-            <div class="sums" id="sums"></div>
-            <form class="pay" id="pay-form">
-                <label for="cash" data-text="cash">Cash received</label>
-                <div class="pay-row">
-                    <input type="text" inputmode="decimal" id="cash" autocomplete="off">
-                    <button type="button" class="button" id="exact" data-text="exact">Exact</button>
+            <div class="step" id="step-cart">
+                <div class="sale-head">
+                    <h1 data-text="current_sale">Current sale</h1>
+                    <button type="button" class="link" id="clear" data-text="clear">Clear</button>
                 </div>
-                <div class="change" id="change"></div>
+                <div class="lines" id="lines"></div>
+                <div class="sale-foot">
+                    <div id="sums"></div>
+                    <button type="button" class="button button-main button-large" id="take-cash" data-text="take_cash">Take cash</button>
+                    <p class="note" id="cart-note"></p>
+                </div>
+            </div>
+            <form class="step step-scroll" id="step-pay" hidden>
+                <button type="button" class="link link-back" id="back">← <span data-text="back_to_sale">Back to the sale</span></button>
+                <div class="sum sum-total"><span data-text="to_pay">To pay</span><span id="to-pay"></span></div>
+                <label class="field"><span data-text="cash">Cash received</span>
+                    <input type="text" inputmode="decimal" id="cash" autocomplete="off">
+                </label>
+                <div class="quick" id="quick"></div>
+                <div class="keys" id="keys"></div>
+                <div class="change" id="change" role="status"></div>
                 <button type="submit" class="button button-main button-large" id="complete" data-text="complete">Complete sale</button>
-                <p class="note" data-text="cash_only">Cash only while offline.</p>
             </form>
+            <div class="step step-scroll" id="step-done" hidden>
+                <div class="done">
+                    <h1 data-text="saved">Sale saved on this computer</h1>
+                    <span class="muted" data-text="change">Change due</span>
+                    <strong id="done-change"></strong>
+                </div>
+                <div class="done-receipt" id="done-receipt"></div>
+                <div class="done-actions">
+                    <button type="button" class="button button-large" id="print" data-text="print">Print</button>
+                    <button type="button" class="button button-main button-large" id="new-sale" data-text="new_sale">New sale</button>
+                </div>
+            </div>
         </section>
     </main>
 
+    <dialog id="ask-dialog" aria-labelledby="ask-title">
+        <form id="ask-form">
+            <h2 id="ask-title"></h2>
+            <p class="ask-help" id="ask-help"></p>
+            <label class="field" id="ask-text-field"><span id="ask-text-label"></span>
+                <input type="text" id="ask-text" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field" id="ask-amount-field"><span id="ask-amount-label"></span>
+                <input type="text" inputmode="decimal" id="ask-amount" autocomplete="off">
+            </label>
+            <p class="ask-problem" id="ask-problem" role="alert"></p>
+            <div class="dialog-actions">
+                <button type="button" class="button button-tall" id="ask-cancel" data-text="cancel">Cancel</button>
+                <button type="submit" class="button button-main button-tall" id="ask-add"></button>
+            </div>
+        </form>
+    </dialog>
+
     <dialog id="receipt-dialog">
-        <div class="receipt" id="receipt"></div>
+        <div class="old-receipt" id="old-receipt"></div>
         <div class="dialog-actions">
-            <button type="button" class="button" id="print" data-text="print">Print</button>
-            <button type="button" class="button button-main" id="new-sale" data-text="new_sale">New sale</button>
+            <button type="button" class="button" id="print-old" data-text="print">Print</button>
+            <button type="button" class="button button-main" id="receipt-close">OK</button>
         </div>
     </dialog>
 
@@ -68,6 +120,8 @@
             <button type="button" class="button button-main" id="waiting-close">OK</button>
         </div>
     </dialog>
+
+    <div class="paper" id="paper"></div>
 
     <script src="js/offline/money.js"></script>
     <script src="js/offline/store.js"></script>

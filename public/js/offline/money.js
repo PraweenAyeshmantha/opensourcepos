@@ -194,6 +194,9 @@
             },
             add: (a, b) => write(add(parse(a), parse(b), Math.max(scale, 3))),
             subtract: (a, b) => write(subtract(parse(a), parse(b), Math.max(scale, 3))),
+            multiply: (a, b) => write(multiply(parse(a), parse(b), Math.max(scale, 3))),
+            // How many pieces an amount buys, cut off like Sale_lib::get_quantity_sold().
+            pieces: (amount, price) => write(divide(parse(amount), parse(price), settings.quantity_decimals)),
             compare: (a, b) => compare(parse(a), parse(b)),
         };
     }

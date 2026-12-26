@@ -13,7 +13,7 @@ The first version sells ordinary items for cash. Everything else waits for the c
 1. **A sale the customer paid for is never lost or refused.** If something looks wrong when it arrives, it is saved as it happened and flagged for someone to check.
 2. **A sale is never counted twice**, however often it is sent.
 3. **What the customer paid is the truth.** A price changed during the outage does not change a finished sale.
-4. **Being offline never gives a cashier more power** than being online: no price changes, no discounts of their own, no refunds.
+4. **Being offline never gives a cashier more power** than being online: no price changes, except for items made for it, no discounts of their own, no refunds.
 
 ## What the cashier sees
 
@@ -27,7 +27,7 @@ The first version sells ordinary items for cash. Everything else waits for the c
 
 | Works | Waits for the connection |
 | --- | --- |
-| Items with stock, and items without stock tracking | Item kits, serialized items, gift cards, temporary items |
+| All items: with and without stock tracking, serialized, amount entry, kits, one-off items, prices below zero | Selling gift cards |
 | Barcode scan, search by name or number, barcodes with a weight or price inside | |
 | Quantity changes, removing a line | Changing a price, cashier discounts, bill discount |
 | The shop's default discount and running promotions | Customer discounts, loyalty points, customer lookup |
@@ -156,6 +156,15 @@ Each stage is tested and approved before the next.
 - **`OfflinePriceList`** makes the signed price list (up to 20,000 items). It is signed again at least every hour.
 - **Totals:** `tests/JavaScript/offlineCarts.json` holds 420 carts calculated by PHP. `OfflineCartsTest` fails when PHP changes, `offlineMoney.test.cjs` when the browser differs.
 - **Sales > Offline sales** lists what arrived, with **Mark as checked**, **Try again** for held sales, and **Load a saved copy**.
+
+### All items and the new screen (1.23.0)
+
+- **Serialized items** ask for the serial number. It may be left empty, like in the normal register.
+- **Amount-entry items** ask for the amount. With a listed price the amount decides the quantity, as online. When that does not come out even, or there is no price, one piece is sold for the amount: `typed` in the sale. The server accepts that only for amount-entry items.
+- **Kits** are listed with their parts, each with its own signed price and discount. `OfflinePriceListTest` compares them with what `Sale_lib` adds. The server saves the parts, as it does online. A kit with a deleted part cannot be sold offline.
+- **One-off items** need the permission to add items, as online. The server creates the temporary item when the sale arrives, with the shop's default taxes.
+- **Prices below zero** get no discount. A sale with a total below zero cannot be completed offline, because that is a refund.
+- Typed prices and one-off items are shown under **Sales > Offline sales**, but are not something to check.
 
 ### Good to know
 

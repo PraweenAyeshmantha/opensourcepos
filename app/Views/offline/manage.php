@@ -62,6 +62,11 @@
                                 <?php foreach ($flags as $flag) { ?>
                                     <div><?= lang('Offline.flag_' . $flag) ?></div>
                                 <?php } ?>
+                                <?php foreach (['typed_price', 'one_off'] as $note) { ?>
+                                    <?php if ($sale->{'has_' . $note}) { ?>
+                                        <div class="pl-sub"><?= lang('Offline.note_' . $note) ?></div>
+                                    <?php } ?>
+                                <?php } ?>
                                 <?php if ($sale->sale_id === null) { ?>
                                     <div><?= lang($sale->held_reason === 'item' ? 'Offline.held_item' : 'Offline.held_other') ?></div>
                                 <?php } ?>

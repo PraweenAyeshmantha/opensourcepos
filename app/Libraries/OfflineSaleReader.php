@@ -17,7 +17,10 @@ use Config\OSPOS;
  *     clock_offset  server clock minus computer clock, measured while online
  *     pass          the signed pass, see OfflineSigner
  *     lines         item_id, quantity, price, discount, discount_type, taxes [name, percent], listed_at, signature
- *                   and, when the barcode held the price: barcode, listed_price, listed_discount
+ *                   and, when the price is not the listed one: listed_price, listed_discount, and either the barcode
+ *                   that held it, or typed (true) when the cashier typed the amount of an amount-entry item
+ *                   Optional: serial, and hidden (true) for parts of a kit that the receipt leaves out.
+ *                   A one-off item has one_off (true), item_id 0, an empty signature and a name.
  *     tendered      cash handed over
  *     change        cash given back
  */
@@ -26,6 +29,9 @@ class OfflineSaleReader
     public const VERSION    = 1;
     private const MAX_LINES = 500;
     private const MAX_TAXES = 20;
+
+    // The length of sales_items.serialnumber.
+    private const MAX_SERIAL = 30;
 
     /**
      * @return string|null what is wrong, or null when the sale can be read
@@ -93,11 +99,27 @@ class OfflineSaleReader
         $discountType = $line['discount_type'] ?? null;
         $taxes        = $line['taxes'] ?? null;
 
-        if (! is_int($line['item_id'] ?? null) || $line['item_id'] < 1 || ! is_int($line['listed_at'] ?? null) || ! is_string($line['signature'] ?? null)) {
+        if (isset($line['one_off'])) {
+            if ($line['one_off'] !== true || ($line['item_id'] ?? null) !== 0 || ! is_string($line['name'] ?? null) || trim($line['name']) === '' || mb_strlen($line['name']) > 255) {
+                return false;
+            }
+        } elseif (! is_int($line['item_id'] ?? null) || $line['item_id'] < 1) {
             return false;
         }
 
-        if (! $this->isAmount($line['quantity'] ?? null) || bccomp($line['quantity'], '0', 6) <= 0 || ! $this->isAmount($line['price'] ?? null) || ! $this->isAmount($line['discount'] ?? null)) {
+        if ((isset($line['typed']) && $line['typed'] !== true) || (isset($line['hidden']) && ! is_bool($line['hidden']))) {
+            return false;
+        }
+
+        if (isset($line['serial']) && (! is_string($line['serial']) || mb_strlen($line['serial']) > self::MAX_SERIAL)) {
+            return false;
+        }
+
+        if (! is_int($line['listed_at'] ?? null) || ! is_string($line['signature'] ?? null)) {
+            return false;
+        }
+
+        if (! $this->isAmount($line['quantity'] ?? null) || bccomp($line['quantity'], '0', 6) <= 0 || ! $this->isPrice($line['price'] ?? null) || ! $this->isAmount($line['discount'] ?? null)) {
             return false;
         }
 
@@ -105,7 +127,11 @@ class OfflineSaleReader
             return false;
         }
 
-        if (isset($line['barcode']) && (! is_string($line['barcode']) || strlen($line['barcode']) > 255 || ! $this->isAmount($line['listed_price'] ?? null) || ! $this->isAmount($line['listed_discount'] ?? null))) {
+        if (isset($line['barcode']) && (! is_string($line['barcode']) || strlen($line['barcode']) > 255)) {
+            return false;
+        }
+
+        if ((isset($line['barcode']) || isset($line['typed'])) && (! $this->isPrice($line['listed_price'] ?? null) || ! $this->isAmount($line['listed_discount'] ?? null))) {
             return false;
         }
 
@@ -120,6 +146,14 @@ class OfflineSaleReader
         }
 
         return true;
+    }
+
+    /**
+     * An item can have a price below zero, such as a bottle that is brought back.
+     */
+    private function isPrice(mixed $value): bool
+    {
+        return is_string($value) && $this->isAmount(str_starts_with($value, '-') ? substr($value, 1) : $value);
     }
 
     private function isAmount(mixed $value): bool

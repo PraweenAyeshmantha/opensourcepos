@@ -19,7 +19,7 @@ class OfflinePriceList
      * Names the files in public/js/offline that the browser keeps. tests/JavaScript/offlineFiles.test.cjs fails when
      * a file changed and this did not; without a new value, computers would keep the old files.
      */
-    public const FILES_VERSION = 'd2ea917b9923';
+    public const FILES_VERSION = '661d9d6b2ca9';
 
     // More would make the list too large to download every few minutes.
     private const MAX_ITEMS = 20_000;
@@ -73,9 +73,13 @@ class OfflinePriceList
             return ['version' => $current, 'listed_at' => $listedAt, 'items' => null, 'settings' => null];
         }
 
+        $sign = static fn (array $line): array => $line + ['signature' => $signer->signPrice(['item_id' => $line['id'], 'listed_at' => $now] + $line)];
+
         foreach ($items as &$item) {
-            if (! $item['blocked']) {
-                $item['signature'] = $signer->signPrice(['item_id' => $item['id'], 'listed_at' => $now] + $item);
+            if (isset($item['parts'])) {
+                $item['parts'] = array_map($sign, $item['parts']);
+            } else {
+                $item = $sign($item);
             }
         }
         unset($item);
@@ -84,8 +88,29 @@ class OfflinePriceList
     }
 
     /**
-     * Items that need more than a quantity and a price are listed without one, so the cashier is told why they
-     * cannot be sold instead of "not found".
+     * The taxes of an item that is not in the shop's list: those a new item starts with.
+     *
+     * @return list<array{name: string, percent: string}>
+     */
+    public function oneOffTaxes(): array
+    {
+        $taxes = [];
+
+        foreach ([1, 2] as $number) {
+            $rate = $this->config["default_tax_{$number}_rate"] ?? '';
+
+            if (is_numeric($rate) && $rate > 0) {
+                $taxes[] = ['name' => (string) $this->config["default_tax_{$number}_name"], 'percent' => bcadd((string) $rate, '0', 3)];
+            }
+        }
+
+        return $taxes;
+    }
+
+    /**
+     * Everything the register can sell, kits last. "ask" is what the cashier has to type: the serial number, or the
+     * amount. An item that only stands for a kit is not listed, but its own barcode still finds it. One-off items of
+     * earlier sales are left out.
      */
     private function items(int $locationId): array
     {
@@ -95,9 +120,10 @@ class OfflinePriceList
         $type     = (int) ($this->config['default_sales_discount_type'] ?? PERCENT) === FIXED ? FIXED : PERCENT;
 
         $rows = $db->table('items i')
-            ->select('i.item_id, i.name, i.pack_name, i.item_number, i.unit_price, i.stock_type, i.item_type, i.is_serialized, i.allow_separate_sale_lines, i.category, q.quantity')
+            ->select('i.item_id, i.name, i.pack_name, i.item_number, i.unit_price, i.stock_type, i.item_type, i.is_serialized, i.allow_separate_sale_lines, i.category, i.reorder_level, q.quantity')
             ->join('item_quantities q', 'q.item_id = i.item_id AND q.location_id = ' . $locationId, 'left')
             ->where('i.deleted', 0)
+            ->where('i.item_type <>', ITEM_TEMP)
             ->orderBy('i.name')->orderBy('i.item_id')
             ->get()->getResult();
 
@@ -108,13 +134,18 @@ class OfflinePriceList
             $taxes += model(Item_taxes::class)->getInfoMultiple($ids);
         }
 
-        return array_map(function (object $row) use ($discount, $type, $taxes, $promotions): array {
+        $items = array_map(function (object $row) use ($discount, $type, $taxes, $promotions): array {
             $price   = (string) $row->unit_price;
             $chosen  = ['value' => $discount, 'type' => $type];
             $percent = $promotions[(int) $row->item_id] ?? null;
 
             if ($percent !== null && bccomp($price, '0', 4) >= 0) {
                 $chosen = PromotionDiscount::choose($price, $discount, $type, $percent);
+            }
+
+            // Money that is given back, such as a bottle deposit, is never made less by a discount.
+            if (bccomp($price, '0', 4) < 0) {
+                $chosen = ['value' => '0', 'type' => PERCENT];
             }
 
             return [
@@ -127,9 +158,105 @@ class OfflinePriceList
                 'taxes'         => array_map(static fn (array $tax): array => ['name' => (string) $tax['name'], 'percent' => (string) $tax['percent']], array_values($taxes[(int) $row->item_id] ?? [])),
                 'stock'         => (int) $row->stock_type === HAS_STOCK ? (string) ($row->quantity ?? '0') : null,
                 'separate'      => (bool) $row->allow_separate_sale_lines,
-                'blocked'       => (int) $row->item_type !== ITEM || (bool) $row->is_serialized || bccomp($price, '0', 4) < 0,
+                'category'      => (string) $row->category,
+                'reorder'       => (string) $row->reorder_level,
+                'ask'           => match (true) {
+                    (int) $row->item_type === ITEM_AMOUNT_ENTRY => 'amount',
+                    (bool) $row->is_serialized                  => 'serial',
+                    default                                     => null,
+                },
+                'listed' => (int) $row->item_type !== ITEM_KIT,
             ];
         }, $rows);
+
+        return [...$items, ...$this->kits($rows, $items, $discount, $type)];
+    }
+
+    /**
+     * Kits with the price and discount of each part, worked out like Sales::postAdd() and Sale_lib::add_item() do.
+     * OfflinePriceListTest compares the two. A kit with a part that no longer exists is blocked: the register would
+     * sell it without that part, which nobody notices offline.
+     */
+    private function kits(array $rows, array $items, string $defaultDiscount, int $defaultType): array
+    {
+        $db        = Database::connect();
+        $rows      = array_column($rows, null, 'item_id');
+        $items     = array_column($items, null, 'id');
+        $contents  = [];
+        $itemsRows = $db->table('item_kit_items')->select('item_kit_id, item_id, quantity')->orderBy('kit_sequence')->orderBy('item_id')->get()->getResult();
+
+        foreach ($itemsRows as $row) {
+            $contents[(int) $row->item_kit_id][] = $row;
+        }
+
+        return array_map(function (object $kit) use ($rows, $items, $contents, $defaultDiscount, $defaultType): array {
+            $discount = $defaultDiscount;
+            $type     = (int) $kit->kit_discount_type;
+
+            if ($type !== $defaultType || $kit->kit_discount > $discount) {
+                $discount = bcadd((string) $kit->kit_discount, '0', 4);
+            }
+
+            // Sale_lib::add_item_kit() takes both options as yes or no, so 2 becomes 1 for everything but the kit itself.
+            $sold = array_map(static fn (object $row): array => [(int) $row->item_id, (string) $row->quantity, (int) (bool) $kit->price_option, (int) (bool) $kit->print_option], $contents[(int) $kit->item_kit_id] ?? []);
+
+            if (! empty($kit->item_id)) {
+                array_unshift($sold, [(int) $kit->item_id, '1', (int) $kit->price_option, (int) $kit->print_option]);
+            }
+
+            $parts = [];
+
+            foreach ($sold as [$itemId, $quantity, $priceOption, $printOption]) {
+                if (isset($rows[$itemId])) {
+                    $parts[] = $this->kitPart($rows[$itemId], $items[$itemId], $quantity, $priceOption, $printOption, $discount, $type);
+                }
+            }
+
+            return [
+                'id'      => 'KIT ' . $kit->item_kit_id,
+                'name'    => (string) $kit->name,
+                'number'  => empty($this->config['allow_duplicate_barcodes']) ? (string) $kit->item_kit_number : '',
+                'stock'   => null,
+                'ask'     => null,
+                'listed'  => true,
+                'blocked' => $parts === [] || count($parts) !== count($sold),
+                'parts'   => $parts,
+            ];
+        }, $db->table('item_kits')->orderBy('name')->orderBy('item_kit_id')->get()->getResult());
+    }
+
+    /**
+     * @param string $discount what is left of a fixed discount; each part takes its share
+     */
+    private function kitPart(object $row, array $item, string $quantity, int $priceOption, int $printOption, string &$discount, int $type): array
+    {
+        $isKit  = (int) $row->item_type === ITEM_KIT;
+        $priced = $priceOption === PRICE_OPTION_ALL
+            || ($priceOption === PRICE_OPTION_KIT && $isKit)
+            || ($priceOption === PRICE_OPTION_KIT_STOCK && (int) $row->stock_type === HAS_STOCK);
+        $price = $priced ? $item['price'] : '0.00';
+        $taken = bccomp($price, '0', 4) === 0 ? '0' : $discount;
+
+        if ($type === FIXED) {
+            $taken    = self::cappedDiscount($taken, FIXED, $price);
+            $discount = bccomp($taken, $price, 4) === 0 && bccomp($price, '0', 4) !== 0 ? bcsub($discount, $taken, 4) : '0';
+        }
+
+        $negative = bccomp($price, '0', 4) < 0;
+
+        return [
+            'id'            => $item['id'],
+            'name'          => $item['name'],
+            'quantity'      => $quantity,
+            'price'         => $price,
+            'discount'      => $negative ? '0' : $taken,
+            'discount_type' => $negative ? PERCENT : $type,
+            'taxes'         => $item['taxes'],
+            'own'           => $isKit,
+            'hidden'        => ! ($printOption === PRINT_ALL
+                || ($printOption === PRINT_KIT && $isKit)
+                || ($printOption === PRINT_PRICED && bccomp($price, '0', 4) > 0)),
+        ];
     }
 
     /**
@@ -212,7 +339,9 @@ class OfflinePriceList
                 'font_size'     => (int) ($this->config['receipt_font_size'] ?? 12),
                 'show_taxes'    => ! empty($this->config['receipt_show_taxes']),
             ],
-            'texts' => $texts,
+            'one_off_taxes' => $this->oneOffTaxes(),
+            'pinned'        => array_values(array_filter((array) json_decode((string) ($this->config['pos_pinned_items'] ?? ''), true), is_string(...))),
+            'texts'         => $texts,
         ];
     }
 

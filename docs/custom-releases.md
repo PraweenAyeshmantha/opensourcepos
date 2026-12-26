@@ -2,6 +2,18 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.23.0 (minor) - prepared 2026-12-26 (CloudPOS hosted register, branch feature/offline-register)
+
+Base bc0d3f190 (custom build 1.22.0). No migration and no new settings. See `docs/offline-register-design.md`.
+
+- Offline register: every kind of item can be sold. Serialized items ask for the serial number, amount-entry items for the amount, kits sell as one line, and items with a price below zero (such as a bottle deposit) take money off the total. Employees who may add items can sell a one-off item.
+- Offline register: new screen that looks like the touch register, with item tiles, categories and pinned items, a separate cash step with a number pad, and the change shown large.
+- **Sales > Offline sales** says when a sale has a typed price or a one-off item. Neither counts as something to check.
+
+**Deploying:** nothing to migrate. Computers fetch the new screen by themselves the next time a register page is open online, at the latest after 5 minutes.
+
+**Rolling back to 1.22.0:** first open the register on each computer that sells offline until nothing is waiting. 1.22.0 cannot read one-off items or prices below zero; it would keep those sales on hold until 1.23.0 is back. It would save serialized items without their number, and flag typed prices.
+
 ## 1.22.0 (minor) - prepared 2026-12-25 (CloudPOS hosted register, branch feature/offline-register)
 
 Base d6d534447 (custom build 1.21.0). Migration `20261226020000_AddOfflineRegister` (settings `offline_enabled` and `offline_used`, both off; permission `sales_offline`, given to administrators). See `docs/offline-register-design.md`.

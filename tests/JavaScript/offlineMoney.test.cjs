@@ -49,6 +49,13 @@ test('writes and reads amounts the way the shop does', () => {
     assert.equal(german.read('1.234,5'), '1234.50');
 });
 
+test('an amount buys whole pieces, and kits multiply their parts', () => {
+    assert.equal(Number(shop({quantity_decimals: 3}).pieces('500.00', '320.00')), 1.562);
+    assert.equal(shop().pieces('500.00', '1.00'), '500');
+    assert.equal(shop().pieces('0.50', '1.00'), '0');
+    assert.equal(Number(shop().multiply('0.250', '3')), 0.75);
+});
+
 test('an empty cart costs nothing', () => {
     assert.equal(shop().totals([]).payable, '0.00');
 });

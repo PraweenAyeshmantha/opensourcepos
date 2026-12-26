@@ -105,6 +105,17 @@ final class OfflineCartsTest extends CIUnitTestCase
                     'discount_type' => $fixed ? FIXED : PERCENT,
                     'taxes'         => self::TAXES[mt_rand(0, count(self::TAXES) - 1)],
                 ];
+
+                // Money given back, such as a bottle deposit. Every total stays above zero, like the screen demands.
+                if ($cart % 5 === 0 && $n === $count) {
+                    $lines[] = ['item_id' => 9, 'line' => 9, 'quantity' => '1', 'price' => '0.00', 'discount' => '0', 'discount_type' => PERCENT, 'taxes' => self::TAXES[2]];
+                    $total   = (new OfflineSaleReader())->amounts($lines)['total'];
+                    $back    = bcdiv(bcadd((string) $total, '0', 2), '3', 2);
+
+                    if (bccomp($back, '0', 2) > 0) {
+                        $lines[array_key_last($lines)]['price'] = '-' . $back;
+                    }
+                }
             }
             $amounts = (new OfflineSaleReader())->amounts($lines);
             $carts[] = [

@@ -24,6 +24,7 @@ foreach ($cart as $item) {
         'price'         => (string) $item['price'],
         'discount'      => (string) $item['discount'],
         'discount_type' => (int) $item['discount_type'],
+        'serial'        => (string) ($item['serialnumber'] ?? ''),
         'bill_discount' => (string) ($item['bill_discount'] ?? '0'),
     ];
 }

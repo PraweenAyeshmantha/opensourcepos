@@ -3,10 +3,12 @@
 namespace Tests\Libraries;
 
 use App\Libraries\OfflinePriceList;
+use App\Libraries\Sale_lib;
 use App\Models\Promotion;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Config\OSPOS;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\DatabaseBootstrapTrait;
 use Tests\Support\ItemFixtureTrait;
 use Tests\Support\OfflineSaleFixtureTrait;
@@ -87,19 +89,103 @@ final class OfflinePriceListTest extends CIUnitTestCase
         $this->assertSame([$fixed['price'], FIXED], [$fixed['discount'], $fixed['discount_type']]);
     }
 
-    public function testBuild_ListsItemsThatCannotBeSoldWithoutASignature(): void
+    public function testBuild_SaysWhatTheCashierHasToType(): void
     {
-        [$serial, $deleted, $stocked] = [$this->createTestItem(HAS_NO_STOCK), $this->createTestItem(HAS_NO_STOCK), $this->createTestItem(HAS_STOCK)];
+        [$serial, $amount, $kitItem, $oneOff, $deposit, $deleted, $stocked] = array_map(fn (int $stock): int => $this->createTestItem($stock), [HAS_NO_STOCK, HAS_NO_STOCK, HAS_NO_STOCK, HAS_NO_STOCK, HAS_NO_STOCK, HAS_NO_STOCK, HAS_STOCK]);
         $this->db->table('items')->update(['is_serialized' => 1], ['item_id' => $serial]);
+        $this->db->table('items')->update(['item_type' => ITEM_AMOUNT_ENTRY], ['item_id' => $amount]);
+        $this->db->table('items')->update(['item_type' => ITEM_KIT], ['item_id' => $kitItem]);
+        $this->db->table('items')->update(['item_type' => ITEM_TEMP], ['item_id' => $oneOff]);
+        $this->db->table('items')->update(['unit_price' => '-50.00'], ['item_id' => $deposit]);
         $this->db->table('items')->update(['deleted' => 1], ['item_id' => $deleted]);
 
-        $list = $this->build();
+        $list = $this->build(['default_sales_discount' => '5', 'default_sales_discount_type' => (string) PERCENT]);
 
-        $this->assertTrue($this->item($list, $serial)['blocked']);
-        $this->assertArrayNotHasKey('signature', $this->item($list, $serial));
-        $this->assertNotContains($deleted, array_column($list['items'], 'id'));
-        $this->assertFalse($this->item($list, $stocked)['blocked']);
+        $this->assertSame(['serial', 'amount', null], array_map(fn (int $itemId): ?string => $this->item($list, $itemId)['ask'], [$serial, $amount, $stocked]));
+        $this->assertSame([false, true], [$this->item($list, $kitItem)['listed'], $this->item($list, $stocked)['listed']]);
+        $this->assertSame(['-50.00', '0', PERCENT], array_values(array_intersect_key($this->item($list, $deposit), ['price' => 0, 'discount' => 0, 'discount_type' => 0])));
+        $this->assertSame([], array_intersect([$oneOff, $deleted], array_column($list['items'], 'id')));
         $this->assertIsNumeric($this->item($list, $stocked)['stock']);
+
+        foreach ([$serial, $amount, $kitItem, $deposit, $stocked] as $itemId) {
+            $item = $this->item($list, $itemId);
+            $this->assertTrue($this->signerFor($this->device)->isPriceSigned(['item_id' => $itemId, 'listed_at' => self::NOW] + $item, $item['signature']));
+        }
+    }
+
+    public static function kits(): iterable
+    {
+        foreach ([PRICE_OPTION_ALL, PRICE_OPTION_KIT, PRICE_OPTION_KIT_STOCK] as $priceOption) {
+            foreach ([PRINT_ALL, PRINT_PRICED, PRINT_KIT] as $printOption) {
+                foreach ([['0', PERCENT, '0', PERCENT], ['10', PERCENT, '5', PERCENT], ['5', PERCENT, '10', PERCENT], ['130', FIXED, '0', PERCENT], ['20', FIXED, '700', FIXED], ['0', PERCENT, '15', FIXED]] as $discounts) {
+                    foreach ([true, false] as $hasOwnItem) {
+                        yield "price {$priceOption}, print {$printOption}, discount " . implode(' ', $discounts) . ($hasOwnItem ? ', own item' : '') => [$priceOption, $printOption, $discounts, $hasOwnItem];
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Rings the kit up the way Sales::postAdd() does and expects the same lines offline.
+     */
+    #[DataProvider('kits')]
+    public function testBuild_KitPartsAreWhatTheRegisterAdds(int $priceOption, int $printOption, array $discounts, bool $hasOwnItem): void
+    {
+        [$kitDiscount, $kitType, $default, $defaultType] = $discounts;
+        $own   = $this->createTestItem(HAS_NO_STOCK);
+        $parts = [$this->createTestItem(HAS_STOCK), $this->createTestItem(HAS_NO_STOCK), $this->createTestItem(HAS_STOCK)];
+        $this->db->table('items')->update(['item_type' => ITEM_KIT, 'unit_price' => '100.00'], ['item_id' => $own]);
+        $this->db->table('items')->update(['unit_price' => '25.00'], ['item_id' => $parts[0]]);
+        $this->db->table('items')->update(['unit_price' => '60.50'], ['item_id' => $parts[1]]);
+        $this->db->table('items')->update(['unit_price' => '0.00'], ['item_id' => $parts[2]]);
+        $this->db->table('item_kits')->insert(['name' => 'Hamper', 'description' => '', 'item_id' => $hasOwnItem ? $own : 0, 'kit_discount' => $kitDiscount, 'kit_discount_type' => $kitType, 'price_option' => $priceOption, 'print_option' => $printOption]);
+        $kitId = (int) $this->db->insertID();
+
+        foreach ($parts as $sequence => $itemId) {
+            $this->db->table('item_kit_items')->insert(['item_kit_id' => $kitId, 'item_id' => $itemId, 'quantity' => $sequence + 1, 'kit_sequence' => $sequence]);
+        }
+
+        session()->set('person_id', 1);
+        $saleLib = new Sale_lib();
+        $saleLib->empty_cart();
+        $type     = $kitType;
+        $discount = $kitType === $defaultType && $kitDiscount <= $default ? $default : $kitDiscount;
+
+        if ($hasOwnItem) {
+            $ownId = (string) $own;
+            $saleLib->add_item($ownId, 1, '1', $discount, $type, PRICE_MODE_KIT, $priceOption, $printOption);
+        }
+        $warning = null;
+        $saleLib->add_item_kit('KIT ' . $kitId, 1, (float) $discount, (string) $type, (bool) $priceOption, (bool) $printOption, $warning);
+        $online = array_values($saleLib->get_cart());
+        $saleLib->empty_cart();
+
+        $kit = array_column($this->build(['default_sales_discount' => $default, 'default_sales_discount_type' => (string) $defaultType])['items'], null, 'id')['KIT ' . $kitId];
+
+        $this->assertFalse($kit['blocked']);
+        $this->assertCount(count($online), $kit['parts']);
+
+        foreach ($kit['parts'] as $index => $part) {
+            $line = $online[$index];
+            $this->assertSame((int) $line['item_id'], $part['id']);
+            $this->assertSame([0, 0, 0], [bccomp((string) $line['quantity'], $part['quantity'], 3), bccomp((string) $line['price'], $part['price'], 2), bccomp((string) $line['discount'], $part['discount'], 2)], json_encode([$line, $part]));
+            $this->assertSame([(int) $line['discount_type'], (int) $line['print_option'] === PRINT_NO], [$part['discount_type'], $part['hidden']]);
+            $this->assertTrue($this->signerFor($this->device)->isPriceSigned(['item_id' => $part['id'], 'listed_at' => self::NOW] + $part, $part['signature']));
+        }
+    }
+
+    public function testBuild_BlocksAKitWithAPartThatIsGone(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $this->db->table('item_kits')->insert(['name' => 'Broken', 'description' => '', 'item_id' => 0]);
+        $kitId = (int) $this->db->insertID();
+        $this->db->table('item_kit_items')->insert(['item_kit_id' => $kitId, 'item_id' => $itemId, 'quantity' => 1, 'kit_sequence' => 1]);
+        $blocked = fn (): bool => array_column($this->build()['items'], null, 'id')['KIT ' . $kitId]['blocked'];
+
+        $this->assertFalse($blocked());
+        $this->db->table('items')->update(['deleted' => 1], ['item_id' => $itemId]);
+        $this->assertTrue($blocked());
     }
 
     public function testBuild_SendsTheListAgainOnlyWhenNeeded(): void

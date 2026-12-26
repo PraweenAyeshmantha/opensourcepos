@@ -320,6 +320,83 @@ final class OfflineSaleTest extends CIUnitTestCase
         $this->assertSame('held', $this->receive($this->offlineSale($this->device, $this->cashierId, [$line(['barcode' => ['x']])], '225.00'))['status']);
     }
 
+    public function testReceive_KeepsSerialNumberAndHiddenPart(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $lines  = [
+            $this->offlineLine($this->device, $itemId) + ['serial' => 'SN <1> & 2'],
+            $this->offlineLine($this->device, $itemId, '2', '0.00') + ['hidden' => true],
+        ];
+
+        $answer = $this->receive($this->offlineSale($this->device, $this->cashierId, $lines, '100.00'));
+
+        $this->assertSame(['saved', []], [$answer['status'], $answer['flags']]);
+        $saved = $this->db->table('sales_items')->select('serialnumber, print_option')->where('sale_id', $answer['sale_id'])->orderBy('line')->get()->getResultArray();
+        $this->assertSame([['SN <1> & 2', PRINT_YES], ['', PRINT_NO]], array_map(static fn (array $line): array => [$line['serialnumber'], (int) $line['print_option']], $saved));
+        $this->assertSame('held', $this->receive($this->offlineSale($this->device, $this->cashierId, [['serial' => str_repeat('x', 31)] + $lines[0]], '100.00'))['status']);
+    }
+
+    public function testReceive_GivesMoneyBackForAnItemBelowZero(): void
+    {
+        [$item, $bottle] = [$this->createTestItem(HAS_NO_STOCK), $this->createTestItem(HAS_NO_STOCK)];
+        $lines           = [$this->offlineLine($this->device, $item), $this->offlineLine($this->device, $bottle, '2', '-15.00')];
+
+        $answer = $this->receive($this->offlineSale($this->device, $this->cashierId, $lines, '100.00', '30.00'));
+
+        $this->assertSame(['saved', []], [$answer['status'], $answer['flags']]);
+        $this->assertSame(1, $this->rowsIn('sales_items', ['sale_id' => $answer['sale_id'], 'item_id' => $bottle, 'item_unit_price' => -15]));
+    }
+
+    /**
+     * Only amount-entry items may be sold for what the cashier typed, and typing it is nothing to check.
+     */
+    public function testReceive_AcceptsATypedPriceOnlyWhereItBelongs(): void
+    {
+        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $signed = $this->offlineLine($this->device, $itemId, '1', '0.00', ['discount' => '10']);
+        $line   = static fn (array $changes = []): array => $changes + ['price' => '500.00', 'typed' => true, 'listed_price' => '0.00', 'listed_discount' => '10'] + $signed;
+        $flags  = fn (array $line, string $paid): array => $this->receive($this->offlineSale($this->device, $this->cashierId, [$line], $paid))['flags'];
+
+        $this->assertSame(['price'], $flags($line(), '450.00'));
+        $this->db->table('items')->update(['item_type' => ITEM_AMOUNT_ENTRY], ['item_id' => $itemId]);
+        $toCheck = model(OfflineSale::class)->countToCheck();
+        $this->assertSame([], $flags($line(), '450.00'));
+        $this->assertSame($toCheck, model(OfflineSale::class)->countToCheck());
+        $this->assertSame(1, $this->rowsIn('offline_sales', ["payload LIKE '%\"typed\":true%'" => null, 'flags' => '', 'device_id' => $this->device->device_id]));
+        $this->assertSame(['price'], $flags($line(['discount' => '50']), '250.00'));
+        $this->assertSame(['price', 'total'], $flags($line(['price' => '-500.00']), '0'));
+    }
+
+    public function testReceive_AddsOneOffItem(): void
+    {
+        $this->settings(['default_tax_1_name' => 'VAT', 'default_tax_1_rate' => '18', 'default_tax_2_name' => '', 'default_tax_2_rate' => '']);
+        $taxes = [['name' => 'VAT', 'percent' => '18.000']];
+        $line  = ['item_id' => 0, 'one_off' => true, 'name' => 'Gift "wrapping"', 'quantity' => '1', 'price' => '200.00', 'discount' => '0', 'discount_type' => PERCENT, 'taxes' => $taxes, 'listed_at' => time() - 3600, 'signature' => ''];
+        $sell  = fn (array $changes = [], string $paid = '236.00'): array => $this->receive($this->offlineSale($this->device, $this->cashierId, [$changes + $line], $paid));
+
+        // Like online, it takes somebody who may add items.
+        $this->db->table('grants')->where(['person_id' => $this->cashierId, 'permission_id' => 'items'])->delete();
+        $this->assertSame(['price'], $sell()['flags']);
+        $this->db->table('grants')->insert(['person_id' => $this->cashierId, 'permission_id' => 'items', 'menu_group' => 'home']);
+
+        $sale   = $this->offlineSale($this->device, $this->cashierId, [$line], '236.00');
+        $answer = $this->receive($sale);
+        $items  = $this->rowsIn('items', ['item_type' => ITEM_TEMP]);
+
+        $this->assertSame(['saved', []], [$answer['status'], $answer['flags']]);
+        $this->assertSame($answer, $this->receive($sale));
+        $this->assertSame($items, $this->rowsIn('items', ['item_type' => ITEM_TEMP]));
+        $sold = $this->db->table('sales_items')->where('sale_id', $answer['sale_id'])->get()->getRow();
+        $this->assertSame(['Gift "wrapping"', 0], [$sold->sale_item_name, bccomp($sold->item_unit_price, '200', 2)]);
+        $this->assertSame(1, $this->rowsIn('items', ['item_id' => $sold->item_id, 'item_type' => ITEM_TEMP, 'stock_type' => HAS_NO_STOCK, 'deleted' => 0]));
+        $this->assertSame(1, $this->rowsIn('sales_taxes', ['sale_id' => $answer['sale_id'], 'sale_tax_amount' => 36]));
+        $this->assertSame('1', (string) model(OfflineSale::class)->latest(1)[0]->has_one_off);
+
+        $this->assertSame(['price'], $sell(['taxes' => []], '200.00')['flags']);
+        $this->assertSame('held', $sell(['name' => ' '])['status']);
+        $this->assertSame('held', $sell(['item_id' => 5])['status']);
+    }
+
     public function testRetryAndCheck_FinishWhatNeedsAttention(): void
     {
         $before = model(OfflineSale::class)->countToCheck();

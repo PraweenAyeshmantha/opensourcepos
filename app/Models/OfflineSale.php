@@ -7,6 +7,8 @@ use App\Libraries\OfflineSaleReader;
 use App\Libraries\OfflineSigner;
 use App\Libraries\Token_lib;
 use CodeIgniter\Model;
+use Config\OSPOS;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -119,6 +121,9 @@ class OfflineSale extends Model
         return $this->db->table($this->table . ' o')
             ->select('o.offline_sale_id, o.offline_number, o.sale_id, o.made_at, o.received_at, o.flags, o.held_reason, o.checked_at, d.name AS device, d.code')
             ->select("TRIM(CONCAT(p.first_name, ' ', p.last_name)) AS cashier, TRIM(CONCAT(c.first_name, ' ', c.last_name)) AS checker", false)
+            // Prices the cashier typed are normal, so they are shown but nobody has to check them. Quotes inside a
+            // text are escaped in the payload, so only real keys match.
+            ->select("(o.payload LIKE '%\"typed\":true%') AS has_typed_price, (o.payload LIKE '%\"one_off\":true%') AS has_one_off", false)
             ->join('offline_devices d', 'd.device_id = o.device_id')
             ->join('people p', 'p.person_id = o.employee_id', 'left')
             ->join('people c', 'c.person_id = o.checked_by', 'left')
@@ -214,7 +219,7 @@ class OfflineSale extends Model
 
         $cashierId  = $pass['employee_id'] ?? $claim['sent_by'];
         $locationId = $pass['location_id'] ?? model(Stock_location::class)->get_default_location_id('sales');
-        $lines      = $this->cartLines($sale['lines'], $locationId, $signer, $madeAt, $flags);
+        $lines      = $this->cartLines($sale['lines'], $locationId, $cashierId, $signer, $madeAt, $flags);
 
         if ($lines === null) {
             $reason = 'item';
@@ -329,19 +334,27 @@ class OfflineSale extends Model
     /**
      * @return list<array>|null null when an item does not exist at all; a deleted item is still sold
      */
-    private function cartLines(array $sold, int $locationId, OfflineSigner $signer, int $madeAt, array &$flags): ?array
+    private function cartLines(array $sold, int $locationId, int $cashierId, OfflineSigner $signer, int $madeAt, array &$flags): ?array
     {
         $itemModel = model(Item::class);
         $lines     = [];
 
         foreach ($sold as $index => $line) {
+            $isOneOff = isset($line['one_off']);
+
+            if ($isOneOff) {
+                $line['item_id'] = $this->createOneOffItem($line, $locationId);
+            }
+
             $item = $itemModel->get_info($line['item_id']);
 
             if ((int) $item->item_id !== $line['item_id']) {
                 return null;
             }
 
-            if (! $this->isPriceIssued($line, $signer) || $madeAt - $line['listed_at'] > OfflineSigner::MAX_HOURS * 3600) {
+            $allowed = $isOneOff ? $this->isOneOffAllowed($line, $cashierId) : $this->isPriceIssued($line, $item, $signer);
+
+            if (! $allowed || $madeAt - $line['listed_at'] > OfflineSigner::MAX_HOURS * 3600) {
                 $flags[] = self::FLAG_PRICE;
             }
 
@@ -350,7 +363,7 @@ class OfflineSale extends Model
                 'line'          => $index + 1,
                 'name'          => empty(config('OSPOS')->settings['multi_pack_enabled']) ? $item->name : $item->name . NAME_SEPARATOR . $item->pack_name,
                 'description'   => (string) $item->description,
-                'serialnumber'  => '',
+                'serialnumber'  => $line['serial'] ?? '',
                 'quantity'      => $line['quantity'],
                 'price'         => $line['price'],
                 'cost_price'    => $item->cost_price,
@@ -359,7 +372,7 @@ class OfflineSale extends Model
                 'bill_discount' => '0',
                 'item_location' => $locationId,
                 'stock_type'    => (int) $item->stock_type,
-                'print_option'  => PRINT_YES,
+                'print_option'  => empty($line['hidden']) ? PRINT_YES : PRINT_NO,
                 'taxes'         => $line['taxes'],
             ];
         }
@@ -368,13 +381,68 @@ class OfflineSale extends Model
     }
 
     /**
-     * Whether CloudPOS issued this price. A price inside a barcode comes from the shop's scale instead: then the
-     * barcode is read again, and the signature proves the discount and the taxes.
+     * Adds an item that is not in the shop's list, like the register does for a temporary item.
      */
-    private function isPriceIssued(array $line, OfflineSigner $signer): bool
+    private function createOneOffItem(array $line, int $locationId): int
     {
-        if (! isset($line['barcode'])) {
+        $item = [
+            'name'                  => $line['name'],
+            'description'           => '',
+            'category'              => lang('Offline.one_off'),
+            'item_type'             => ITEM_TEMP,
+            'stock_type'            => HAS_NO_STOCK,
+            'item_number'           => null,
+            'cost_price'            => '0',
+            'unit_price'            => $line['price'],
+            'reorder_level'         => '0',
+            'receiving_quantity'    => '0',
+            'is_serialized'         => 0,
+            'allow_alt_description' => 0,
+        ];
+
+        if (! model(Item::class)->save_value($item)) {
+            throw new RuntimeException('The one-off item could not be added.');
+        }
+
+        $this->db->table('item_quantities')->ignore(true)->insert(['item_id' => $item['item_id'], 'location_id' => $locationId, 'quantity' => 0]);
+
+        if ($line['taxes'] !== []) {
+            $this->db->table('items_taxes')->ignore(true)->insertBatch(array_map(static fn (array $tax): array => ['item_id' => $item['item_id'], 'name' => $tax['name'], 'percent' => $tax['percent']], $line['taxes']));
+        }
+
+        return $item['item_id'];
+    }
+
+    /**
+     * Online, only an employee who may add items can sell something that is not in the list.
+     */
+    private function isOneOffAllowed(array $line, int $cashierId): bool
+    {
+        $taxes = array_map(static fn (array $tax): array => ['name' => $tax['name'], 'percent' => $tax['percent']], $line['taxes']);
+
+        return bccomp($line['price'], '0', 6) >= 0 && bccomp($line['discount'], '0', 6) === 0
+            && $taxes === (new OfflinePriceList(config(OSPOS::class)->settings))->oneOffTaxes()
+            && model(Employee::class)->has_grant('items', $cashierId);
+    }
+
+    /**
+     * Whether CloudPOS issued this price. Two prices come from elsewhere: one inside a barcode from the shop's scale,
+     * so the barcode is read again, and one the cashier typed, which only amount-entry items allow. For both, the
+     * signature proves the discount and the taxes.
+     */
+    private function isPriceIssued(array $line, object $soldItem, OfflineSigner $signer): bool
+    {
+        if (! isset($line['barcode']) && ! isset($line['typed'])) {
             return $signer->isPriceSigned($line, $line['signature']);
+        }
+
+        if (bccomp(OfflinePriceList::cappedDiscount($line['listed_discount'], $line['discount_type'], $line['price']), $line['discount'], 6) !== 0
+            || ! $signer->isPriceSigned(['price' => $line['listed_price'], 'discount' => $line['listed_discount']] + $line, $line['signature'])) {
+            return false;
+        }
+
+        if (isset($line['typed'])) {
+            return (int) $soldItem->item_type === ITEM_AMOUNT_ENTRY && bccomp($line['price'], '0', 6) >= 0;
         }
 
         $quantity = $price = null;
@@ -383,9 +451,7 @@ class OfflineSale extends Model
         $found = $price === null ? '' : model(Item::class)->get_info_by_id_or_number((string) $item);
 
         return $found !== '' && (int) $found->item_id === $line['item_id']
-            && bccomp((string) $price, $line['price'], 6) === 0
-            && bccomp(OfflinePriceList::cappedDiscount($line['listed_discount'], $line['discount_type'], $line['price']), $line['discount'], 6) === 0
-            && $signer->isPriceSigned(['price' => $line['listed_price'], 'discount' => $line['listed_discount']] + $line, $line['signature']);
+            && bccomp((string) $price, $line['price'], 6) === 0;
     }
 
     private function payments(array $sale, string $rounding): array
