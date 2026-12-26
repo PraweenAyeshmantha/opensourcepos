@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'Een database migratie naar {0} zal starten na de login.',
     'new'                            => 'Nieuw',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => 'Neen',
     'no_persons_to_display'          => 'Er werden geen personen gevonden.',
     'none_selected_text'             => 'Geen selectie',

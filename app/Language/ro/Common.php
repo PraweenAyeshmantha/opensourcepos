@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'Migrarea bazei de date catre {0} va incepe dupa autentificare.',
     'new'                            => 'Nou',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'Nu există persoane de afișat.',
     'none_selected_text'             => '[Select]ati',

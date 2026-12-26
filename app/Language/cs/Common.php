@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => '',
     'new'                            => 'Nový',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'Žádní zákazníci k zobrazení.',
     'none_selected_text'             => 'bez výběru',

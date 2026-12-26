@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'ການຍ້າຍຖານຂໍ້ມູນ {0} ຈະເລີ່ມຫຼັງຈາກເຂົ້າສູ່ລະບົບ',
     'new'                            => 'ໃໝ່',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'There are no people to display.',
     'none_selected_text'             => 'ບໍ່ໄດ້ເລືອກລາຍການ',

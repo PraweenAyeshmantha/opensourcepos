@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'Girişdən sonra bazaya {0} köçməsi başlayacaq.',
     'new'                            => 'Yenisi',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'Göstərmək üçün heç kim yoxdur.',
     'none_selected_text'             => 'Seçin',

@@ -59,6 +59,8 @@ return [
     'manager'                        => 'Gestionnaire',
     'migration_needed'               => 'Une migration de la base de donnée vers {0} démarrera après le connexion.',
     'new'                            => 'Nouveau',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => 'Non',
     'no_persons_to_display'          => 'Il n\'y a personne à afficher.',
     'none_selected_text'             => '[Sélectionner]',

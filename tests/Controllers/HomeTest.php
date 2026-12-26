@@ -526,11 +526,31 @@ class HomeTest extends CIUnitTestCase
         model(Appconfig::class)->batch_save(['seasonal_theme' => 'off']);
         $response->assertStatus(200);
         $this->assertStringContainsString('id="christmas-greeting"', $response->getBody());
-        $this->assertStringContainsString('christmas-2026-1', $response->getBody());
-        $this->assertStringContainsString('class="christmas-close"', $response->getBody());
-        $this->assertStringContainsString('class="btn christmas-continue"', $response->getBody());
+        $this->assertStringContainsString('data-preference="christmas-' . ((int) seasonalGreetingYear() - 1) . '-1"', $response->getBody());
+        $this->assertStringContainsString('class="seasonal-close"', $response->getBody());
+        $this->assertStringContainsString('class="btn seasonal-continue"', $response->getBody());
         $this->assertStringContainsString(lang('Common.christmas_continue'), $response->getBody());
+        $this->assertStringNotContainsString('id="newyear-greeting"', $response->getBody());
     }
+
+    public function testGetIndex_AcceptsNewYearGreetingOnHome(): void
+    {
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'newyear', 'seasonal_period' => 'always']);
+        $this->loginAs(1);
+        $response = $this->get('/home');
+        model(Appconfig::class)->batch_save(['seasonal_theme' => 'off']);
+        $response->assertStatus(200);
+        $body = $response->getBody();
+        $this->assertStringContainsString('id="newyear-greeting"', $body);
+        $this->assertStringContainsString('data-preference="newyear-' . seasonalGreetingYear() . '-1"', $body);
+        $this->assertStringContainsString('images/new-year-greeting.webp', $body);
+        $this->assertStringContainsString('images/new-year-greeting.png', $body);
+        $this->assertStringContainsString(lang('Common.newyear_message'), $body);
+        $this->assertStringNotContainsString('id="christmas-greeting"', $body);
+        $this->assertFileExists(FCPATH . 'images/new-year-greeting.webp');
+        $this->assertFileExists(FCPATH . 'images/new-year-greeting.png');
+    }
+
     public function testGetIndex_AcceptsCustomVersionBesideOsposVersion(): void
     {
         $this->loginAs(1);
@@ -727,7 +747,7 @@ class HomeTest extends CIUnitTestCase
         $this->assertStringContainsString('<style id="seasonal-theme" data-theme="vesak">', $body);
         $this->assertStringContainsString('season-sway', $body);
         $this->assertStringContainsString('Happy\20 Vesak', $body);
-        $this->assertStringNotContainsString('id="christmas-greeting"', $body);
+        $this->assertStringNotContainsString('seasonal-greeting', $body);
     }
 
     public function testGetIndex_AcceptsGreetingDuringChristmasSchedule(): void

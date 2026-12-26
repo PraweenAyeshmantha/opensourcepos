@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'سيبدأ ترحيل قاعدة البيانات إلى {0} بعد تسجيل الدخول.',
     'new'                            => 'جديد',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'لا يوجد اناس لعرضهم.',
     'none_selected_text'             => '[إختيار]',

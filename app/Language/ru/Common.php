@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => '',
     'new'                            => 'Новый',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'Нет информации для отображения.',
     'none_selected_text'             => '[Выбрать]',

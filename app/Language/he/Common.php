@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'העברת נתונים ל-{0} תתחיל לאחר הכניסה למערכת.',
     'new'                            => 'חדש',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'אין אנשים להצגה.',
     'none_selected_text'             => '[בחר]',

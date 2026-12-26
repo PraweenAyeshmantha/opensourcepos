@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'Giriş yapılınca {0} veritabanına geçiş başlar.',
     'new'                            => 'Yeni',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'Gösterecek kişi yok.',
     'none_selected_text'             => '[Seç]',

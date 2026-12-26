@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => '',
     'new'                            => 'ახალი',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => 'No',
     'no_persons_to_display'          => 'There are no people to display.',
     'none_selected_text'             => '[არჩევა]',

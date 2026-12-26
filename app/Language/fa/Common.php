@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'انتقال پایگاه داده به{0} پس از ورود به سیستم آغاز می شود.',
     'new'                            => 'جدید',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'هیچ کس برای نمایش وجود ندارد.',
     'none_selected_text'             => '[Select]',

@@ -60,7 +60,7 @@ ServerSignature Off
 # Disable server signature end
 
 <IfModule mod_expires.c>
-  <FilesMatch "\.(jpe?g|png|gif|js|css)$">
+  <FilesMatch "\.(jpe?g|png|gif|webp|js|css)$">
     ExpiresActive On
     ExpiresDefault "access plus 1 week"
   </FilesMatch>

@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => '登錄後將啟動到％1的數據庫遷移.',
     'new'                            => '新',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => '沒有使用者資料可以顯示.',
     'none_selected_text'             => '[選擇]',

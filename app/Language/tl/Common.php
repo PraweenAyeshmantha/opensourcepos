@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'A database migration to {0} will start after login.',
     'new'                            => 'New',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'There are no people to display.',
     'none_selected_text'             => '[Select]',

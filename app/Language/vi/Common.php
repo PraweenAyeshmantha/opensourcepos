@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'Nâng cấp cơ sở dữ liệu lên {0} sẽ bắt đầu sau khi đăng nhập.',
     'new'                            => 'Mới',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'Không có nội dung hiển thị.',
     'none_selected_text'             => '[Chọn]',

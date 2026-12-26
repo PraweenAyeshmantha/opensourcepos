@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => '',
     'new'                            => 'نوێ',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => 'نەخێر',
     'no_persons_to_display'          => 'هیچ کەسێک نییە بۆ نیشاندان.',
     'none_selected_text'             => '[دیاریکردن]',

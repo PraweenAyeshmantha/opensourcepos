@@ -59,6 +59,8 @@ return [
     'manager'                        => 'Manager',
     'migration_needed'               => 'Een databasemigratie naar {0} zal starten na aanmelding.',
     'new'                            => 'Nieuw',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => 'Nee',
     'no_persons_to_display'          => 'Er zijn geen personen om te weergeven.',
     'none_selected_text'             => '[Selecteren]',

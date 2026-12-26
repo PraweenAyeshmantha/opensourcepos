@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => '登录后，数据库将会迁移到{0}。',
     'new'                            => '新建',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => '沒有使用者资料可以展示。',
     'none_selected_text'             => '【请选择】',

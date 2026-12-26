@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => '{0} க்கு தரவுத்தள மாற்றம் உள்நுழைந்த பிறகு தொடங்கும்.',
     'new'                            => 'புதியது',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'காண்பிக்க நபர்கள் இல்லை.',
     'none_selected_text'             => '[தேர்ந்தெடு]',

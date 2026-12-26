@@ -1,0 +1,17 @@
+.seasonal-greeting { --greeting-button: #076855; --greeting-button-hover: #044e41; }
+.seasonal-greeting.newyear { --greeting-button: #14213d; --greeting-button-hover: #24386a; }
+.seasonal-greeting.in { display: flex !important; padding: 15px !important; }
+.seasonal-greeting .modal-dialog { width: min(720px, 100%); margin: auto; }
+.seasonal-greeting .modal-content { position: relative; border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 80px #041c3066; }
+.seasonal-greeting .seasonal-close { position: absolute; z-index: 1; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; border: 1px solid #ffffff70; border-radius: 50%; background: #00182166; color: white; font-size: 24px; line-height: 1; }
+.seasonal-greeting img { width: 100%; height: auto; display: block; }
+.seasonal-greeting .seasonal-actions { background: white; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 17px 24px; border: 0; }
+.seasonal-greeting label { display: flex; align-items: center; gap: 10px; margin: 0; text-align: left; font-weight: 400; }
+.seasonal-greeting label input { width: 19px; height: 19px; margin: 0; accent-color: var(--greeting-button); }
+.seasonal-greeting .seasonal-continue { background: var(--greeting-button); border: 0; border-radius: 7px; color: white; min-height: 44px; padding: 0 30px; font-weight: 600; }
+.seasonal-greeting .seasonal-continue:hover, .seasonal-greeting .seasonal-continue:focus { background: var(--greeting-button-hover); color: white; }
+.seasonal-greeting button:focus-visible, .seasonal-greeting input:focus-visible { outline: 3px solid #73b8e4; outline-offset: 2px; }
+@media (max-width: 760px) {
+    .seasonal-greeting .seasonal-actions { padding: 14px; }
+    .seasonal-greeting .seasonal-continue { padding: 0 15px; }
+}

@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'Перенесення бази даних до {0} розпочнеться після входу.',
     'new'                            => 'Новий',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'Немає осіб для відображення.',
     'none_selected_text'             => 'Виберіть',

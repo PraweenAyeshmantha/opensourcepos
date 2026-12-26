@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'Migrasi data ke {0} akan dimulai setelah masuk.',
     'new'                            => 'Baru',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => 'Tidak',
     'no_persons_to_display'          => 'Tidak ada orang yang ditampilkan.',
     'none_selected_text'             => '[Pilih]',

@@ -84,6 +84,7 @@ auth.json
 *.jpg
 *.jpeg
 *.webp
+!public/images/new-year-greeting.*
 *copy*
 /writable/logs/*.log
 /writable/debugbar/*.json

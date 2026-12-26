@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'En database migration til {0} vil starte efter du er logget ind.',
     'new'                            => 'Ny',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'Der er ingen folk at vise.',
     'none_selected_text'             => '[Vælg]',

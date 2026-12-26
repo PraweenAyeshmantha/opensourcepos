@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'Η ενσωμάτωση της βάσης δεδομένων σε {0} θα ξεκινήσει μετά την είσοδο.',
     'new'                            => 'Νέο',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'Δεν υπάρχουν άνθρωποι για προβολή.',
     'none_selected_text'             => '[Επιλογή]',

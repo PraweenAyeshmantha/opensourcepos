@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'ការ​ប្ដូរមូលដ្ឋានទិន្នន័យទៅ {0} នឹងចាប់ផ្តើមបន្ទាប់ពីចូល',
     'new'                            => 'ថ្មី',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'មិនមានមនុស្សដើម្បីបង្ហាញទេ',
     'none_selected_text'             => '[ជ្រើសរើស]',

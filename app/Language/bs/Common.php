@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'Premještanje baze podataka na {0} počinje nakon prijave.',
     'new'                            => 'Novi',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => '',
     'no_persons_to_display'          => 'Nema ljudi za prikaz.',
     'none_selected_text'             => '[Izaberi]',

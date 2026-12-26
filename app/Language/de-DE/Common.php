@@ -59,6 +59,8 @@ return [
     'manager'                        => 'Manager',
     'migration_needed'               => 'Eine Datenbankmigration auf {0} wird nach der Anmeldung gestartet.',
     'new'                            => 'Neu',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => 'Nein',
     'no_persons_to_display'          => 'Keine Personen zum Anzeigen.',
     'none_selected_text'             => '[auswählen]',

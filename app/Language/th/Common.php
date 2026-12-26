@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => 'การย้ายฐานข้อมูลไปยัง {0} จะเริ่มขึ้นหลังจากเข้าสู่ระบบ',
     'new'                            => 'สร้างใหม่',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => 'ไม่',
     'no_persons_to_display'          => 'ไม่พบข้อมูลตัวบุคคล',
     'none_selected_text'             => 'กรุณาเลือก',

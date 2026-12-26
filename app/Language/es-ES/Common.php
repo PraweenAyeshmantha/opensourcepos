@@ -59,6 +59,8 @@ return [
     'manager'                        => 'Administrador',
     'migration_needed'               => 'La migración de la base de datos hacia {0} comenzará después de iniciar sesión.',
     'new'                            => 'Nuevo',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => 'No',
     'no_persons_to_display'          => 'No hay nadie que mostrar.',
     'none_selected_text'             => 'Seleccionar',

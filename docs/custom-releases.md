@@ -2,6 +2,15 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.24.0 (minor) - prepared 2026-12-26 (CloudPOS hosted register, branch feature/new-year-greeting)
+
+Base c9c1f0c39 (custom build 1.23.0). No migration and no new settings.
+
+- New Year greeting on the home page while the New Year theme is active: fireworks over Colombo, with **Do not show again**. The picture names no year, so it can be used every year.
+- **Do not show again** lasts for one season for both greetings. The Christmas one was fixed to 2026 and would have stayed away in later years.
+
+**Rolling back to 1.23.0:** switch the image, nothing else.
+
 ## 1.23.0 (minor) - prepared 2026-12-26 (CloudPOS hosted register, branch feature/offline-register)
 
 Base bc0d3f190 (custom build 1.22.0). No migration and no new settings. See `docs/offline-register-design.md`.

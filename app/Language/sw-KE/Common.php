@@ -59,6 +59,8 @@ return [
     'manager'                        => '',
     'migration_needed'               => '',
     'new'                            => 'Mpya',
+    'newyear_message'                => '',
+    'newyear_title'                  => '',
     'no'                             => 'Hapana',
     'no_persons_to_display'          => 'Hakuna watu wa kuonyesha.',
     'none_selected_text'             => '[Chagua]',
