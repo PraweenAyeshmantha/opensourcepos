@@ -2,6 +2,15 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.25.1 (patch) - prepared 2026-12-26 (CloudPOS hosted register, branch fix/random-sign-outs)
+
+Base 7fea7bf3b (custom build 1.25.0). No migration and no new settings.
+
+- Employees stay signed in when the internet address of the shop changes, for example when the line switches between IPv6 and IPv4 (`Config\Session::$matchIP` is off). Before, they were signed out and lost the open bill.
+- Two requests close together no longer sign an employee out while the session ID is being renewed (`Config\Session::$regenerateDestroy` is off). The old ID stops working when the expired sessions are cleaned up.
+
+**Rolling back to 1.25.0:** switch the image, nothing else.
+
 ## 1.25.0 (minor) - prepared 2026-12-26 (CloudPOS hosted register, branch feature/colour-sidebar)
 
 Base 73ab87961 (custom build 1.24.0). No migration and no new settings.
