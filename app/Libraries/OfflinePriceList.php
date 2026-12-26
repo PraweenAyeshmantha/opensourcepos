@@ -19,7 +19,7 @@ class OfflinePriceList
      * Names the files in public/js/offline that the browser keeps. tests/JavaScript/offlineFiles.test.cjs fails when
      * a file changed and this did not; without a new value, computers would keep the old files.
      */
-    public const FILES_VERSION = '661d9d6b2ca9';
+    public const FILES_VERSION = '56cebcb5cc56';
 
     // More would make the list too large to download every few minutes.
     private const MAX_ITEMS = 20_000;
@@ -120,7 +120,7 @@ class OfflinePriceList
         $type     = (int) ($this->config['default_sales_discount_type'] ?? PERCENT) === FIXED ? FIXED : PERCENT;
 
         $rows = $db->table('items i')
-            ->select('i.item_id, i.name, i.pack_name, i.item_number, i.unit_price, i.stock_type, i.item_type, i.is_serialized, i.allow_separate_sale_lines, i.category, i.reorder_level, q.quantity')
+            ->select('i.item_id, i.name, i.pack_name, i.item_number, i.unit_price, i.stock_type, i.item_type, i.is_serialized, i.allow_separate_sale_lines, i.description, i.category, i.reorder_level, q.quantity')
             ->join('item_quantities q', 'q.item_id = i.item_id AND q.location_id = ' . $locationId, 'left')
             ->where('i.deleted', 0)
             ->where('i.item_type <>', ITEM_TEMP)
@@ -129,12 +129,13 @@ class OfflinePriceList
 
         $taxes      = [];
         $promotions = $this->promotions($rows, $today);
+        $attributes = $this->attributes();
 
         foreach (array_chunk(array_map(static fn (object $row): int => (int) $row->item_id, $rows), 1000) as $ids) {
             $taxes += model(Item_taxes::class)->getInfoMultiple($ids);
         }
 
-        $items = array_map(function (object $row) use ($discount, $type, $taxes, $promotions): array {
+        $items = array_map(function (object $row) use ($discount, $type, $taxes, $promotions, $attributes): array {
             $price   = (string) $row->unit_price;
             $chosen  = ['value' => $discount, 'type' => $type];
             $percent = $promotions[(int) $row->item_id] ?? null;
@@ -166,10 +167,47 @@ class OfflinePriceList
                     default                                     => null,
                 },
                 'listed' => (int) $row->item_type !== ITEM_KIT,
-            ];
+            ] + $this->printed($row, $attributes);
         }, $rows);
 
         return [...$items, ...$this->kits($rows, $items, $discount, $type)];
+    }
+
+    /**
+     * What only the receipt shows, left out when it is empty because most items have none of it.
+     *
+     * @param array<int, string> $attributes
+     */
+    private function printed(object $row, array $attributes): array
+    {
+        $sorted = in_array((string) ($this->config['line_sequence'] ?? ''), ['1', '2'], true);
+
+        return array_filter([
+            'description' => $sorted || ! empty($this->config['receipt_show_description']) ? (string) $row->description : '',
+            'attributes'  => $attributes[(int) $row->item_id] ?? '',
+            'stocked'     => $sorted && (int) $row->stock_type === HAS_STOCK,
+        ]);
+    }
+
+    /**
+     * The attributes that the register adds to the name of an item, like Attribute::get_link_values() for a new sale.
+     *
+     * @return array<int, string>
+     */
+    private function attributes(): array
+    {
+        $rows = Database::connect()->table('attribute_links l')
+            ->select("l.item_id, GROUP_CONCAT(v.attribute_value SEPARATOR ', ') AS attribute_values", false)
+            ->join('attribute_values v', 'v.attribute_id = l.attribute_id')
+            ->join('attribute_definitions d', 'd.definition_id = l.definition_id')
+            ->where('d.definition_type <>', GROUP)
+            ->where('d.deleted', ACTIVE)
+            ->where('l.sale_id', null)
+            ->where('l.receiving_id', null)
+            ->groupBy('l.item_id')
+            ->get()->getResultArray();
+
+        return array_map(strval(...), array_column($rows, 'attribute_values', 'item_id'));
     }
 
     /**
@@ -208,7 +246,8 @@ class OfflinePriceList
 
             foreach ($sold as [$itemId, $quantity, $priceOption, $printOption]) {
                 if (isset($rows[$itemId])) {
-                    $parts[] = $this->kitPart($rows[$itemId], $items[$itemId], $quantity, $priceOption, $printOption, $discount, $type);
+                    $parts[] = $this->kitPart($rows[$itemId], $items[$itemId], $quantity, $priceOption, $printOption, $discount, $type)
+                        + array_intersect_key($items[$itemId], array_flip(['separate', 'description', 'attributes', 'stocked']));
                 }
             }
 
@@ -331,17 +370,104 @@ class OfflinePriceList
             'date_format'  => $this->config['dateformat'] . ' ' . $this->config['timeformat'],
             'language'     => current_language_code(),
             'print'        => ! empty($this->config['print_after_sale']),
-            'receipt'      => [
-                'company'       => empty($this->config['receipt_show_company_name']) ? '' : (string) $this->config['company'],
-                'address'       => (string) $this->config['address'],
-                'phone'         => (string) $this->config['phone'],
-                'return_policy' => (string) $this->config['return_policy'],
-                'font_size'     => (int) ($this->config['receipt_font_size'] ?? 12),
-                'show_taxes'    => ! empty($this->config['receipt_show_taxes']),
-            ],
+            'receipt'       => $this->receipt(),
             'one_off_taxes' => $this->oneOffTaxes(),
             'pinned'        => array_values(array_filter((array) json_decode((string) ($this->config['pos_pinned_items'] ?? ''), true), is_string(...))),
             'texts'         => $texts,
+        ];
+    }
+
+    /**
+     * Everything js/offline/receipt.js needs to write the same receipt as Views/sales/receipt_default.php and
+     * receipt_short.php.
+     */
+    private function receipt(): array
+    {
+        $template = (string) ($this->config['receipt_template'] ?? '');
+        $logo     = (string) ($this->config['company_logo'] ?? '');
+        $logoFile = FCPATH . 'uploads/' . $logo;
+        $show     = [];
+
+        foreach (['company_name', 'taxes', 'tax_ind', 'total_discount', 'description', 'serialnumber'] as $option) {
+            $show[$option] = ! empty($this->config['receipt_show_' . $option]);
+        }
+
+        $texts = ['employee' => lang('Employees.employee')];
+
+        foreach (['receipt', 'id', 'item_name', 'price', 'quantity', 'total', 'discount', 'discount_included', 'sub_total', 'customer_discount', 'cash', 'change_due', 'taxed_ind', 'nontaxed_ind'] as $key) {
+            $texts[$key] = lang('Sales.' . $key);
+        }
+
+        return [
+            'template'      => Sale_lib::isValidReceiptTemplate($template) ? $template : 'receipt_default',
+            'title'         => $this->config['company'] . ' | ' . lang('Common.powered_by') . ' ' . lang('Common.software_short'),
+            'company'       => (string) $this->config['company'],
+            'address'       => (string) $this->config['address'],
+            'phone'         => (string) $this->config['phone'],
+            'return_policy' => (string) $this->config['return_policy'],
+            // The number changes with the picture, so that computers fetch a new logo.
+            'logo'             => $logo !== '' && is_file($logoFile) ? base_url('uploads/' . esc($logo, 'url')) . '?v=' . filemtime($logoFile) : '',
+            'font_size'        => (string) ($this->config['receipt_font_size'] ?? 12),
+            'line_sequence'    => (string) ($this->config['line_sequence'] ?? '0'),
+            'hide_cash_change' => ! empty($this->config['hide_cash_change']),
+            'show'             => $show,
+            'texts'            => $texts,
+            'formats'          => [
+                'currency' => self::format(to_currency(...), totals_decimals()),
+                'tax'      => self::format(to_currency_tax(...), empty($this->config['tax_included']) ? totals_decimals() : tax_decimals()),
+                'quantity' => self::format(to_quantity_decimals(...), quantity_decimals()),
+                'percent'  => self::format(to_decimals(...), DEFAULT_PRECISION),
+            ],
+        ];
+    }
+
+    /**
+     * How a function of the locale helper writes numbers, read from what it makes of a few of them. A language can have
+     * its own digits, groups of another size, or a minus sign in another place.
+     *
+     * @param callable(string): string $write
+     */
+    private static function format(callable $write, int $decimals): array
+    {
+        $around = static function (string $number) use ($write): array {
+            preg_match('/^(\P{Nd}*)(.*\p{Nd})(\P{Nd}*)$/su', $write($number), $parts);
+
+            return array_slice($parts, 1);
+        };
+
+        [$before, $number, $after]       = $around('1111111111');
+        [$beforeNegative, , $afterMinus] = $around('-1111111111');
+        // Digits and what stands between them, in turn.
+        $parts   = preg_split('/(\P{Nd}+)/u', $number, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $decimal = '';
+
+        if ($decimals > 0) {
+            array_pop($parts);
+            $decimal = array_pop($parts);
+        }
+
+        $size      = count($parts) > 1 ? mb_strlen(end($parts)) : 0;
+        $groupFrom = PHP_INT_MAX;
+
+        // Some languages only group numbers of five digits or more.
+        for ($digits = $size + 1; $size > 0 && $digits <= 10; $digits++) {
+            $sample = preg_split('/\P{Nd}+/u', $around(str_repeat('1', $digits))[1]);
+
+            if (count($sample) > ($decimals > 0 ? 2 : 1)) {
+                $groupFrom = $digits - 1;
+                break;
+            }
+        }
+
+        return [
+            'decimals'   => $decimals,
+            'decimal'    => $decimal,
+            'group'      => $size > 0 ? $parts[1] : '',
+            'groups'     => [$size, count($parts) > 3 ? mb_strlen($parts[count($parts) - 3]) : $size],
+            'group_from' => min($groupFrom, 99),
+            'zero'       => mb_ord(mb_substr($number, 0, 1)) - 1,
+            'positive'   => [$before, $after],
+            'negative'   => [$beforeNegative, $afterMinus],
         ];
     }
 

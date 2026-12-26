@@ -8,7 +8,7 @@ const VERSION = new URL(self.location.href).searchParams.get('v');
 const CACHE_PREFIX = 'cloudpos-offline-';
 const CACHE = CACHE_PREFIX + VERSION;
 const ROOT = new URL(self.registration.scope).pathname;
-const FILES = ['screen.html', 'screen.css', 'money.js', 'store.js', 'screen.js'].map((name) => ROOT + 'js/offline/' + name);
+const FILES = ['screen.html', 'screen.css', 'money.js', 'receipt.js', 'store.js', 'screen.js'].map((name) => ROOT + 'js/offline/' + name);
 const PAGE = FILES[0];
 // Answers of a proxy that cannot reach the register. Anything the register says itself is shown as it is.
 const DOWN = [502, 503, 504, 520, 521, 522, 523, 524, 530];

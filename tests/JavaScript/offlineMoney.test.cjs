@@ -59,3 +59,14 @@ test('an amount buys whole pieces, and kits multiply their parts', () => {
 test('an empty cart costs nothing', () => {
     assert.equal(shop().totals([]).payable, '0.00');
 });
+
+test('the same item is one line, unless it costs something else or stands alone', () => {
+    const line = (changes = {}) => ({item_id: 1, quantity: '1', price: '50.00', discount: '0', discount_type: 0, taxes: [], ...changes});
+    const merged = (...lines) => Array.from(shop().merge(lines), (sold) => [sold.item_id, Number(sold.quantity)]);
+    const first = line();
+    assert.deepEqual(merged(first, line({item_id: 2}), line({quantity: '1.125', price: '50'})), [[1, 2.125], [2, 1]]);
+    assert.equal(first.quantity, '1');
+    [{price: '40.00'}, {discount: '5'}, {hidden: true}, {single: true}, {separate: true}, {barcode: '20'}].forEach((other) => {
+        assert.equal(merged(line(), line(other)).length, 2, JSON.stringify(other));
+    });
+});

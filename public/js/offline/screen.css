@@ -576,7 +576,7 @@ h2 {
     padding: 16px;
     border: 1px solid var(--line);
     border-radius: 12px;
-    overflow-y: auto;
+    overflow: hidden;
 }
 
 .done-actions {
@@ -649,10 +649,13 @@ dialog h2 {
     flex: 2;
 }
 
-.waiting-list,
-.old-receipt {
+.waiting-list {
     max-height: 60vh;
     overflow: auto;
+}
+
+.old-receipt {
+    height: 60vh;
 }
 
 .waiting-sale {
@@ -664,55 +667,14 @@ dialog h2 {
     border-bottom: 1px solid #EEF1F4;
 }
 
-/* Receipt */
+/* The receipt, in a page of its own because it has the shop's style sheets */
 
-.receipt {
-    background: #fff;
-    color: #000;
-}
-
-.receipt-center {
-    text-align: center;
-    white-space: pre-line;
-}
-
-.receipt-company {
-    font-size: 1.3em;
-    font-weight: 700;
-}
-
-.receipt table {
+.done-receipt iframe,
+.old-receipt iframe {
+    display: block;
     width: 100%;
-    margin: 10px 0;
-    border-collapse: collapse;
-}
-
-.receipt th,
-.receipt td {
-    padding: 2px 0;
-    text-align: right;
-    vertical-align: top;
-}
-
-.receipt th + th,
-.receipt td + td {
-    padding-left: 6px;
-}
-
-.receipt th:first-child,
-.receipt td:first-child {
-    text-align: left;
-    overflow-wrap: anywhere;
-}
-
-.receipt .receipt-note td {
-    padding: 0 0 4px 10px;
-    font-size: .9em;
-}
-
-.receipt .receipt-total td {
-    border-top: 2px solid #000;
-    font-weight: 700;
+    height: 100%;
+    border: 0;
 }
 
 .paper {
@@ -760,22 +722,5 @@ dialog h2 {
         flex: none;
         border-top: 1px solid var(--line);
         border-left: 0;
-    }
-}
-
-@media print {
-    body > *:not(#paper) {
-        display: none !important;
-    }
-
-    html,
-    body {
-        display: block;
-        height: auto;
-        background: #fff;
-    }
-
-    .paper {
-        display: block;
     }
 }

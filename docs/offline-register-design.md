@@ -175,7 +175,8 @@ Each stage is tested and approved before the next.
 - A sale keeps its ID when it is carried over. When it arrives, the normal register empties that cart instead of offering it a second time.
 - Signing out removes the prices and the pass from the computer. After that, nobody can sell offline until somebody signs in.
 - Promotions are those of the day the prices were fetched. A promotion that starts or ends at midnight is not noticed offline.
-- The offline receipt has no logo and no barcode. Its number is printed as text and works for returns.
+- The offline receipt is written by `js/offline/receipt.js` with the same HTML as `Views/sales/receipt_default.php` and `receipt_short.php`. `link.js` keeps the page's style sheets, the logo and the theme's fonts for it. **Change `receipt.js` together with those views:** `OfflineReceiptsTest` fails until `tests/JavaScript/offlineReceipts.json` is written again, and `offlineReceipt.test.cjs` then compares the two.
+- Two things print differently on purpose: the number is the offline one, and an item that is in the sale loose and in a kit at another price stays on two lines.
 
 ## Decisions
 

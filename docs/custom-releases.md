@@ -8,6 +8,7 @@ Base bc0d3f190 (custom build 1.22.0). No migration and no new settings. See `doc
 
 - Offline register: every kind of item can be sold. Serialized items ask for the serial number, amount-entry items for the amount, kits sell as one line, and items with a price below zero (such as a bottle deposit) take money off the total. Employees who may add items can sell a one-off item.
 - Offline register: new screen that looks like the touch register, with item tiles, categories and pinned items, a separate cash step with a number pad, and the change shown large.
+- Offline register: the receipt is the same as the normal one, with the shop's receipt template and options, logo, theme, font and a barcode. It shows the offline number (such as `T1-0001`) where the normal one shows the `POS` number; the barcode works for returns.
 - **Sales > Offline sales** says when a sale has a typed price or a one-off item. Neither counts as something to check.
 
 **Deploying:** nothing to migrate. Computers fetch the new screen by themselves the next time a register page is open online, at the latest after 5 minutes.

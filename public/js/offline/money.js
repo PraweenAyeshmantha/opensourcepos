@@ -172,8 +172,48 @@
             return (parse(text).value < 0n ? '-' : '') + group(whole) + (rest ? settings.number.decimal + rest : '');
         }
 
+        // Writes an amount like the server's NumberFormatter does, for the receipt. OfflinePriceList::format() made the style.
+        function writeStyled(text, style) {
+            const number = parse(text);
+            const [whole, decimals] = write(round({value: absolute(number.value), places: number.places}, style.decimals, 3)).split('.');
+            let start = whole.length > style.group_from ? whole.length - style.groups[0] : 0;
+            let grouped = whole.slice(start);
+            while (start > 0) {
+                const next = Math.max(0, start - style.groups[1]);
+                grouped = whole.slice(next, start) + style.group + grouped;
+                start = next;
+            }
+            const digits = (grouped + (decimals ? style.decimal + decimals : '')).replace(/\d/g, (digit) => String.fromCodePoint(style.zero + Number(digit)));
+            const [before, after] = number.value < 0n ? style.negative : style.positive;
+            return before + digits + after;
+        }
+
         return {
             totals,
+            write: writeStyled,
+            // The same item loose and in a kit is one line, like in Sale_lib::add_item(), unless it costs something else.
+            merge(lines) {
+                const same = (a, b) => a.item_id === b.item_id && Boolean(a.hidden) === Boolean(b.hidden) && Number(a.discount_type) === Number(b.discount_type)
+                    && compare(parse(a.price), parse(b.price)) === 0 && compare(parse(a.discount), parse(b.discount)) === 0;
+                const isPlain = (line) => !line.single && !line.separate && line.barcode === undefined;
+                return lines.reduce((merged, line) => {
+                    const other = isPlain(line) ? merged.find((earlier) => isPlain(earlier) && same(earlier, line)) : undefined;
+                    if (other) {
+                        other.quantity = write(add(parse(other.quantity), parse(line.quantity), Math.max(scale, 3)));
+                    } else {
+                        merged.push({...line});
+                    }
+                    return merged;
+                }, []);
+            },
+            // What the receipt says about one line.
+            line(line) {
+                const amounts = lineTotals(line);
+                return {
+                    full: write(amounts.full), discount: write(amounts.discount), total: write(amounts.total),
+                    taxed: line.taxes.some((tax) => taxOn(amounts.total, parse(tax.percent)).value !== 0n),
+                };
+            },
             lineTotal: (line) => write(lineTotals(line).total),
             format,
             currency: (text) => (parse(text).value < 0n ? '-' : '') + settings.number.prefix + format(text.replace('-', '')) + settings.number.suffix,

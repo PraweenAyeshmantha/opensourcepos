@@ -27,6 +27,8 @@
     let lastSale = null;
     let asking = null;
     let connection = 'offline';
+    let files;
+    let fontsReady;
 
     const text = (key, value) => (list?.settings.texts[key] ?? '').replace('{0}', () => value ?? '');
     const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
@@ -107,7 +109,7 @@
         return line.parts ? line.parts.map((part) => ({...part, quantity: money.multiply(part.quantity, line.quantity)})) : [line];
     }
 
-    const allSold = () => cart.lines.flatMap(soldLines);
+    const allSold = () => money.merge(cart.lines.flatMap(soldLines));
     const lineTotal = (line) => soldLines(line).reduce((total, sold) => money.add(total, money.lineTotal(sold)), '0');
 
     function keepCart() {
@@ -118,7 +120,8 @@
     function lineOf(item, quantity, extra = {}) {
         return {
             item_id: item.id, name: item.name, quantity, price: item.price, discount: item.discount, discount_type: item.discount_type,
-            taxes: item.taxes, listed_at: list.listed_at, signature: item.signature, ...(item.hidden ? {hidden: true} : {}), ...extra,
+            taxes: item.taxes, listed_at: list.listed_at, signature: item.signature, ...(item.hidden ? {hidden: true} : {}),
+            description: item.description, attributes: item.attributes, stocked: item.stocked, separate: item.separate, ...extra,
         };
     }
 
@@ -521,14 +524,13 @@
             device: {code: device.code, token: device.token},
             sale: {
                 v: 1, id: cart.uuid, number: '', made_at: madeAt, clock_offset: list.offset, pass: list.pass,
-                lines: lines.map(({name, single, amount, own, ...line}) => (line.one_off ? {...line, name} : line)), tendered, change,
+                lines: lines.map(({name, single, amount, own, description, attributes, stocked, separate, ...line}) => (line.one_off ? {...line, name} : line)), tendered, change,
             },
             receipt: {
-                time: madeAt + list.offset, cashier: list.cashier, totals, tendered, change,
-                lines: cart.lines.map((line) => ({
-                    name: line.name, price: line.parts ? lineTotal({...line, quantity: '1'}) : line.price, quantity: line.quantity, total: lineTotal(line), discount: discountLabel(line),
-                    note: line.parts ? lineNote(line) : (line.serial ? text('serial') + ' ' + line.serial : ''),
-                })),
+                time: madeAt + list.offset, cashier: list.receipt_name ?? list.cashier, totals, tendered, change,
+                lines: lines.map(({name, attributes, description, serial, price, quantity, discount, discount_type, taxes, hidden, stocked}) => (
+                    {name, attributes, description, serial, price, quantity, discount, discount_type, taxes, hidden, stocked}
+                )),
             },
         };
         // Once for each item, because an item can be on several lines.
@@ -557,7 +559,7 @@
     function showDone(entry) {
         lastSale = entry;
         element('done-change').textContent = money.currency(entry.receipt.change);
-        element('done-receipt').replaceChildren(writeReceipt(entry));
+        showPaper(element('done-receipt'), entry);
         showStep('done');
         if (isTouch()) {
             element('new-sale').focus();
@@ -575,58 +577,45 @@
         search.focus();
     }
 
-    function print(entry) {
-        element('paper').replaceChildren(writeReceipt(entry));
-        window.print();
-    }
-
-    function receiptRow(...cells) {
-        const row = make('tr');
-        cells.forEach((cell) => row.append(make('td', '', cell)));
-        return row;
-    }
-
-    function writeReceipt(entry) {
+    // The same page as the normal receipt, with the style sheets, fonts and logo that link.js kept.
+    function receiptPage(entry) {
         const {receipt, sale} = entry;
-        const shop = list.settings.receipt;
-        const area = make('div', 'receipt');
-        area.style.fontSize = shop.font_size + 'px';
-        area.replaceChildren(
-            make('div', 'receipt-center receipt-company', shop.company),
-            make('div', 'receipt-center', [shop.address, shop.phone, text('receipt'), writeTime(receipt.time)].filter(Boolean).join('\n')),
-            make('div', '', text('receipt_number') + ': ' + sale.number),
-            make('div', '', text('cashier') + ': ' + receipt.cashier),
-        );
-        const table = make('table');
-        const head = make('tr');
-        ['item', 'price', 'quantity', 'total'].forEach((key) => head.append(make('th', '', text(key))));
-        table.append(head);
-        receipt.lines.forEach((line) => {
-            table.append(receiptRow(line.name, money.currency(line.price), money.quantity(line.quantity), money.currency(line.total)));
-            [line.note, line.discount].filter(Boolean).forEach((note) => {
-                const row = receiptRow(note);
-                row.firstChild.colSpan = 4;
-                row.className = 'receipt-note';
-                table.append(row);
-            });
-        });
-        if (shop.show_taxes) {
-            table.append(receiptRow(text('subtotal'), '', '', money.currency(receipt.totals.subtotal)));
-            receipt.totals.taxes.forEach((tax) => table.append(receiptRow(tax.label, '', '', money.currency(tax.amount))));
-        }
-        if (money.compare(receipt.totals.rounding, '0') !== 0) {
-            table.append(receiptRow(text('rounding'), '', '', money.currency(receipt.totals.rounding)));
-        }
-        const total = receiptRow(text('total'), '', '', money.currency(receipt.totals.payable));
-        total.className = 'receipt-total';
-        table.append(total, receiptRow(text('cash'), '', '', money.currency(receipt.tendered)), receiptRow(text('change'), '', '', money.currency(receipt.change)));
-        area.append(table, make('div', 'receipt-center', shop.return_policy));
-        return area;
+        // A sale from before version 1.23.0 only kept its totals for each line.
+        const lines = receipt.lines.map((line) => (line.taxes ? line : {...line, discount: '0', taxes: []}));
+        const html = window.writeOfflineReceipt(list.settings.receipt, money, {...receipt, lines, number: sale.number, time: writeTime(receipt.time)}, files.logo);
+        return '<div class="wrapper"><div class="navbar"></div><div class="container"><div class="row">' + html + '</div></div></div>';
+    }
+
+    function showPaper(area, entry) {
+        const frame = make('iframe');
+        frame.title = text('receipt');
+        frame.setAttribute('sandbox', '');
+        frame.srcdoc = '<!doctype html><style>' + files.css + '</style><style>' + files.fonts + '</style>'
+            + '<style>html, body {height: auto; background: #fff; color: #000;} .container {width: auto;} .navbar {display: none;}</style>' + receiptPage(entry);
+        area.replaceChildren(frame);
+    }
+
+    async function print(entry) {
+        const paper = element('paper');
+        paper.innerHTML = receiptPage(entry); // receipt.js escapes everything in it.
+        const title = document.title;
+        document.title = list.settings.receipt.title;
+        await Promise.all([fontsReady, ...Array.from(paper.querySelectorAll('img'), (image) => image.decode().catch(() => {}))]);
+        window.print();
+        document.title = title;
+    }
+
+    async function prepareReceipts() {
+        files = {css: '', fonts: '', logo: '', ...await store.get('receipt')};
+        element('receipt-style').textContent = files.css;
+        element('receipt-fonts').textContent = files.fonts;
+        // Nothing on the screen uses these fonts, so the browser would only start loading them while printing.
+        fontsReady = Promise.all(Array.from(document.fonts, (font) => font.load().catch(() => {})));
     }
 
     function showReceipt(entry) {
         lastSale = entry;
-        element('old-receipt').replaceChildren(writeReceipt(entry));
+        showPaper(element('old-receipt'), entry);
         element('waiting-dialog').close();
         element('receipt-dialog').showModal();
     }
@@ -858,6 +847,7 @@
             element('cash').inputMode = 'none'; // The screen has its own keys.
         }
         money = window.createOfflineMoney(list.settings);
+        await prepareReceipts();
         listen();
         renderKeys();
         cart = newCart();

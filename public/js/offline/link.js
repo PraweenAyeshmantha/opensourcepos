@@ -45,9 +45,64 @@
                 return answer.off;
             }
             const {items, settings: rules, ...list} = answer;
+            const receipt = (rules ?? old.settings).receipt;
+            await keepReceipt(receipt).catch(() => {});
             await store.saveList({...list, settings: rules ?? old.settings, offset: answer.now - clock(), checked_at: answer.now}, items);
             await navigator.serviceWorker.register(settings.worker, {scope: settings.root});
+            await keepFonts().catch(() => {});
             return null;
+        }
+
+        // --- The look of receipts -----------------------------------------------------------------------------------
+
+        async function read(address, options = {}) {
+            const response = await fetch(address, options);
+            if (!response.ok) {
+                throw new Error('status ' + response.status);
+            }
+            return response;
+        }
+
+        const asData = (blob) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
+        });
+
+        // The style sheets of this page and the logo are what the normal receipt is made with.
+        async function keepReceipt(receipt) {
+            const shop = new URL(settings.root, window.location.href).href;
+            const sheets = Array.from(document.querySelectorAll('link[rel="stylesheet"]'), (link) => link.href)
+                .filter((address) => address.startsWith(shop + 'resources/') || address.startsWith(shop + 'css/app_shell.css'));
+            const key = JSON.stringify([settings.worker, receipt.logo, sheets]);
+            if (sheets.length === 0 || (await store.get('receipt'))?.key === key) {
+                return;
+            }
+            const imports = [];
+            const css = (await Promise.all(sheets.map(async (address) => (await read(address)).text())))
+                .map((sheet, index) => sheet.replace(/@import\s+url\(["']?([^"')]+)["']?\)[^;]*;/g, (all, address) => {
+                    imports.push(new URL(address, sheets[index]).href);
+                    return '';
+                })).join('\n');
+            const logo = receipt.logo === '' ? '' : await asData(await (await read(receipt.logo)).blob());
+            await store.set('receipt', {key, css, logo, imports, fonts: ''});
+        }
+
+        // Themes take their font from another website. Until it answers, receipts have the font that comes next in line.
+        async function keepFonts() {
+            const kept = await store.get('receipt');
+            if (!kept?.imports.length) {
+                return;
+            }
+            const options = {credentials: 'omit', signal: AbortSignal.timeout(20000)};
+            const fonts = await Promise.all(kept.imports.map(async (address) => {
+                const css = await (await read(address, options)).text();
+                const found = Array.from(new Set(Array.from(css.matchAll(/url\(["']?([^"')]+)["']?\)/g), (match) => match[1])));
+                const data = new Map(await Promise.all(found.map(async (font) => [font, await asData(await (await read(new URL(font, address).href, options)).blob())])));
+                return css.replace(/url\(["']?([^"')]+)["']?\)/g, (all, font) => 'url(' + data.get(font) + ')');
+            }));
+            await store.set('receipt', {...kept, imports: [], fonts: fonts.join('\n')});
         }
 
         // --- The open sale ------------------------------------------------------------------------------------------
