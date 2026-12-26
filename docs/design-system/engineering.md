@@ -12,7 +12,7 @@ How the modern register is put together, and the rules a change must follow so t
 | `app/Views/partial/app_shell.php`, `app_rail.php`, `public/css/app_shell.css`, `app_rail.css` | The app shell (rail, fixed top bar, footer) on every page, register included |
 | `app/Views/sales/register.php` | The traditional register. Do not change it for modern work. |
 | `app/Views/sales/register_modern.php` | Prepares view data, the `pm-config` JSON and the hidden forms; includes the parts below |
-| `app/Views/sales/modern/touch.php`, `scanner.php`, `checkout.php`, `dialogs.php`, `rail_icons.php` | The markup |
+| `app/Views/sales/modern/touch.php`, `scanner.php`, `checkout.php`, `dialogs.php` | The markup |
 | `public/css/pos_modern.css` | All styling, scoped to `.pm` and `html.pm-page` |
 | `public/js/pos_modern.js` | All behaviour |
 | `app/Libraries/CustomerDisplay.php`, `app/Views/sales/customer_display.php`, `public/css/customer_display.css`, `public/js/customer_display.js`, `public/js/customer_display_link.js` | The customer display: `Sales::getCustomerDisplay()` and `getCustomerDisplayState()`, settings in `configs/customer_display_config.php` (`Config::postSaveCustomerDisplay()`), pictures in `public/uploads/customer_display/` |

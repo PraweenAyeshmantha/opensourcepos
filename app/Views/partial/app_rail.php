@@ -7,7 +7,6 @@
  * @var array  $allowed_modules
  * @var object $user_info
  */
-$railIcons     = include APPPATH . 'Views/sales/modern/rail_icons.php';
 $employeeName  = trim("{$user_info->first_name} {$user_info->last_name}");
 $userInitials  = mb_strtoupper(mb_substr((string) $user_info->first_name, 0, 1) . mb_substr((string) $user_info->last_name, 0, 1));
 $logoutLabel   = lang('Login.logout') ?: 'Logout';
@@ -31,7 +30,7 @@ $collapseLabel = lang('Common.rail_collapse');
             $isActive   = $moduleId === $activeModule;
             ?>
             <a href="<?= base_url($moduleId) ?>" class="app-rail-link<?= $isActive ? ' is-active' : '' ?>" title="<?= esc($moduleName, 'attr') ?>"<?= $isActive ? ' aria-current="page"' : '' ?>>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $railIcons[$moduleId] ?? $railIcons['expenses_categories'] ?></svg>
+                <img class="app-rail-icon" src="<?= base_url("images/menubar/{$moduleId}.svg") ?>" width="28" height="28" alt="">
                 <span class="app-rail-text"><?= esc($moduleName) ?></span>
             </a>
         <?php endforeach; ?>
@@ -42,7 +41,7 @@ $collapseLabel = lang('Common.rail_collapse');
             <span class="app-rail-text"><?= esc($employeeName) ?></span>
         </a>
         <a class="app-rail-link" href="<?= site_url('home/logout') ?>" title="<?= esc($logoutLabel, 'attr') ?>">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4"></path><path d="M10 8l-4 4 4 4"></path><path d="M6 12h10"></path></svg>
+            <svg class="app-rail-logout" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4"></path><path d="M10 8l-4 4 4 4"></path><path d="M6 12h10"></path></svg>
             <span class="app-rail-text"><?= esc($logoutLabel) ?></span>
         </a>
     </div>

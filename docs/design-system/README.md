@@ -121,7 +121,7 @@ Icons are inline SVG line drawings on a 24 × 24 grid:
 
 - `fill: none`, `stroke: currentColor`, `stroke-width: 2`, round caps and joins
 - drawn at 20–22px in the rail and 18–26px inside fields and buttons
-- the rail's module icons are mapped by module id in `app/Views/sales/modern/rail_icons.php`.
+- the rail's module icons are the colour icons of the home page, `public/images/menubar/<module id>.svg`, drawn at 28px.
 
 Unicode is used only where it reads as text: ▾ for menus, ⋯ for the overflow menu, − and + on steppers, × to remove a payment, ⌫ on the keypad. There is no logo file. The rail shows "OS" on a white rounded square.
 

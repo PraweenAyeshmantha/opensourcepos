@@ -131,7 +131,7 @@ The navy column on the left of every page (see **AppShell**). One partial, `app/
 
 - Collapsed (default) it is 72px of icons; expanded it is 216px with each module's name beside its icon. The chevron button under the "OS" mark toggles it (`aria-expanded`, label **Expand menu** / **Collapse menu**), and the choice is kept per browser in `localStorage` (`ospos.rail.expanded`). Sales pages always open collapsed so the register keeps its width; toggling there lasts for that page only and leaves the saved choice alone. The width animates only after first paint, so register refreshes don't replay it.
 - Top: the "OS" mark on a white 44px square (`radius-xl`), linking home.
-- Middle: one 48px link per module the employee may open (from `allowed_modules`), icons from `rail_icons.php` in `pm-rail-icon`; hover and the current module (`is-active`, `aria-current="page"`) use `pm-navy-raised` and white. It scrolls when modules overflow.
+- Middle: one 48px link per module the employee may open (from `allowed_modules`), with the 28px colour icon from `images/menubar`; hover and the current module (`is-active`, `aria-current="page"`) use `pm-navy-raised` and white text, and a 3px yellow bar marks the current module. It scrolls when modules overflow.
 - Foot: the employee's initials in a 36px ring (opens Change password) and Logout, with their names when expanded. On the register the foot keeps 72px clear at the bottom for the AI chat launcher.
 
 Every link has a `title` from the module's language key, and its name in the link text.

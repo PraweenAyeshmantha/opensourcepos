@@ -111,15 +111,21 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 0 12px;
+    padding: 0 10px;
     color: var(--rail-icon) !important;
     text-decoration: none !important;
     white-space: nowrap;
     overflow: hidden;
 }
 
+.app-rail-icon,
 .app-rail-link svg {
     flex: none;
+}
+
+/* Centres the 20px sign-out icon in the 28px column of the module icons. */
+.app-rail-logout {
+    margin: 0 4px;
 }
 
 .app-rail-link:hover,
@@ -128,6 +134,11 @@
     background: var(--rail-raised);
     color: #ffffff !important;
     outline: none;
+}
+
+/* The colour icons do not turn white, so a bar marks the current module. */
+.app-rail-link.is-active {
+    box-shadow: inset 3px 0 0 #fcd34d;
 }
 
 .app-rail-text {

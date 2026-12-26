@@ -2,6 +2,15 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.25.0 (minor) - prepared 2026-12-26 (CloudPOS hosted register, branch feature/colour-sidebar)
+
+Base 73ab87961 (custom build 1.24.0). No migration and no new settings.
+
+- The sidebar on every page shows the colour module icons of the home page instead of grey line icons. Expanding and collapsing works as before.
+- A yellow bar marks the current module in the sidebar.
+
+**Rolling back to 1.24.0:** switch the image, nothing else.
+
 ## 1.24.0 (minor) - prepared 2026-12-26 (CloudPOS hosted register, branch feature/new-year-greeting)
 
 Base c9c1f0c39 (custom build 1.23.0). No migration and no new settings.
