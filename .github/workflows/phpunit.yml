@@ -49,6 +49,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           extensions: intl, mbstring, mysqli
+          ini-values: memory_limit=-1
           coverage: none
 
       - name: Verify PHP patch level
