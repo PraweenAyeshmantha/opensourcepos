@@ -1,6 +1,7 @@
 name: PHPUnit Tests
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - '**.php'
@@ -32,18 +33,12 @@ jobs:
 
     strategy:
       fail-fast: false
+      # What the hosted shops run. Databases before MariaDB 11.5 cannot store the 2041 dates of the sales tests.
       matrix:
         php-version:
           - '8.2'
-          - '8.3'
-          - '8.4'
         db-image:
-          - 'mariadb:10.5'
-          - 'mariadb:10.6'
-          - 'mariadb:10.11'
-          - 'mysql:5.7'
-          - 'mysql:8.0'
-          - 'mysql:8.4'
+          - 'mariadb:11.8'
 
     steps:
       - name: Checkout
@@ -102,7 +97,7 @@ jobs:
             ${{ matrix.db-image }}
           # Wait for database to be ready (max 60 attempts)
           retries=0
-          until docker exec mysql mysqladmin ping -h 127.0.0.1 -u root -proot --silent; do
+          until docker exec mysql mariadb-admin ping -h 127.0.0.1 -u root -proot --silent; do
             retries=$((retries + 1))
             if [ $retries -ge 60 ]; then
               echo "Database failed to start after 60 attempts"
@@ -117,7 +112,7 @@ jobs:
           # recreate the test database at the start of each test class.
           # Scoped to ospos_test only — never global *.* — so a compromised
           # test process cannot alter or drop unrelated schemas.
-          docker exec mysql mysql -u root -proot \
+          docker exec mysql mariadb -u root -proot \
             --execute="GRANT CREATE, DROP ON ospos_test.* TO 'admin'@'%'; FLUSH PRIVILEGES;"
 
       - name: Get composer cache directory
@@ -133,7 +128,7 @@ jobs:
             ${{ runner.os }}-
 
       - name: Install dependencies
-        run: composer update --ansi --no-interaction
+        run: composer install --ansi --no-interaction
 
       - name: Create .env file
         run: cp .env.example .env
