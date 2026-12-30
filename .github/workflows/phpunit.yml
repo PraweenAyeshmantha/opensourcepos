@@ -48,7 +48,8 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: intl, mbstring, mysqli
+          # The ICU version of the live image; others format currencies differently.
+          extensions: intl-76.1, mbstring, mysqli
           ini-values: memory_limit=-1
           coverage: none
 
