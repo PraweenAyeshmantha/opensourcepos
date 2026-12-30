@@ -68,3 +68,13 @@ This document provides guidance for AI agents working on the Open Source Point o
 - Use parameterized queries to prevent SQL injection
 - Validate and sanitize all user input
 - Never reference security advisory IDs (CVE, GHSA, etc.) in code, comments, commit messages, docblocks, documentation, or URLs — treat them the same as secrets. They act as a roadmap for attackers researching the exact exploit a fix addresses.
+
+## CloudPOS releases (branches `saas/*`)
+
+- `saas/live` is exactly what the live shops run. `saas/plans` is the weekly release branch and may be ahead of live. `master` only mirrors upstream; never merge it into either.
+- Normal fixes and features go live once a week, Sunday 22:00 Sri Lanka time, after the owner approves. The cut-off is Saturday 22:00. Do not deploy them on another day.
+- Start work from `origin/saas/plans` on its own branch. Merge it into `saas/plans` only when finished and the full test suite passes. If it is not finished, leave it on its own branch.
+- A weekly release has one `CUSTOM_VERSION` and one entry in `docs/custom-releases.md`. If `saas/plans` already has a higher version than `saas/live`, add your lines to that entry; raise the number only from patch to minor when the first feature or migration joins.
+- Compare migration timestamps with `origin/saas/plans` before merging; two migrations with the same number make shops skip one.
+- Urgent fixes only (shops cannot sell or sign in, wrong money or stock, lost data, a security problem, broken payments): branch from `origin/saas/live`, take the next patch number after live, test, and deploy with the owner's approval. Then fast-forward `saas/live` and merge the fix into `saas/plans` the same day.
+- After every deployment, fast-forward `saas/live` to the deployed commit. Never force-push `saas/live` or `saas/plans`.
