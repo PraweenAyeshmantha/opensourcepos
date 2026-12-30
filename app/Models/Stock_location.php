@@ -214,13 +214,14 @@ class Stock_location extends Model
         $original_location_name = $this->get_location_name($location_id);
 
         if ($original_location_name != $location_name) {
+            $grantHolders = $this->getLocationGrantHolders($location_id);
+
             $builder = $this->db->table('permissions');
             $builder->delete(['location_id' => $location_id]);
 
-            $this->_insert_new_permission('items', $location_id, $location_name);
-            $this->_insert_new_permission('sales', $location_id, $location_name);
-            $this->_insert_new_permission('receivings', $location_id, $location_name);
-            $this->_insert_new_permission('purchase_orders', $location_id, $location_name);
+            foreach (['items', 'sales', 'receivings', 'purchase_orders'] as $module) {
+                $this->_insert_new_permission($module, $location_id, $location_name, $grantHolders[$module] ?? []);
+            }
         }
 
         $builder = $this->db->table('stock_locations');
@@ -230,12 +231,32 @@ class Stock_location extends Model
     }
 
     /**
-     * @param string $module
-     * @param int $location_id
-     * @param string $location_name
-     * @return void
+     * Returns the person_ids holding each module's grant for a location, keyed by module.
+     *
+     * @return array<string, int[]>
      */
-    private function _insert_new_permission(string $module, int $location_id, string $location_name): void    // TODO: refactor out hungarian notation
+    private function getLocationGrantHolders(int $locationId): array
+    {
+        $builder = $this->db->table('grants');
+        $builder->select('grants.person_id, permissions.module_id');
+        $builder->join('permissions', 'permissions.permission_id = grants.permission_id');
+        $builder->where('permissions.location_id', $locationId);
+
+        $holders = [];
+        foreach ($builder->get()->getResultArray() as $row) {
+            $holders[$row['module_id']][] = (int) $row['person_id'];
+        }
+
+        return $holders;
+    }
+
+    /**
+     * Inserts the location permission for a module and grants it only to employees allowed to have it:
+     * the given person_ids (rename), or the holders of the module grant itself (new location).
+     *
+     * @param int[]|null $personIds
+     */
+    private function _insert_new_permission(string $module, int $location_id, string $location_name, ?array $personIds = null): void    // TODO: refactor out hungarian notation
     {
         // Insert new permission for stock location
         $permission_id = $module . '_' . str_replace(' ', '_', $location_name);    // TODO: String interpolation
@@ -253,8 +274,14 @@ class Stock_location extends Model
         foreach ($employees->getResultArray() as $employee) {
             $this->employee = model(Employee::class);
 
+            $personId = (int) $employee['person_id'];
+
             // Location grants alone would open the module, so only employees who already have it get the new location.
-            if ($module === 'purchase_orders' && !$this->employee->has_grant($module, $employee['person_id'])) {
+            $isGrantee = $personIds === null
+                ? $this->employee->has_grant($module, $personId)
+                : in_array($personId, $personIds, true);
+
+            if (!$isGrantee) {
                 continue;
             }
 

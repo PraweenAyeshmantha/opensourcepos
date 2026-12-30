@@ -312,4 +312,24 @@ class ReceivingsControllerTest extends CIUnitTestCase
 
         $this->assertNull(Services::session()->get('recv_purchase_order_id'));
     }
+
+    public function testGetIndex_EscapesStockLocationName(): void
+    {
+        $location = ['location_name' => 'Recv' . bin2hex(random_bytes(4)) . '<svg/onload=alert(3)>', 'deleted' => 0];
+        $this->assertTrue($this->stock_location->save_value($location, NEW_ENTRY));
+
+        $personId = $this->createEmployee(grants: [
+            ['permission_id' => 'receivings', 'menu_group' => 'home'],
+            ['permission_id' => 'receivings_stock', 'menu_group' => 'home'],
+            ['permission_id' => 'receivings_' . $location['location_name'], 'menu_group' => 'home'],
+        ]);
+        $this->loginAsReceivingsEmployee($personId);
+
+        $response = $this->get('/receivings');
+
+        $response->assertStatus(200);
+        $body = $response->getBody();
+        $this->assertStringNotContainsString('<svg/onload', $body);
+        $this->assertStringContainsString('&lt;svg/onload=alert(3)&gt;', $body);
+    }
 }

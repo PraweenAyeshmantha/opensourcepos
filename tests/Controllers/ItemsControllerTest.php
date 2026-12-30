@@ -2106,4 +2106,28 @@ class ItemsControllerTest extends CIUnitTestCase
         $this->assertStringContainsString('424242', $html);
         $this->assertStringNotContainsString('987654', $html);
     }
+
+    public function testItemPages_EscapeStockLocationName(): void
+    {
+        $location = ['location_name' => 'Loc' . uniqid() . '<svg/onload=alert(1)>', 'deleted' => 0];
+        $this->assertTrue($this->stock_location->save_value($location, NEW_ENTRY));
+
+        $personId = $this->createEmployee(grants: [
+            ['permission_id' => 'items', 'menu_group' => 'home'],
+            ['permission_id' => 'items_stock', 'menu_group' => 'home'],
+            ['permission_id' => 'items_' . $location['location_name'], 'menu_group' => 'home'],
+        ]);
+        $itemId = $this->createTestItem();
+
+        foreach (['/items', "/items/view/{$itemId}", "/items/inventory/{$itemId}", "/items/countDetails/{$itemId}"] as $url) {
+            $this->loginAsItemsEmployee($personId);
+
+            $response = $this->get($url);
+
+            $response->assertStatus(200);
+            $body = $response->getBody();
+            $this->assertStringNotContainsString('<svg/onload', $body, $url);
+            $this->assertStringContainsString(esc($location['location_name']), $body, $url);
+        }
+    }
 }

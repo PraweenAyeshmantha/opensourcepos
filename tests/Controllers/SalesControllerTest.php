@@ -25,6 +25,7 @@ use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Config\Services;
 use App\Models\Employee;
 use App\Models\Promotion;
+use App\Models\Stock_location;
 use Config\Database;
 use Config\OSPOS;
 use DOMDocument;
@@ -4072,5 +4073,41 @@ class SalesControllerTest extends CIUnitTestCase
             lang('Sales.rewards_refunded')   => '40',
             lang('Sales.rewards_balance')    => '38.45',
         ], $this->printedPoints($html));
+    }
+
+    public function testGetIndex_EscapesStockLocationAndDinnerTableNames(): void
+    {
+        $location = ['location_name' => 'Loc' . uniqid() . '<svg/onload=alert(1)>', 'deleted' => 0];
+        $this->assertTrue(model(Stock_location::class)->save_value($location, NEW_ENTRY));
+
+        $db = Database::connect();
+        $db->table('dinner_tables')->insert(['name' => '<svg onload=alert(2)>', 'status' => 0, 'deleted' => 0]);
+        $tableId = (int) $db->insertID();
+
+        $cashierId = $this->createEmployee(grants: [
+            ['permission_id' => 'sales', 'menu_group' => 'home'],
+            ['permission_id' => 'sales_stock', 'menu_group' => 'home'],
+            ['permission_id' => 'sales_' . $location['location_name'], 'menu_group' => 'home'],
+        ]);
+
+        try {
+            foreach ([POS_UI_TRADITIONAL, POS_UI_MODERN, POS_UI_SCANNER] as $posUi) {
+                $this->withSettings(['dinner_table_enable' => '1', 'pos_ui' => $posUi], function () use ($cashierId, $posUi): void {
+                    $this->loginAs($cashierId);
+
+                    $response = $this->get('/sales');
+
+                    $response->assertStatus(200);
+                    $body = $response->getBody();
+                    $this->assertStringNotContainsString('<svg/onload', $body, $posUi);
+                    $this->assertStringNotContainsString('<svg onload', $body, $posUi);
+                    $this->assertStringContainsString('&lt;svg/onload=alert(1)&gt;', $body, $posUi);
+                    $this->assertStringContainsString('&lt;svg onload=alert(2)&gt;', $body, $posUi);
+                    $this->assertStringNotContainsString('&amp;lt;svg', $body, $posUi);
+                });
+            }
+        } finally {
+            $db->table('dinner_tables')->where('dinner_table_id', $tableId)->update(['deleted' => 1]);
+        }
     }
 }

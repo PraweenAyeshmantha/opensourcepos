@@ -32,7 +32,7 @@ use App\Libraries\LoyaltyRules;
                     <?php $packages = array_filter($customer_rewards, static fn (array $package): bool => ! $package['deleted']); ?>
                     <?= form_dropdown(
                         'loyalty_default_package',
-                        ['' => lang('Items.none')] + array_column($packages, 'package_name', 'package_id'),
+                        ['' => lang('Items.none')] + esc(array_column($packages, 'package_name', 'package_id')),
                         $config['loyalty_default_package'] ?? '',
                         'id="loyalty_default_package" class="form-control input-sm"'
                     ) ?>

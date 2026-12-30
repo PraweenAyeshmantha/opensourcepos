@@ -2,6 +2,17 @@
 
 Each test release gets the next number (patch: fixes, minor: features or new migrations, major: breaking changes or an upstream OSPOS upgrade). Production shows the number of the test image it was promoted from.
 
+## 1.25.2 (patch) - prepared 2026-12-30 (CloudPOS hosted register, branch fix/upstream-report-and-access-fixes)
+
+Base fd4da93f1 (custom build 1.25.1). No migration and no new settings. Ported from upstream OSPOS (4950, 4951, 4953, 4958).
+
+- The sales tax report counts completed sales only. Before, it added the tax of cancelled sales, quotes and work orders, so totals of past periods can go down.
+- A new stock location is given only to employees who have the items, sales, receivings or purchase orders module. Before, everyone got it, which also opened items, sales and receivings to them. Renaming a location keeps the access it had. Access given earlier is not changed.
+- Names of stock locations, dinner tables and customer packages, and invoice and document numbers, are escaped on the older screens.
+- An SMTP password that cannot be decrypted is logged and treated as empty instead of stopping the page.
+
+**Rolling back to 1.25.1:** switch the image, nothing else.
+
 ## 1.25.1 (patch) - prepared 2026-12-26 (CloudPOS hosted register, branch fix/random-sign-outs)
 
 Base 7fea7bf3b (custom build 1.25.0). No migration and no new settings.
