@@ -11,6 +11,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use Config\OSPOS;
+use Config\Services;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\DatabaseBootstrapTrait;
 use Tests\Support\EmployeeFixtureTrait;
@@ -44,6 +45,8 @@ final class Supplier_accountsControllerTest extends CIUnitTestCase
         $this->resetDatabaseOnce();
         parent::setUp();
 
+        // The shared renderer keeps view data of earlier requests; a real request starts without it.
+        Services::resetSingle('renderer');
         config(OSPOS::class)->update_settings();
         $this->db->table('supplier_cheques')->update(['status' => SupplierCheque::CANCELLED], ['status' => SupplierCheque::PENDING]);
         $this->supplierId = $this->createSupplier('Acme &amp; Co');

@@ -5,6 +5,8 @@ namespace Tests\Controllers;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
+use Config\OSPOS;
+use Tests\Support\PageRenderTrait;
 
 /**
  * Hosted shops get their own writable folder, which may lack the customer CSV template.
@@ -14,6 +16,7 @@ class ConfigMissingUploadsTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
     use FeatureTestTrait;
+    use PageRenderTrait;
 
     protected $migrate     = true;
     protected $migrateOnce = true;
@@ -26,6 +29,7 @@ class ConfigMissingUploadsTest extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(OSPOS::class)->update_settings();
         $this->template = WRITEPATH . 'uploads/importCustomers.csv';
         $this->hidden = $this->template . '.hidden-by-test';
         if (is_file($this->template)) {
@@ -44,15 +48,10 @@ class ConfigMissingUploadsTest extends CIUnitTestCase
     public function testConfigPageOpensWhenCustomerTemplateIsMissing(): void
     {
         $this->assertFileDoesNotExist($this->template);
-        // Set by the web server; the System Info tab prints them.
-        $_SERVER['SERVER_SOFTWARE'] ??= 'Apache';
-        $_SERVER['SERVER_PORT'] ??= '80';
-        $_SERVER['HTTP_USER_AGENT'] ??= 'PHPUnit';
 
-        $response = $this->withSession(['person_id' => 1, 'menu_group' => 'office'])->get('/config');
+        $page = $this->withSession(['person_id' => 1, 'menu_group' => 'office'])->renderPage('/config');
 
-        $response->assertStatus(200);
-        $response->assertSee('[importCustomers.csv]');
-        $response->assertSee('Missing');
+        $this->assertStringContainsString('[importCustomers.csv]', $page);
+        $this->assertStringContainsString('Missing', $page);
     }
 }

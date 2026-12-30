@@ -16,6 +16,7 @@ use App\Models\Reports\Summary_sales;
 use App\Models\Reports\Summary_taxes;
 use CodeIgniter\Database\Config;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Test\TestResponse;
 use ReflectionMethod;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -86,6 +87,9 @@ class SalesControllerTest extends CIUnitTestCase
         }
 
         parent::setUp();
+
+        // The shared renderer keeps view data of earlier requests; a real request starts without it.
+        Services::resetSingle('renderer');
     }
 
     protected function tearDown(): void
@@ -3048,7 +3052,7 @@ class SalesControllerTest extends CIUnitTestCase
         $points     = static fn (): float => (float) model(Customer::class)->get_info($customerId)->points;
         $cashierId  = $this->createBillDiscountEmployee();
         $rules      = ['customer_reward_enable' => '1', 'loyalty_earn_mode' => 'amount', 'loyalty_spend_per_point' => '100', 'loyalty_tiers' => '0', 'loyalty_expiry_months' => '0'];
-        $today      = date('Y-m-d');
+        $today      = Time::now(config(OSPOS::class)->settings['timezone'])->format('Y-m-d');
 
         $this->withSettings($rules + ['loyalty_double_from' => $today, 'loyalty_double_to' => $today], function () use ($cashierId, $customerId, $points, &$saleId): void {
             $this->buildBillCart($cashierId, 'sale', [[$this->createPricedItem(), '400.00', '1']], ['sales_customer' => $customerId]);
